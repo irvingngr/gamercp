@@ -1380,21 +1380,6 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding EngineSection}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
-                                            <CheckBox x:Name="PrefStartMonitoring" Content="{Binding PrefStartMonitoring}" Foreground="White" Margin="0,4"/>
-                                            <CheckBox x:Name="PrefShowNotification" Content="{Binding PrefShowNotification}" Foreground="White" Margin="0,4"/>
-                                            <CheckBox x:Name="PrefMonitorMode" Content="{Binding PrefMonitorMode}" Foreground="White" Margin="0,4"/>
-                                            <CheckBox x:Name="PrefRealtime" Content="{Binding PrefRealtime}" Foreground="White" Margin="0,4"/>
-                                            <Separator Background="#20FFFFFF" Margin="0,8"/>
-                                            <Grid>
-                                                <CheckBox x:Name="PrefEnableLog" Content="{Binding PrefEnableLog}" Foreground="White" VerticalAlignment="Center"/>
-                                                <Button Content="{Binding OpenLogBtn}" Style="{StaticResource GlassButtonStyle}" HorizontalAlignment="Right" Padding="10,4" Click="OpenLogFile_Click"/>
-                                            </Grid>
-                                        </StackPanel>
-                                    </Border>
-
                                     <!-- SYSTEM TOOLS QUICK LAUNCH (Win+R Replacements) -->
                                     <Border Background="#220F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
                                         <StackPanel>
@@ -1456,7 +1441,7 @@
                                     </Border>
                                 </StackPanel>
 
-                                <!-- Right Column: Crystal Glass Appearance + Live Activity Log -->
+                                <!-- Right Column: Crystal Glass Appearance + Live Activity Log + Process Blocker Engine -->
                                 <StackPanel Grid.Column="2">
                                     <Border Background="#220F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                                         <StackPanel>
@@ -1475,10 +1460,25 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
+                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                                         <StackPanel>
                                             <TextBlock Text="{Binding ActivityFeedTitle}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,8"/>
-                                            <ListBox x:Name="ActivityFeedListBox" Height="340" Background="#18000000" BorderThickness="0" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="11"/>
+                                            <ListBox x:Name="ActivityFeedListBox" Height="270" Background="#18000000" BorderThickness="0" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="11"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding EngineSection}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+                                            <CheckBox x:Name="PrefStartMonitoring" Content="{Binding PrefStartMonitoring}" Foreground="White" Margin="0,4"/>
+                                            <CheckBox x:Name="PrefShowNotification" Content="{Binding PrefShowNotification}" Foreground="White" Margin="0,4"/>
+                                            <CheckBox x:Name="PrefMonitorMode" Content="{Binding PrefMonitorMode}" Foreground="White" Margin="0,4"/>
+                                            <CheckBox x:Name="PrefRealtime" Content="{Binding PrefRealtime}" Foreground="White" Margin="0,4"/>
+                                            <Separator Background="#20FFFFFF" Margin="0,8"/>
+                                            <Grid>
+                                                <CheckBox x:Name="PrefEnableLog" Content="{Binding PrefEnableLog}" Foreground="White" VerticalAlignment="Center"/>
+                                                <Button Content="{Binding OpenLogBtn}" Style="{StaticResource GlassButtonStyle}" HorizontalAlignment="Right" Padding="10,4" Click="OpenLogFile_Click"/>
+                                            </Grid>
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -1551,7 +1551,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.4 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.5 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

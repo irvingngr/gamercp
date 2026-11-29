@@ -8,11 +8,12 @@ namespace GamerCP.Services.Mods;
 
 /// <summary>
 /// Native, zero-injection Translucent Windows mod for Windows 10 &amp; Windows 11.
-/// - Re-enforces DwmExtendFrameIntoClientArea(-1,-1,-1,-1) after Explorer/WinUI WM_ACTIVATE focus/unfocus
-///   and tab/navigation transitions without tearing down AccentPolicy (keeping full-window blur persistent
-///   with zero blink).
-/// - Strict IsWindowEligible filtering (exact WS_CAPTION bits, rejects WS_EX_NOACTIVATE / WS_EX_TRANSPARENT /
-///   WS_EX_TOOLWINDOW / pre-existing WS_EX_LAYERED / SysDragImage) so desktop drag thumbnails &amp; tooltips
+/// - Uses WCA_FORCE_ACTIVEWINDOW_APPEARANCE on Acrylic System / Mica / Tabbed so DWM keeps the
+///   translucent backdrop continuously alive across focus/unfocus transitions (no pop-to-gray flash).
+/// - Uses DwmFlush() VSync-synced frame enforcement (0ms + VSync passes 1, 2, 4) to immediately
+///   re-assert DwmExtendFrameIntoClientArea(-1,-1,-1,-1) after Explorer's WM_ACTIVATE without
+///   tearing down AccentPolicy or waiting 55ms+.
+/// - Strict IsWindowEligible filtering so desktop icon drag thumbnails, tooltips, and layered popups
 ///   are never affected.
 /// </summary>
 public sealed class TranslucentWindowsMod : IDisposable
@@ -28,6 +29,9 @@ public sealed class TranslucentWindowsMod : IDisposable
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
 
+    private const int WCA_FORCE_ACTIVEWINDOW_APPEARANCE = 15;
+    private const int WCA_ACCENT_POLICY = 19;
+
     private const uint DWMSBT_AUTO = 0;
     private const uint DWMSBT_MAINWINDOW = 2;       // Mica
     private const uint DWMSBT_TRANSIENTWINDOW = 3;  // Acrylic System
@@ -41,7 +45,7 @@ public sealed class TranslucentWindowsMod : IDisposable
 
     private const int GWL_STYLE = -16;
     private const int GWL_EXSTYLE = -20;
-    private const int WS_CAPTION = 0x00C00000;          // WS_BORDER | WS_DLGFRAME (both bits required!)
+    private const int WS_CAPTION = 0x00C00000;          // WS_BORDER | WS_DLGFRAME (both bits required)
     private const int WS_SYSMENU = 0x00080000;
     private const int WS_THICKFRAME = 0x00040000;
     private const int WS_MINIMIZEBOX = 0x00020000;
@@ -68,6 +72,7 @@ public sealed class TranslucentWindowsMod : IDisposable
         public bool AppliedExtendFrame { get; set; }
         public bool AppliedAccentPolicy { get; set; }
         public bool AppliedBlurBehind { get; set; }
+        public bool AppliedForceActive { get; set; }
         public bool SkipWcaClass { get; set; }
     }
 
@@ -157,22 +162,26 @@ public sealed class TranslucentWindowsMod : IDisposable
             IntPtr prevHwnd = _lastForegroundHwnd;
             _lastForegroundHwnd = hwnd;
 
+            // Immediate 0ms enforcement on BOTH newly focused and previously focused windows
             TryApplyToWindow(hwnd, isFocusEvent: true);
+            if (prevHwnd != IntPtr.Zero && prevHwnd != hwnd)
+                EnforceFrameAndBackdrop(prevHwnd);
 
-            // File Explorer & WinUI reset DwmExtendFrameIntoClientArea inside WM_ACTIVATE on focus/unfocus.
-            // Re-assert ONLY frame margins (and WCA/backdrop if changed) after WM_ACTIVATE settles,
-            // without ever calling ACCENT_DISABLED (prevents flicker while preserving full-window blur!).
-            _ = Task.Run(async () =>
+            // VSync-synced catch right as Explorer/WinUI finishes WM_ACTIVATE (~7ms, ~14ms, ~28ms)
+            _ = Task.Run(() =>
             {
-                await Task.Delay(55);
-                if (!_isEnabled) return;
-                EnforceFrameAndBackdrop(hwnd);
-                if (prevHwnd != IntPtr.Zero && prevHwnd != hwnd)
-                    EnforceFrameAndBackdrop(prevHwnd);
-
-                await Task.Delay(110);
-                if (!_isEnabled) return;
-                EnforceFrameAndBackdrop(hwnd);
+                for (int pass = 0; pass < 4; pass++)
+                {
+                    if (DwmFlush() != 0)
+                        Thread.Sleep(10);
+                    if (!_isEnabled) return;
+                    if (pass is 0 or 1 or 3)
+                    {
+                        EnforceFrameAndBackdrop(hwnd);
+                        if (prevHwnd != IntPtr.Zero && prevHwnd != hwnd)
+                            EnforceFrameAndBackdrop(prevHwnd);
+                    }
+                }
             });
         }
         else if (eventType == EVENT_OBJECT_SHOW)
@@ -180,7 +189,7 @@ public sealed class TranslucentWindowsMod : IDisposable
             TryApplyToWindow(hwnd, isFocusEvent: false);
             _ = Task.Run(async () =>
             {
-                await Task.Delay(180);
+                await Task.Delay(140);
                 if (_isEnabled && IsWindow(hwnd))
                     EnforceFrameAndBackdrop(hwnd);
             });
@@ -192,7 +201,6 @@ public sealed class TranslucentWindowsMod : IDisposable
         }
         else if (eventType == EVENT_OBJECT_NAMECHANGE)
         {
-            // Explorer tab switch / folder navigation can reset DwmExtendFrameIntoClientArea on CabinetWClass
             if (_modifiedWindows.TryGetValue(hwnd, out var st) &&
                 st.ClassName.Contains("CabinetWClass", StringComparison.OrdinalIgnoreCase))
             {
@@ -233,16 +241,15 @@ public sealed class TranslucentWindowsMod : IDisposable
         // Must have full WS_CAPTION (both WS_BORDER and WS_DLGFRAME bits set)
         if ((style & WS_CAPTION) != WS_CAPTION) return false;
 
-        // Never touch non-activating, click-through, or tool windows (fixes desktop icon drag ghost!)
+        // Never touch non-activating, click-through, or tool windows (fixes desktop icon drag ghost)
         if ((exStyle & (WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW)) != 0)
             return false;
 
         // Never touch windows that already had WS_EX_LAYERED before we styled them
-        // (e.g. SysDragImage, UpdateLayeredWindow per-pixel-alpha thumbnails/widgets)
         if ((exStyle & WS_EX_LAYERED) != 0 && !_modifiedWindows.ContainsKey(hwnd))
             return false;
 
-        // Require standard top-level application window chrome (matches Windhawk IsWindowEligible)
+        // Require standard top-level application window chrome
         bool hasSystemMenu = (style & WS_SYSMENU) != 0;
         bool hasCaptionButtons = (style & (WS_MINIMIZEBOX | WS_MAXIMIZEBOX)) != 0;
         bool hasThickFrame = (style & WS_THICKFRAME) == WS_THICKFRAME;
@@ -264,7 +271,6 @@ public sealed class TranslucentWindowsMod : IDisposable
             or "ViewControlClass" or "BaseBar")
             return false;
 
-        // Skip cloaked UWP/background windows
         if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out uint cloaked, sizeof(uint)) == 0 &&
             cloaked != 0 &&
             className is not ("ApplicationFrameWindow" or "Chrome_WidgetWin_1" or "Chrome_WidgetWin_0"))
@@ -300,16 +306,13 @@ public sealed class TranslucentWindowsMod : IDisposable
             if (string.IsNullOrEmpty(effect) || effect == "Glass")
                 return;
 
-            // Re-apply full sheet-of-glass margins (-1,-1,-1,-1) that Explorer clears on WM_ACTIVATE
+            // Re-assert full sheet-of-glass margins (-1,-1,-1,-1) immediately without tearing down backdrop
             var fullGlass = new MARGINS { cxLeftWidth = -1, cxRightWidth = -1, cyTopHeight = -1, cyBottomHeight = -1 };
             DwmExtendFrameIntoClientArea(hwnd, ref fullGlass);
             state.AppliedExtendFrame = true;
 
             if (effect == "AcrylicBlur" && !state.SkipWcaClass)
             {
-                uint dark = 1;
-                DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(uint));
-
                 if (SupportsSystemBackdrop &&
                     DwmGetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, out uint cur, sizeof(uint)) == 0 &&
                     cur != DWMSBT_AUTO)
@@ -318,7 +321,6 @@ public sealed class TranslucentWindowsMod : IDisposable
                     DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref autoBackdrop, sizeof(uint));
                 }
 
-                // Re-apply WCA acrylic tint directly (never call ACCENT_DISABLED first -> zero blink)
                 ApplyWcaAcrylicTint(hwnd, state, Math.Clamp(_settings.TranslucentBlurTint, 0, 100));
             }
             else if (SupportsSystemBackdrop && state.AppliedBackdrop is DWMSBT_MAINWINDOW or DWMSBT_TRANSIENTWINDOW or DWMSBT_TABBEDWINDOW)
@@ -350,7 +352,6 @@ public sealed class TranslucentWindowsMod : IDisposable
             state.ClassName = className;
             state.SkipWcaClass = skipWcaClass;
 
-            // Fast zero-flicker focus path: re-assert glass frame margins & backdrop without tear-down
             if (isFocusEvent &&
                 state.AppliedEffect == effect &&
                 state.AppliedBlurTint == blurTintPct &&
@@ -360,7 +361,6 @@ public sealed class TranslucentWindowsMod : IDisposable
                 return;
             }
 
-            // Fast slider-only update path (zero flicker when dragging Blur Tint or Window Opacity sliders)
             if (state.AppliedEffect == effect)
             {
                 if (effect == "AcrylicBlur" && !skipWcaClass && state.AppliedBlurTint != blurTintPct)
@@ -376,12 +376,12 @@ public sealed class TranslucentWindowsMod : IDisposable
                 return;
             }
 
-            // Full effect setup (first time on this window or user changed Backdrop Effect)
             uint dark = 1;
             DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(uint));
 
             if (effect == "Glass")
             {
+                ClearForceActiveAppearance(hwnd, state);
                 ClearWcaAndBlurBehind(hwnd, state);
                 ClearExtendFrame(hwnd, state);
                 ClearSystemBackdrop(hwnd, state);
@@ -393,6 +393,7 @@ public sealed class TranslucentWindowsMod : IDisposable
                 EnableDwmBlurBehind(hwnd, state);
                 ApplyWcaAcrylicTint(hwnd, state, blurTintPct);
                 ForceExtendFrame(hwnd, state);
+                ApplyForceActiveAppearance(hwnd, state);
                 ApplyOpacityLayer(hwnd, state, effect, opacityPct);
             }
             else if (SupportsSystemBackdrop)
@@ -414,15 +415,17 @@ public sealed class TranslucentWindowsMod : IDisposable
                     state.AppliedBackdrop = targetBackdrop;
                 }
 
+                // Keep DWM Acrylic / Mica / Tabbed continuously active across focus/unfocus transitions
+                ApplyForceActiveAppearance(hwnd, state);
                 ApplyOpacityLayer(hwnd, state, effect, opacityPct);
             }
             else
             {
-                // Windows 10 fallback
                 ClearSystemBackdrop(hwnd, state);
                 EnableDwmBlurBehind(hwnd, state);
                 ApplyWcaAcrylicTint(hwnd, state, blurTintPct);
                 ForceExtendFrame(hwnd, state);
+                ApplyForceActiveAppearance(hwnd, state);
                 ApplyOpacityLayer(hwnd, state, effect, opacityPct);
             }
 
@@ -471,6 +474,20 @@ public sealed class TranslucentWindowsMod : IDisposable
             DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref autoBackdrop, sizeof(uint));
             state.AppliedBackdrop = 0;
         }
+    }
+
+    private static void ApplyForceActiveAppearance(IntPtr hwnd, ModifiedState state)
+    {
+        if (state.AppliedForceActive) return;
+        SetWindowCompositionBool(hwnd, WCA_FORCE_ACTIVEWINDOW_APPEARANCE, true);
+        state.AppliedForceActive = true;
+    }
+
+    private static void ClearForceActiveAppearance(IntPtr hwnd, ModifiedState state)
+    {
+        if (!state.AppliedForceActive) return;
+        SetWindowCompositionBool(hwnd, WCA_FORCE_ACTIVEWINDOW_APPEARANCE, false);
+        state.AppliedForceActive = false;
     }
 
     private static void EnableDwmBlurBehind(IntPtr hwnd, ModifiedState state)
@@ -569,6 +586,7 @@ public sealed class TranslucentWindowsMod : IDisposable
             {
                 if (!IsWindow(hwnd)) continue;
 
+                ClearForceActiveAppearance(hwnd, state);
                 ClearWcaAndBlurBehind(hwnd, state);
                 ClearSystemBackdrop(hwnd, state);
                 ClearExtendFrame(hwnd, state);
@@ -597,6 +615,24 @@ public sealed class TranslucentWindowsMod : IDisposable
         catch { return false; }
     }
 
+    private static void SetWindowCompositionBool(IntPtr hwnd, int attribute, bool value)
+    {
+        int raw = value ? 1 : 0;
+        IntPtr ptr = Marshal.AllocHGlobal(sizeof(int));
+        try
+        {
+            Marshal.WriteInt32(ptr, raw);
+            var data = new WindowCompositionAttributeData
+            {
+                Attribute = attribute,
+                Data = ptr,
+                SizeOfData = sizeof(int)
+            };
+            SetWindowCompositionAttribute(hwnd, ref data);
+        }
+        finally { Marshal.FreeHGlobal(ptr); }
+    }
+
     private static void ApplyAccentPolicy(IntPtr hwnd, uint state, uint gradientColor, uint accentFlags)
     {
         var accent = new AccentPolicy
@@ -612,7 +648,7 @@ public sealed class TranslucentWindowsMod : IDisposable
             Marshal.StructureToPtr(accent, ptr, false);
             var data = new WindowCompositionAttributeData
             {
-                Attribute = 19,
+                Attribute = WCA_ACCENT_POLICY,
                 Data = ptr,
                 SizeOfData = size
             };
@@ -711,6 +747,9 @@ public sealed class TranslucentWindowsMod : IDisposable
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmEnableBlurBehindWindow(IntPtr hWnd, ref DWM_BLURBEHIND pBlurBehind);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmFlush();
 
     [DllImport("gdi32.dll")]
     private static extern IntPtr CreateRectRgn(int x1, int y1, int x2, int y2);
