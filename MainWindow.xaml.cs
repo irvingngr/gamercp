@@ -126,8 +126,7 @@ public partial class MainWindow : Window
             SaveAllConfig();
         };
 
-        // Fix for WinTaskBlocker first-launch Crystal Opacity bug:
-        // Apply Acrylic Blur right at SourceInitialized, re-apply on ContentRendered (ApplicationIdle) & IsVisibleChanged!
+        // Apply Acrylic Blur right at SourceInitialized, re-apply on ContentRendered (ApplicationIdle) & IsVisibleChanged
         SourceInitialized += MainWindow_SourceInitialized;
         ContentRendered += MainWindow_ContentRendered;
         IsVisibleChanged += MainWindow_IsVisibleChanged;
