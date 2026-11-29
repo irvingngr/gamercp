@@ -11,7 +11,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Languages-English%20%26%20Spanish-22C55E?style=flat-square&logo=googletranslate" alt="Bilingual EN/ES" />
   <img src="https://img.shields.io/badge/Version-1.0.0-38BDF8?style=flat-square" alt="v1.0.0" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
@@ -62,7 +61,7 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
 
 ### 6. 💠 Native Acrylic Glass UI, Silent Boot & Expanded System Tray
 - Native Windows 10/11 DWM Acrylic Blur with 4 crystal themes (**Windows Blue**, **Purple Nebula**, **Midnight Dark**, **Arctic Cyan**) and live **Crystal Opacity Slider (`15% – 95%`)**.
-- **Silent Windows Startup** minimized to System Tray via Task Scheduler XML, single-instance guard, bilingual **English / Spanish (`EN` / `ES`)**, and a rich **System Tray** menu to control Blocker, FPS Overlay, Click-Through Lock, and all 4 Windows Mods without opening the window.
+- **Silent Windows Startup** minimized to System Tray via Task Scheduler XML, single-instance guard, English / Spanish switcher, and a rich **System Tray** menu to control Blocker, FPS Overlay, Click-Through Lock, and all 4 Windows Mods without opening the window.
 
 ---
 

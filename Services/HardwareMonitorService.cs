@@ -63,8 +63,8 @@ public sealed class HardwareMonitorService : IDisposable
 
         _ = Task.Run(async () =>
         {
-            InitializeSensors();
-            _fpsMonitor.Start();
+            try { InitializeSensors(); } catch { }
+            try { _fpsMonitor.Start(); } catch { }
 
             while (!token.IsCancellationRequested)
             {

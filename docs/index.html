@@ -7,7 +7,6 @@
   <meta name="description" content="Lightweight, zero-injection Windows 10/11 control panel: Hardware Monitor, customizable FPS Overlay, Grouped Process Blocker, Firewall Blocker, Startup Manager, Hosts Manager &amp; native Windows Mods." />
   <link rel="icon" href="favicon.ico" type="image/x-icon" />
   <script>
-    // Apply theme choice immediately before first paint to prevent FOUC
     (function () {
       var saved = localStorage.getItem('gamercp-theme') || 'default';
       document.documentElement.setAttribute('data-theme-choice', saved);
@@ -106,10 +105,10 @@
     }
 
     .brand img {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      object-fit: cover;
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      background: transparent;
     }
 
     .nav-controls {
@@ -146,6 +145,9 @@
     }
 
     .lang-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
       border: 1px solid var(--border);
       background: var(--pill-bg);
       color: var(--text);
@@ -158,6 +160,14 @@
     }
 
     .lang-btn:hover { border-color: var(--accent); }
+
+    .flag-svg {
+      width: 18px;
+      height: 12px;
+      border-radius: 2px;
+      display: block;
+      flex-shrink: 0;
+    }
 
     /* Hero */
     .hero {
@@ -257,9 +267,10 @@
     }
 
     .preview-top img {
-      width: 68px;
-      height: 68px;
-      border-radius: 16px;
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+      background: transparent;
     }
 
     /* Interactive Overlay Demo inside preview card */
@@ -406,7 +417,28 @@
           <button class="theme-btn" data-theme="default" data-i18n="themeDefault">🖥 Default</button>
           <button class="theme-btn" data-theme="dark" data-i18n="themeDark">🌙 Dark</button>
         </div>
-        <button id="langToggleBtn" class="lang-btn">🌐 EN / ES</button>
+        <button id="langToggleBtn" class="lang-btn" title="Switch language">
+          <svg id="flagUs" class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+            <rect width="24" height="16" fill="#fff"/>
+            <rect y="0" width="24" height="2.4" fill="#b22234"/>
+            <rect y="4.5" width="24" height="2.4" fill="#b22234"/>
+            <rect y="9" width="24" height="2.4" fill="#b22234"/>
+            <rect y="13.5" width="24" height="2.5" fill="#b22234"/>
+            <rect width="10.5" height="8.8" fill="#3c3b6e"/>
+            <circle cx="2.8" cy="2.4" r="0.8" fill="#fff"/>
+            <circle cx="7.4" cy="2.4" r="0.8" fill="#fff"/>
+            <circle cx="5.1" cy="4.4" r="0.8" fill="#fff"/>
+            <circle cx="2.8" cy="6.4" r="0.8" fill="#fff"/>
+            <circle cx="7.4" cy="6.4" r="0.8" fill="#fff"/>
+          </svg>
+          <svg id="flagEs" class="flag-svg" viewBox="0 0 24 16" style="display:none" aria-hidden="true">
+            <rect width="24" height="4" y="0" fill="#aa151b"/>
+            <rect width="24" height="8" y="4" fill="#f1bf00"/>
+            <rect width="24" height="4" y="12" fill="#aa151b"/>
+            <rect x="5" y="5.5" width="3" height="5" rx="0.6" fill="#aa151b"/>
+          </svg>
+          <span id="langCodeLabel">EN</span>
+        </button>
       </div>
     </div>
   </header>
@@ -422,7 +454,7 @@
         </div>
         <h1 data-i18n="heroTitle">Your All-in-One <span>Gamer Control Panel</span></h1>
         <p data-i18n="heroDesc">
-          Monitor CPU, GPU, RAM, Storage &amp; live FPS with a customizable floating overlay, group &amp; block background apps with conditional rules, block `.exe` firewall access, manage Windows startup, and toggle native visual mods — all inside one ultra-lightweight Acrylic Glass app.
+          Monitor CPU, GPU, RAM, Storage &amp; live FPS with a customizable floating overlay, group &amp; block background apps with conditional rules, block .exe firewall access, manage Windows startup, and toggle native visual mods — all inside one ultra-lightweight Acrylic Glass app.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/irvingngr/gamercp/releases/latest" target="_blank" rel="noopener" data-i18n="btnDownload">⬇ Download v1.0.0 Portable</a>
@@ -433,7 +465,7 @@
 
       <div class="preview-card">
         <div class="preview-top">
-          <img src="logo.png" alt="Gamer CP Badge" />
+          <img src="logo.png" alt="Gamer CP Logo" />
           <div>
             <strong style="font-size:1.1rem;">Gamer CP v1.0.0</strong>
             <div style="font-size:0.85rem; color:var(--text-muted);" data-i18n="previewSub">
@@ -456,7 +488,7 @@
     </section>
 
     <h2 class="section-title" data-i18n="featTitle">Built for Speed, Control &amp; Gaming</h2>
-    <p class="section-sub" data-i18n="featSub">Zero DLL injection, ~1% background CPU footprint, bilingual EN/ES interface, and silent System Tray startup.</p>
+    <p class="section-sub" data-i18n="featSub">Zero DLL injection, ~1% background CPU footprint, native Windows telemetry, and silent System Tray startup.</p>
 
     <section class="grid">
       <article class="card">
@@ -485,9 +517,9 @@
         <p data-i18n="f5Desc">Native DWM Acrylic Blur with 4 crystal themes, adjustable opacity, silent minimized startup, and a full System Tray menu to toggle every feature instantly.</p>
       </article>
       <article class="card">
-        <span class="card-icon">🌐</span>
-        <h3 data-i18n="f6Title">Bilingual EN / ES</h3>
-        <p data-i18n="f6Desc">Switch effortlessly between English and Spanish across every tab, dialog, telemetry badge, and System Tray action.</p>
+        <span class="card-icon">⚡</span>
+        <h3 data-i18n="f6Title">Single-File Portable &amp; Fast</h3>
+        <p data-i18n="f6Desc">Compiled as a single self-contained ReadyToRun .exe with embedded resources — no installer, no extra folders, instant launch.</p>
       </article>
     </section>
 
@@ -572,7 +604,6 @@
 
       applyTheme(localStorage.getItem('gamercp-theme') || 'default');
 
-      // Interactive FPS Overlay transparency preview
       var slider = document.getElementById('demoOpacity');
       var hud = document.getElementById('hudDemo');
       var valLbl = document.getElementById('demoOpacityVal');
@@ -582,7 +613,6 @@
         valLbl.textContent = v + '%';
       });
 
-      // Lightweight EN / ES translation
       var dict = {
         en: {
           themeLight: '☀ Light',
@@ -595,7 +625,7 @@
           previewSub: 'Live HUD Preview · Drag & Click-Through Lock',
           sliderLabel: 'Overlay Opacity:',
           featTitle: 'Built for Speed, Control & Gaming',
-          featSub: 'Zero DLL injection, ~1% background CPU footprint, bilingual EN/ES interface, and silent System Tray startup.',
+          featSub: 'Zero DLL injection, ~1% background CPU footprint, native Windows telemetry, and silent System Tray startup.',
           f1Title: 'Hardware Monitor & FPS Overlay',
           f1Desc: 'Real-time CPU per-core load & temps, GPU load/VRAM/temps, RAM, Storage I/O, alerts, CSV export, and a customizable ETW FPS HUD with percentage transparency slider & Ctrl+Shift+M hotkey.',
           f2Title: 'Grouped Blocked Tasks & Rules',
@@ -606,8 +636,8 @@
           f4Desc: 'Manage 64/32-bit Registry Run, User & ProgramData Startup folders, and UWP/MSIX apps, plus edit Windows Hosts with one-click backup & DNS flush.',
           f5Title: 'Acrylic Glass & System Tray',
           f5Desc: 'Native DWM Acrylic Blur with 4 crystal themes, adjustable opacity, silent minimized startup, and a full System Tray menu to toggle every feature instantly.',
-          f6Title: 'Bilingual EN / ES',
-          f6Desc: 'Switch effortlessly between English and Spanish across every tab, dialog, telemetry badge, and System Tray action.',
+          f6Title: 'Single-File Portable & Fast',
+          f6Desc: 'Compiled as a single self-contained ReadyToRun .exe with embedded resources — no installer, no extra folders, instant launch.',
           modsTitle: '4 Native Windows Visual Mods (Toggle Switches)',
           modsSub: 'Implemented natively via DWM, WS_EX_LAYERED, WinRT SMTC, and WPF — never injects into explorer.exe or game processes.',
           m1Desc: 'Native DWM Acrylic, Mica, Tabbed & Blur translucency for desktop & Explorer windows, skipping fullscreen games.',
@@ -628,7 +658,7 @@
           previewSub: 'Vista previa del HUD · Arrastrable y Click-Through',
           sliderLabel: 'Transparencia del Overlay:',
           featTitle: 'Diseñado para Velocidad, Control y Gaming',
-          featSub: 'Cero inyección de DLLs, ~1% de CPU en segundo plano, interfaz bilingüe EN/ES y arranque silencioso en System Tray.',
+          featSub: 'Cero inyección de DLLs, ~1% de CPU en segundo plano, telemetría nativa de Windows y arranque silencioso en System Tray.',
           f1Title: 'Monitor de Hardware y Overlay FPS',
           f1Desc: 'Carga por núcleo y temperaturas de CPU/GPU, VRAM, RAM, lectura/escritura de discos, alertas, exportación CSV y HUD FPS vía ETW con barra de transparencia y atajo Ctrl+Shift+M.',
           f2Title: 'Tareas Bloqueadas por Grupos y Reglas',
@@ -639,8 +669,8 @@
           f4Desc: 'Control total del inicio (Registro 64/32-bit, Carpetas Startup y apps UWP/MSIX) y editor de Hosts con respaldo rápido y limpieza DNS.',
           f5Title: 'Cristal Acrílico y System Tray',
           f5Desc: 'Efecto DWM Acrylic nativo con 4 temas, opacidad variable, inicio silencioso minimizado y menú completo en la bandeja del sistema.',
-          f6Title: 'Bilingüe EN / ES',
-          f6Desc: 'Cambia instantáneamente entre inglés y español en todas las pestañas, diálogos, telemetría y bandeja del sistema.',
+          f6Title: 'Ejecutable Único Portátil',
+          f6Desc: 'Compilado en un único .exe ReadyToRun con todos sus recursos embebidos — sin instalador, sin carpetas extra, arranque inmediato.',
           modsTitle: '4 Mods Nativos de Windows (Switches ON/OFF)',
           modsSub: 'Implementados nativamente con DWM, WS_EX_LAYERED, WinRT SMTC y WPF — sin inyectar código en explorer.exe ni juegos.',
           m1Desc: 'Translucidez DWM Acrylic, Mica, Tabbed o Blur para ventanas y Explorador, omitiendo juegos en pantalla completa.',
@@ -661,7 +691,9 @@
           var key = el.getAttribute('data-i18n');
           if (t[key]) el.innerHTML = t[key];
         });
-        document.getElementById('langToggleBtn').textContent = lang === 'es' ? '🇪🇸 ES / EN' : '🇺🇸 EN / ES';
+        document.getElementById('flagUs').style.display = lang === 'es' ? 'none' : 'block';
+        document.getElementById('flagEs').style.display = lang === 'es' ? 'block' : 'none';
+        document.getElementById('langCodeLabel').textContent = lang === 'es' ? 'ES' : 'EN';
       }
 
       document.getElementById('langToggleBtn').addEventListener('click', function () {

@@ -1295,14 +1295,20 @@ public partial class MainWindow : Window
 
     private void ModSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (ModTranslucentOpacityText == null) return;
-        ModTranslucentOpacityText.Text = $"{(int)Math.Round(ModTranslucentOpacitySlider.Value)}%";
-        ModTbHiddenOpacityText.Text = $"{(int)Math.Round(ModTbHiddenOpacitySlider.Value)}%";
-        ModTbHideDelayText.Text = $"{(int)Math.Round(ModTbHideDelaySlider.Value)} ms";
-        ModTbFadeDurationText.Text = $"{(int)Math.Round(ModTbFadeDurationSlider.Value)} ms";
-        ModIslandOpacityText.Text = $"{(int)Math.Round(ModIslandOpacitySlider.Value)}%";
-        ModDockScaleText.Text = $"{(int)Math.Round(ModDockScaleSlider.Value)}%";
-        ModDockRadiusText.Text = $"{(int)Math.Round(ModDockRadiusSlider.Value)} px";
+        if (ModTranslucentOpacityText != null && ModTranslucentOpacitySlider != null)
+            ModTranslucentOpacityText.Text = $"{(int)Math.Round(ModTranslucentOpacitySlider.Value)}%";
+        if (ModTbHiddenOpacityText != null && ModTbHiddenOpacitySlider != null)
+            ModTbHiddenOpacityText.Text = $"{(int)Math.Round(ModTbHiddenOpacitySlider.Value)}%";
+        if (ModTbHideDelayText != null && ModTbHideDelaySlider != null)
+            ModTbHideDelayText.Text = $"{(int)Math.Round(ModTbHideDelaySlider.Value)} ms";
+        if (ModTbFadeDurationText != null && ModTbFadeDurationSlider != null)
+            ModTbFadeDurationText.Text = $"{(int)Math.Round(ModTbFadeDurationSlider.Value)} ms";
+        if (ModIslandOpacityText != null && ModIslandOpacitySlider != null)
+            ModIslandOpacityText.Text = $"{(int)Math.Round(ModIslandOpacitySlider.Value)}%";
+        if (ModDockScaleText != null && ModDockScaleSlider != null)
+            ModDockScaleText.Text = $"{(int)Math.Round(ModDockScaleSlider.Value)}%";
+        if (ModDockRadiusText != null && ModDockRadiusSlider != null)
+            ModDockRadiusText.Text = $"{(int)Math.Round(ModDockRadiusSlider.Value)} px";
 
         if (_isInitializing) return;
         PushModSettingsFromUi();
@@ -1702,8 +1708,24 @@ public partial class MainWindow : Window
     {
         try
         {
-            string icoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "app.ico");
-            var icon = File.Exists(icoPath) ? new System.Drawing.Icon(icoPath) : System.Drawing.SystemIcons.Application;
+            System.Drawing.Icon? icon = null;
+            try
+            {
+                var resStream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"))?.Stream;
+                if (resStream != null)
+                {
+                    using (resStream)
+                        icon = new System.Drawing.Icon(resStream);
+                }
+            }
+            catch { }
+
+            if (icon == null && !string.IsNullOrWhiteSpace(Environment.ProcessPath))
+            {
+                try { icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath); } catch { }
+            }
+
+            icon ??= System.Drawing.SystemIcons.Application;
 
             var menu = new Forms.ContextMenuStrip();
 
@@ -1830,7 +1852,8 @@ public partial class MainWindow : Window
     private void UpdateFlagVisual()
     {
         bool es = _loc.IsSpanish;
-        FlagText.Text = es ? "🇪🇸" : "🇺🇸";
+        FlagEnglishIcon.Visibility = es ? Visibility.Collapsed : Visibility.Visible;
+        FlagSpanishIcon.Visibility = es ? Visibility.Visible : Visibility.Collapsed;
         LanguageCodeText.Text = es ? "ES" : "EN";
     }
 

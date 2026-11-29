@@ -38,7 +38,7 @@ jobs:
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=false `
             -o publish/GamerCP_v1.0.0_Portable
-          Compress-Archive -Path publish/GamerCP_v1.0.0_Portable/* -DestinationPath publish/GamerCP-v1.0.0-win-x64-Portable.zip -Force
+          Compress-Archive -Path publish/GamerCP_v1.0.0_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.0.0-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
@@ -46,7 +46,6 @@ jobs:
           name: GamerCP-v1.0.0-Windows-x64-Portable
           path: |
             publish/GamerCP_v1.0.0_Portable/GamerCP.exe
-            publish/GamerCP_v1.0.0_Portable/Assets/app.ico
             publish/GamerCP-v1.0.0-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
@@ -69,7 +68,7 @@ jobs:
               - **Island Media Controls** (native SMTC Dynamic Island media pill)
               - **Taskbar Dock Animation (Gamer Dock)** (macOS-style Cosine/Linear/Exponential hover magnification)
             - 🚀 **Windows Startup Manager (Full Task Manager Parity)** & 🌐 **Admin Hosts Manager**
-            - 🌐 **Bilingual English / Spanish (`EN` / `ES`)**, Expanded System Tray, and fixed first-launch Crystal Opacity.
+            - 🧩 **Single-File Portable Executable**: Icon & splash screen embedded inside `GamerCP.exe` with transparent logo support, expanded System Tray, and fixed first-launch Crystal Opacity.
             - ☕ **Support the project**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
             publish/GamerCP-v1.0.0-win-x64-Portable.zip

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
@@ -23,6 +24,16 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            LogFatal("AppDomain.UnhandledException", args.ExceptionObject as Exception);
+        DispatcherUnhandledException += (_, args) =>
+            LogFatal("DispatcherUnhandledException", args.Exception);
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            LogFatal("TaskScheduler.UnobservedTaskException", args.Exception);
+            args.SetObserved();
+        };
+
         _instanceMutex = new Mutex(true, MutexName, out bool createdNew);
 
         if (!createdNew)
@@ -70,6 +81,17 @@ public partial class App : System.Windows.Application
         var mainWin = new MainWindow(isWindowsStartupLaunch, splash);
         MainWindow = mainWin;
         mainWin.Show();
+    }
+
+    private static void LogFatal(string source, Exception? ex)
+    {
+        if (ex == null) return;
+        try
+        {
+            string logPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gamercp.crash.log");
+            File.AppendAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{source}] {ex}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch { }
     }
 
     private void WaitForSecondInstanceActivation()
