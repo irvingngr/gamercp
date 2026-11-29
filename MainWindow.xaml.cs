@@ -249,8 +249,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.2 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.2 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.3 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.3 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -1296,9 +1296,12 @@ public partial class MainWindow : Window
 
         ModTranslucentSwitch.IsChecked = m.TranslucentWindowsEnabled;
         SelectComboByTag(ModTranslucentEffectCombo, m.TranslucentEffect);
+        ModTranslucentBlurTintSlider.Value = Math.Clamp(m.TranslucentBlurTint, 0, 100);
+        ModTranslucentBlurTintText.Text = $"{m.TranslucentBlurTint}%";
         ModTranslucentOpacitySlider.Value = Math.Clamp(m.TranslucentOpacity, 20, 100);
         ModTranslucentOpacityText.Text = $"{m.TranslucentOpacity}%";
         ModTranslucentExcludeFsCheck.IsChecked = m.TranslucentExcludeFullscreen;
+        UpdateTranslucentControlsState();
 
         ModTaskbarHoverSwitch.IsChecked = m.TaskbarHoverFadeEnabled;
         ModTbHiddenOpacitySlider.Value = Math.Clamp(m.TaskbarHiddenOpacity, 0, 100);
@@ -1386,6 +1389,8 @@ public partial class MainWindow : Window
 
     private void ModSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
+        if (ModTranslucentBlurTintText != null && ModTranslucentBlurTintSlider != null)
+            ModTranslucentBlurTintText.Text = $"{(int)Math.Round(ModTranslucentBlurTintSlider.Value)}%";
         if (ModTranslucentOpacityText != null && ModTranslucentOpacitySlider != null)
             ModTranslucentOpacityText.Text = $"{(int)Math.Round(ModTranslucentOpacitySlider.Value)}%";
         if (ModTbHiddenOpacityText != null && ModTbHiddenOpacitySlider != null)
@@ -1405,9 +1410,19 @@ public partial class MainWindow : Window
         PushModSettingsFromUi();
     }
 
+    private void UpdateTranslucentControlsState()
+    {
+        if (ModTranslucentBlurTintPanel == null) return;
+        string eff = GetSelectedComboTag(ModTranslucentEffectCombo, "AcrylicBlur");
+        bool isWca = string.Equals(eff, "AcrylicBlur", StringComparison.OrdinalIgnoreCase);
+        ModTranslucentBlurTintPanel.IsEnabled = isWca;
+        ModTranslucentBlurTintPanel.Opacity = isWca ? 1.0 : 0.45;
+    }
+
     private void ModSettingChanged(object sender, RoutedEventArgs e)
     {
         if (_isInitializing) return;
+        UpdateTranslucentControlsState();
         PushModSettingsFromUi();
     }
 
@@ -1430,9 +1445,11 @@ public partial class MainWindow : Window
     private void PushModSettingsFromUi()
     {
         var m = _state.Preferences.Mods;
-        m.TranslucentEffect = GetSelectedComboTag(ModTranslucentEffectCombo, "Acrylic");
+        m.TranslucentEffect = GetSelectedComboTag(ModTranslucentEffectCombo, "AcrylicBlur");
+        m.TranslucentBlurTint = (int)Math.Round(ModTranslucentBlurTintSlider.Value);
         m.TranslucentOpacity = (int)Math.Round(ModTranslucentOpacitySlider.Value);
         m.TranslucentExcludeFullscreen = ModTranslucentExcludeFsCheck.IsChecked == true;
+        UpdateTranslucentControlsState();
 
         m.TaskbarHiddenOpacity = (int)Math.Round(ModTbHiddenOpacitySlider.Value);
         m.TaskbarHideDelayMs = (int)Math.Round(ModTbHideDelaySlider.Value);
@@ -1898,7 +1915,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.2") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.3") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));

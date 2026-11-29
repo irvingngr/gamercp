@@ -1028,25 +1028,34 @@
                                             </StackPanel>
                                             <CheckBox x:Name="ModTranslucentSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModTranslucentSwitch_Click"/>
                                         </Grid>
-                                        <UniformGrid Columns="3" Margin="0,12,0,0">
-                                            <StackPanel Margin="0,0,10,0">
+                                        <UniformGrid Columns="4" Margin="0,12,0,0">
+                                            <StackPanel Margin="0,0,8,0">
                                                 <TextBlock Text="Backdrop Effect" Foreground="#94A3B8" FontSize="11" Margin="0,0,0,4"/>
                                                 <ComboBox x:Name="ModTranslucentEffectCombo" SelectionChanged="ModSettingChanged" Padding="8,4">
-                                                    <ComboBoxItem Content="Acrylic (Frosted)" Tag="Acrylic"/>
+                                                    <ComboBoxItem Content="Acrylic Blur (WCA + Tint)" Tag="AcrylicBlur"/>
+                                                    <ComboBoxItem Content="Acrylic System (Win11)" Tag="Acrylic"/>
                                                     <ComboBoxItem Content="Mica (Wallpaper)" Tag="Mica"/>
-                                                    <ComboBoxItem Content="Tabbed (Deep Alt)" Tag="Tabbed"/>
+                                                    <ComboBoxItem Content="Tabbed (Mica Alt)" Tag="Tabbed"/>
                                                     <ComboBoxItem Content="Translucent Glass" Tag="Glass"/>
                                                 </ComboBox>
                                             </StackPanel>
-                                            <StackPanel Margin="5,0">
+                                            <StackPanel x:Name="ModTranslucentBlurTintPanel" Margin="4,0">
                                                 <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Tint / Window Opacity" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModTranslucentOpacityText" Text="75%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    <TextBlock Text="Blur Tint (WCA)" Foreground="#94A3B8" FontSize="11"/>
+                                                    <TextBlock x:Name="ModTranslucentBlurTintText" Text="55%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
                                                 </Grid>
-                                                <Slider x:Name="ModTranslucentOpacitySlider" Minimum="20" Maximum="100" Value="75" ValueChanged="ModSliderChanged"/>
+                                                <Slider x:Name="ModTranslucentBlurTintSlider" Minimum="0" Maximum="100" Value="55" ValueChanged="ModSliderChanged"/>
                                             </StackPanel>
-                                            <CheckBox x:Name="ModTranslucentExcludeFsCheck" Content="Skip fullscreen games" Foreground="White" VerticalAlignment="Bottom" Margin="10,0,0,6" Click="ModSettingChanged"/>
+                                            <StackPanel Margin="4,0">
+                                                <Grid Margin="0,0,0,4">
+                                                    <TextBlock Text="Window Opacity" Foreground="#94A3B8" FontSize="11"/>
+                                                    <TextBlock x:Name="ModTranslucentOpacityText" Text="100%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                </Grid>
+                                                <Slider x:Name="ModTranslucentOpacitySlider" Minimum="20" Maximum="100" Value="100" ValueChanged="ModSliderChanged"/>
+                                            </StackPanel>
+                                            <CheckBox x:Name="ModTranslucentExcludeFsCheck" Content="Skip fullscreen games" Foreground="White" VerticalAlignment="Bottom" Margin="8,0,0,6" Click="ModSettingChanged"/>
                                         </UniformGrid>
+                                        <TextBlock Text="{Binding ModTranslucentHint}" Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
                                     </StackPanel>
                                 </Border>
 
@@ -1542,7 +1551,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.2 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.3 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

@@ -29,7 +29,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.1.2 Panel de Control Gamer" : "v1.1.2 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.3 Panel de Control Gamer" : "v1.1.3 Gamer Control Panel";
     public string ProtectionActive => IsSpanish ? "Bloqueo Activo" : "Blocker On";
     public string EnginePaused => IsSpanish ? "Bloqueo Pausado" : "Blocker Off";
     public string HeaderToggleTooltip => IsSpanish
@@ -179,8 +179,11 @@ public class LocalizationService : INotifyPropertyChanged
         : "Toggle native Windows 10/11 visual mods with a single switch. 100% anti-cheat & Windows Defender safe.";
     public string ModTranslucentTitle => IsSpanish ? "Translucent Windows" : "Translucent Windows";
     public string ModTranslucentDesc => IsSpanish
-        ? "Aplica efecto Acrylic, Mica, Tabbed o Translucent Glass a las ventanas y su barra superior mediante DWM nativo, restaurando todo al apagar."
-        : "Applies native DWM Acrylic, Mica, Tabbed, or flicker-free Translucent Glass to windows and titlebars, cleanly restoring them when disabled.";
+        ? "Aplica efecto Acrylic Blur (WCA), Acrylic System, Mica, Tabbed o Translucent Glass mediante DWM nativo, restaurando todo al apagar."
+        : "Applies native DWM Acrylic Blur (WCA), Acrylic System, Mica, Tabbed, or Translucent Glass, cleanly restoring all windows when disabled.";
+    public string ModTranslucentHint => IsSpanish
+        ? "Tip: Deja Window Opacity en 100% para conservar el blur DWM puro; bájalo para añadir transparencia uniforme. Blur Tint ajusta la densidad de Acrylic Blur (WCA)."
+        : "Tip: Keep Window Opacity at 100% for pure native DWM blur; lower it to blend uniform transparency. Blur Tint adjusts Acrylic Blur (WCA) tint density.";
     public string ModTaskbarHoverTitle => IsSpanish ? "Taskbar Auto-Hide (Show on Hover)" : "Taskbar Auto-Hide (Show on Hover)";
     public string ModTaskbarHoverDesc => IsSpanish
         ? "Atenúa suavemente la barra de tareas hasta la opacidad oculta (30% por defecto) y la muestra al 100% al pasar el cursor (Fork IrvingNgr)."
@@ -274,7 +277,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
     // About / Credits
-    public string AboutHeaderTitle => "Gamer CP v1.1.2 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.3 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
@@ -289,7 +292,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.1.2";
+    public string CardVersionTitle => "v1.1.3";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";
