@@ -36,13 +36,15 @@ public class WindowsModsSettings
 
     // 2. Taskbar Auto-Hide (Show on Hover — IrvingNgr Fork native Win32 layered fade)
     public bool TaskbarHoverFadeEnabled { get; set; } = false;
-    public int TaskbarHiddenOpacity { get; set; } = 15; // 0..100
-    public int TaskbarHideDelayMs { get; set; } = 300;  // 0..3000
+    public int TaskbarHiddenOpacity { get; set; } = 30; // 0..100
+    public int TaskbarHideDelayMs { get; set; } = 50;   // 0..3000
     public int TaskbarFadeDurationMs { get; set; } = 200; // 0..1000
 
     // 3. Island Media Controls (Native SMTC Dynamic Island pill)
     public bool IslandMediaEnabled { get; set; } = false;
     public string IslandPosition { get; set; } = "TaskbarRight"; // TaskbarLeft, TaskbarCenter, TaskbarRight, TopCenter
+    public double IslandPosX { get; set; } = -1;
+    public double IslandPosY { get; set; } = -1;
     public int IslandOpacity { get; set; } = 88; // 25..100
     public bool IslandAutoHideWhenIdle { get; set; } = true;
     public bool IslandShowAlbumArt { get; set; } = true;

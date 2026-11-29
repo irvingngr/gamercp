@@ -29,7 +29,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.0.0 Panel de Control Gamer" : "v1.0.0 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.0 Panel de Control Gamer" : "v1.1.0 Gamer Control Panel";
     public string ProtectionActive => IsSpanish ? "Bloqueo Activo" : "Blocker On";
     public string EnginePaused => IsSpanish ? "Bloqueo Pausado" : "Blocker Off";
     public string HeaderToggleTooltip => IsSpanish
@@ -67,8 +67,8 @@ public class LocalizationService : INotifyPropertyChanged
         ? "Filtrar ejecutables escaneados (.exe) por nombre o ruta..."
         : "Filter scanned executables (.exe) by name or path...";
     public string SearchPlaceholderStartup => IsSpanish
-        ? "Buscar apps de inicio, registro (64/32-bit), Startup o UWP/MSIX..."
-        : "Search startup apps, registry (64/32-bit), Startup folders or UWP/MSIX...";
+        ? "Buscar apps de inicio, registro, Startup, UWP/MSIX o Programador de Tareas..."
+        : "Search startup apps, registry, Startup folders, UWP/MSIX or Task Scheduler...";
     public string SearchPlaceholderHosts => IsSpanish
         ? "Buscar entradas, IPs o dominios en el archivo hosts..."
         : "Search hosts entries, IPs, domains or comments...";
@@ -83,7 +83,10 @@ public class LocalizationService : INotifyPropertyChanged
     public string SubTabMemory => IsSpanish ? "Memoria" : "Memory";
     public string SubTabGpu => "GPU";
     public string SubTabStorage => IsSpanish ? "Almacenamiento" : "Storage";
+    public string SubTabMyRig => IsSpanish ? "Mi Equipo" : "My Rig";
     public string SubTabOverlay => IsSpanish ? "Visor Overlay FPS" : "FPS Overlay";
+    public string CopyRigBtn => IsSpanish ? "📋 Copiar Especificaciones" : "📋 Copy Rig Specs";
+    public string RefreshRigBtn => IsSpanish ? "🔄 Detectar Hardware" : "🔄 Refresh Specs";
     public string ToggleOverlayBtn => IsSpanish ? "Mostrar / Ocultar Overlay" : "Toggle Overlay";
     public string ExportCsvBtn => IsSpanish ? "📄 Exportar CSV" : "📄 Export CSV";
     public string UptimeLabel => IsSpanish ? "Tiempo activo" : "System Uptime";
@@ -173,28 +176,29 @@ public class LocalizationService : INotifyPropertyChanged
         : "Toggle native Windows 10/11 visual mods with a single switch. 100% anti-cheat & Windows Defender safe.";
     public string ModTranslucentTitle => IsSpanish ? "Translucent Windows" : "Translucent Windows";
     public string ModTranslucentDesc => IsSpanish
-        ? "Aplica efecto Acrylic / Mica / Blur translúcido a ventanas del escritorio y Explorador usando DWM nativo, restaurando todo al apagar."
-        : "Applies native DWM Acrylic / Mica / Blur translucency to desktop & Explorer windows and cleanly restores them when disabled.";
+        ? "Aplica efecto Acrylic, Mica, Tabbed o Translucent Glass a las ventanas y su barra superior mediante DWM nativo, restaurando todo al apagar."
+        : "Applies native DWM Acrylic, Mica, Tabbed, or flicker-free Translucent Glass to windows and titlebars, cleanly restoring them when disabled.";
     public string ModTaskbarHoverTitle => IsSpanish ? "Taskbar Auto-Hide (Show on Hover)" : "Taskbar Auto-Hide (Show on Hover)";
     public string ModTaskbarHoverDesc => IsSpanish
-        ? "Atenúa suavemente la barra de tareas hasta la opacidad oculta cuando no pasas el mouse y la muestra al 100% al pasar el cursor (Fork IrvingNgr)."
-        : "Smoothly fades the Windows taskbar down to your hidden opacity when idle and reveals it at 100% on mouse hover (IrvingNgr Fork).";
+        ? "Atenúa suavemente la barra de tareas hasta la opacidad oculta (30% por defecto) y la muestra al 100% al pasar el cursor (Fork IrvingNgr)."
+        : "Smoothly fades the Windows taskbar down to your hidden opacity (default 30%) when idle and reveals it at 100% on mouse hover (IrvingNgr Fork).";
     public string ModIslandMediaTitle => IsSpanish ? "Island Media Controls" : "Island Media Controls";
     public string ModIslandMediaDesc => IsSpanish
-        ? "Píldora flotante estilo Dynamic Island junto a la barra de tareas con carátula, barra de progreso y controles de Spotify/YouTube/VLC (SMTC nativo)."
-        : "Dynamic Island-style media pill anchored to the taskbar with album artwork, progress bar, and Spotify/YouTube/VLC controls (Native SMTC).";
+        ? "Píldora flotante compacta de tamaño fijo con carátula, progreso y controles multimedia (SMTC). Arrastrable y compatible con Lock Overlay."
+        : "Compact fixed-size floating media pill with album artwork, progress bar, and playback controls (Native SMTC). Draggable & respects Lock Overlay.";
     public string ModDockTitle => IsSpanish ? "Taskbar Dock Animation (Gamer Dock)" : "Taskbar Dock Animation (Gamer Dock)";
     public string ModDockDesc => IsSpanish
         ? "Dock flotante estilo macOS con animación suave al pasar el mouse (Cosine / Linear / Exponential), aplicaciones activas y accesos rápidos."
         : "Floating macOS-style app dock with smooth hover magnification (Cosine / Linear / Exponential), running apps & quick launch shortcuts.";
 
     // Startup Manager
-    public string StartupViewTitle => IsSpanish ? "Gestor de Inicio Automático de Windows" : "Windows Automatic Startup Manager";
+    public string StartupViewTitle => IsSpanish ? "Gestor de Inicio Automático y Tareas Programadas" : "Windows Startup & Scheduled Tasks Manager";
     public string StartupViewSubtitle => IsSpanish
-        ? "Habilita, deshabilita o agrega apps al inicio (Registro 64/32-bit, Carpetas Startup/ProgramData y Apps UWP/MSIX)."
-        : "Enable, disable, or add apps that launch at Windows startup (64/32-bit Registry, User/ProgramData Startup folders & UWP/MSIX).";
+        ? "Habilita, deshabilita u ordena apps de inicio (Registro 64/32-bit, Carpetas Startup, UWP/MSIX y Programador de Tareas)."
+        : "Enable, disable, or sort startup items across 64/32-bit Registry, Startup folders, UWP/MSIX apps & Task Scheduler.";
     public string RefreshBtn => IsSpanish ? "🔄 Actualizar" : "🔄 Refresh";
     public string AddStartupBtn => IsSpanish ? "＋ Agregar al Inicio" : "＋ Add to Startup";
+    public string StartupSortLabel => IsSpanish ? "Ordenar:" : "Sort:";
 
     // Hosts Manager
     public string HostsViewTitle => IsSpanish ? "Gestor del Archivo Hosts (Admin)" : "Hosts File Manager (Admin)";
@@ -212,11 +216,11 @@ public class LocalizationService : INotifyPropertyChanged
     public string HostsColDomain => IsSpanish ? "Dominio / Host" : "Domain / Hostname";
     public string HostsColComment => IsSpanish ? "Comentario" : "Comment";
 
-    // Preferences (renamed from Preferences & Glass)
-    public string PrefsTitle => IsSpanish ? "Preferencias" : "Preferences";
+    // Preferences & System Tools
+    public string PrefsTitle => IsSpanish ? "Preferencias y Herramientas del Sistema" : "Preferences & System Tools";
     public string PrefsSubtitle => IsSpanish
-        ? "Arranque silencioso, apariencia Cristal Acrílico, alertas de hardware, tasa de refresco y motor de procesos."
-        : "Silent startup, Acrylic Crystal appearance, hardware alerts, poll rate, and process engine settings.";
+        ? "Arranque silencioso, Cristal Acrílico, alertas de hardware, motor de procesos y accesos rápidos de Windows (Win+R)."
+        : "Silent startup, Acrylic Crystal appearance, hardware alerts, process engine settings & quick Windows tools (Win+R replacements).";
     public string GeneralSection => IsSpanish ? "ARRANQUE Y COMPORTAMIENTO GENERAL" : "GENERAL & SILENT STARTUP";
     public string PrefLaunchStartup => IsSpanish ? "Ejecutar Gamer CP al iniciar Windows" : "Run Gamer CP on Windows startup";
     public string PrefStartMinimized => IsSpanish ? "Iniciar de manera silenciosa en la bandeja del sistema (System Tray)" : "Start silently minimized to System Tray at Windows boot";
@@ -231,6 +235,9 @@ public class LocalizationService : INotifyPropertyChanged
     public string PrefEnableLog => IsSpanish ? "Guardar historial de actividad en archivo (gamercp.log)" : "Enable activity logging on file (gamercp.log)";
     public string OpenLogBtn => IsSpanish ? "Abrir Log" : "Open Log";
     public string SavePrefsBtn => IsSpanish ? "💾 Guardar Preferencias" : "💾 Save Preferences";
+    public string SystemToolsSection => IsSpanish ? "HERRAMIENTAS DEL SISTEMA (ACCESOS DIRECTOS WIN+R)" : "SYSTEM TOOLS (QUICK LAUNCH WITHOUT WIN+R)";
+    public string BasicToolsLabel => IsSpanish ? "Básico" : "Basic";
+    public string AdvancedToolsLabel => IsSpanish ? "Avanzado" : "Advanced";
 
     // PulseMonitor Settings inside Preferences
     public string MonitorPrefsSection => IsSpanish ? "MONITOR DE HARDWARE Y ALERTAS (PULSE MONITOR)" : "HARDWARE MONITOR & ALERTS (PULSE MONITOR)";
@@ -264,13 +271,13 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
     // About / Credits
-    public string AboutHeaderTitle => "Gamer CP v1.0.0 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.0 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
     public string AboutDescription => IsSpanish
-        ? "Gamer CP (Gamer Control Panel) reúne en una sola aplicación ligera y fluida: monitoreo de hardware en vivo con visor flotante de FPS personalizable, bloqueo inteligente de procesos por grupos y reglas condicionales, Firewall Blocker, gestor de inicio automático, editor de Hosts y mods visuales nativos para Windows."
-        : "Gamer CP (Gamer Control Panel) brings together a lightweight, fluid Windows 10/11 suite: real-time hardware monitoring with a customizable floating FPS overlay, grouped & conditional process blocking, Windows Firewall Blocker, full Startup Manager, Hosts Manager, and native zero-injection Windows visual mods.";
+        ? "Gamer CP (Gamer Control Panel) reúne en una sola aplicación ligera y fluida: monitoreo de hardware e inventario del equipo en vivo con visor flotante de FPS personalizable, bloqueo inteligente de procesos por grupos y reglas condicionales, Firewall Blocker, gestor de inicio y tareas programadas, editor de Hosts y mods visuales nativos para Windows."
+        : "Gamer CP (Gamer Control Panel) brings together a lightweight, fluid Windows 10/11 suite: real-time hardware monitoring & rig specs with a customizable floating FPS overlay, grouped & conditional process blocking, Windows Firewall Blocker, full Startup & Task Scheduler Manager, Hosts Manager, and native zero-injection Windows visual mods.";
     public string AboutCreditsLine => IsSpanish
         ? "Inspirado e integrado con ideas de Win Task Blocker (Irving Ngr), PulseMonitor (VaultSoft), FirewallBlocker (prince-jacob) y mods comunitarios de Windhawk."
         : "Built by Irving Ngr with feature inspiration from Win Task Blocker, PulseMonitor (VaultSoft), FirewallBlocker (prince-jacob), and community Windhawk mods.";
@@ -279,7 +286,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.0.0";
+    public string CardVersionTitle => "v1.1.0";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";

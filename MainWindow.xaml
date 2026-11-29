@@ -186,6 +186,20 @@
                                     </StackPanel>
                                 </RadioButton>
 
+                                <RadioButton x:Name="NavHosts" Style="{StaticResource NavRadioButtonStyle}" Checked="Nav_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="🌐" Margin="0,0,9,0" FontSize="14"/>
+                                        <TextBlock Text="{Binding NavHosts}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </RadioButton>
+
+                                <RadioButton x:Name="NavStartup" Style="{StaticResource NavRadioButtonStyle}" Checked="Nav_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="🚀" Margin="0,0,9,0" FontSize="14"/>
+                                        <TextBlock Text="{Binding NavStartup}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </RadioButton>
+
                                 <RadioButton x:Name="NavFirewall" Style="{StaticResource NavRadioButtonStyle}" Checked="Nav_Checked">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="🔥" Margin="0,0,9,0" FontSize="14"/>
@@ -197,20 +211,6 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="✨" Margin="0,0,9,0" FontSize="14"/>
                                         <TextBlock Text="{Binding NavWindowsMods}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </RadioButton>
-
-                                <RadioButton x:Name="NavStartup" Style="{StaticResource NavRadioButtonStyle}" Checked="Nav_Checked">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="🚀" Margin="0,0,9,0" FontSize="14"/>
-                                        <TextBlock Text="{Binding NavStartup}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </RadioButton>
-
-                                <RadioButton x:Name="NavHosts" Style="{StaticResource NavRadioButtonStyle}" Checked="Nav_Checked">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="🌐" Margin="0,0,9,0" FontSize="14"/>
-                                        <TextBlock Text="{Binding NavHosts}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </RadioButton>
 
@@ -286,6 +286,7 @@
                             <RadioButton x:Name="MonTabMemory" Content="{Binding SubTabMemory}" Style="{StaticResource SubTabRadioStyle}" Checked="MonSubTab_Checked"/>
                             <RadioButton x:Name="MonTabGpu" Content="{Binding SubTabGpu}" Style="{StaticResource SubTabRadioStyle}" Checked="MonSubTab_Checked"/>
                             <RadioButton x:Name="MonTabStorage" Content="{Binding SubTabStorage}" Style="{StaticResource SubTabRadioStyle}" Checked="MonSubTab_Checked"/>
+                            <RadioButton x:Name="MonTabMyRig" Content="{Binding SubTabMyRig}" Style="{StaticResource SubTabRadioStyle}" Checked="MonSubTab_Checked"/>
                             <RadioButton x:Name="MonTabOverlay" Content="{Binding SubTabOverlay}" Style="{StaticResource SubTabRadioStyle}" Checked="MonSubTab_Checked"/>
                         </StackPanel>
 
@@ -549,6 +550,122 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                </StackPanel>
+
+                                <!-- SUB-VIEW: MY RIG (DETAILED HARDWARE INVENTORY) -->
+                                <StackPanel x:Name="SubViewMyRig" Visibility="Collapsed">
+                                    <Grid Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <TextBlock x:Name="RigHeaderTitleText" Text="PC Hardware Inventory" Foreground="White" FontSize="16" FontWeight="Bold"/>
+                                            <TextBlock x:Name="RigOsSummaryText" Text="Detecting OS &amp; Motherboard..." Foreground="#CBD5E1" FontSize="12" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Content="{Binding RefreshRigBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,8,0" Click="RefreshMyRig_Click"/>
+                                            <Button Content="{Binding CopyRigBtn}" Style="{StaticResource AccentButtonStyle}" Click="CopyMyRig_Click"/>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <UniformGrid Columns="2" Margin="0,0,0,12">
+                                        <Border Background="#240F172A" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,6,0">
+                                            <StackPanel>
+                                                <TextBlock Text="PROCESSOR (CPU)" Foreground="#38BDF8" FontSize="10.5" FontWeight="Bold"/>
+                                                <TextBlock x:Name="RigCpuNameText" Text="Detecting..." Foreground="White" FontSize="14.5" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,2"/>
+                                                <TextBlock x:Name="RigCpuDetailsText" Text="—" Foreground="#CBD5E1" FontSize="11.5" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="#240F172A" BorderBrush="#40A855F7" BorderThickness="1" CornerRadius="12" Padding="14" Margin="6,0,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="MOTHERBOARD &amp; BIOS" Foreground="#C084FC" FontSize="10.5" FontWeight="Bold"/>
+                                                <TextBlock x:Name="RigMoboNameText" Text="Detecting..." Foreground="White" FontSize="14.5" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,2"/>
+                                                <TextBlock x:Name="RigBiosText" Text="—" Foreground="#CBD5E1" FontSize="11.5" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+
+                                    <!-- GPUs (Active & Integrated) -->
+                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                                        <StackPanel>
+                                            <TextBlock Text="GRAPHICS ADAPTERS (ACTIVE &amp; INTEGRATED GPUs)" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+                                            <ItemsControl x:Name="RigGpusList">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="#18FFFFFF" CornerRadius="9" Padding="10,8" Margin="0,3">
+                                                            <Grid>
+                                                                <StackPanel>
+                                                                    <StackPanel Orientation="Horizontal">
+                                                                        <TextBlock Text="{Binding Name}" Foreground="White" FontWeight="Bold" FontSize="13"/>
+                                                                        <Border Background="#2838BDF8" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding RoleBadge}" Foreground="#E0F2FE" FontSize="10" FontWeight="SemiBold"/>
+                                                                        </Border>
+                                                                    </StackPanel>
+                                                                    <TextBlock Foreground="#CBD5E1" FontSize="11" Margin="0,2,0,0">
+                                                                        <Run Text="VRAM: "/><Run Text="{Binding VramText}"/>
+                                                                        <Run Text="  ·  Driver: "/><Run Text="{Binding DriverVersion}"/>
+                                                                        <Run Text="  ·  "/><Run Text="{Binding DisplayInfo}"/>
+                                                                    </TextBlock>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- RAM Modules & Physical Storage Drives -->
+                                    <UniformGrid Columns="2" Margin="0,0,0,12">
+                                        <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,6,0">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,8">
+                                                    <TextBlock Text="MEMORY (RAM MODULES)" Foreground="#34D399" FontSize="10.5" FontWeight="Bold"/>
+                                                    <TextBlock x:Name="RigRamTotalText" Text="—" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                </Grid>
+                                                <ItemsControl x:Name="RigRamList">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="#18FFFFFF" CornerRadius="8" Padding="9,6" Margin="0,3">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Slot}" Foreground="#34D399" FontSize="10.5" FontWeight="Bold"/>
+                                                                    <TextBlock Text="{Binding Summary}" Foreground="White" FontSize="11.5" TextWrapping="Wrap"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="6,0,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="STORAGE DRIVES (SSD / NVMe / HDD)" Foreground="#FBBF24" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+                                                <ItemsControl x:Name="RigStorageList">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="#18FFFFFF" CornerRadius="8" Padding="9,6" Margin="0,3">
+                                                                <Grid>
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Model}" Foreground="White" FontSize="11.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Text="{Binding Summary}" Foreground="#CBD5E1" FontSize="10.5"/>
+                                                                    </StackPanel>
+                                                                    <Border Background="#28FBBF24" CornerRadius="5" Padding="6,1" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                                        <TextBlock Text="{Binding MediaBadge}" Foreground="#FEF08A" FontSize="10" FontWeight="Bold"/>
+                                                                    </Border>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+
+                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
+                                        <StackPanel>
+                                            <TextBlock Text="NETWORK &amp; AUDIO CONTROLLERS" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,6"/>
+                                            <TextBlock x:Name="RigNetworkText" Text="Network: —" Foreground="#E2E8F0" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                            <TextBlock x:Name="RigAudioText" Text="Audio: —" Foreground="#CBD5E1" FontSize="11.5" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
 
                                 <!-- SUB-VIEW: FLOATING FPS OVERLAY CUSTOMIZER -->
@@ -901,10 +1018,10 @@
                                             <StackPanel Margin="0,0,10,0">
                                                 <TextBlock Text="Backdrop Effect" Foreground="#94A3B8" FontSize="11" Margin="0,0,0,4"/>
                                                 <ComboBox x:Name="ModTranslucentEffectCombo" SelectionChanged="ModSettingChanged" Padding="8,4">
-                                                    <ComboBoxItem Content="Acrylic" Tag="Acrylic"/>
-                                                    <ComboBoxItem Content="Mica" Tag="Mica"/>
-                                                    <ComboBoxItem Content="Tabbed" Tag="Tabbed"/>
-                                                    <ComboBoxItem Content="Blur" Tag="Blur"/>
+                                                    <ComboBoxItem Content="Acrylic (Frosted)" Tag="Acrylic"/>
+                                                    <ComboBoxItem Content="Mica (Wallpaper)" Tag="Mica"/>
+                                                    <ComboBoxItem Content="Tabbed (Deep Alt)" Tag="Tabbed"/>
+                                                    <ComboBoxItem Content="Translucent Glass" Tag="Glass"/>
                                                 </ComboBox>
                                             </StackPanel>
                                             <StackPanel Margin="5,0">
@@ -933,16 +1050,16 @@
                                             <StackPanel Margin="0,0,10,0">
                                                 <Grid Margin="0,0,0,4">
                                                     <TextBlock Text="Hidden Opacity" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModTbHiddenOpacityText" Text="15%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    <TextBlock x:Name="ModTbHiddenOpacityText" Text="30%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
                                                 </Grid>
-                                                <Slider x:Name="ModTbHiddenOpacitySlider" Minimum="0" Maximum="100" Value="15" ValueChanged="ModSliderChanged"/>
+                                                <Slider x:Name="ModTbHiddenOpacitySlider" Minimum="0" Maximum="100" Value="30" ValueChanged="ModSliderChanged"/>
                                             </StackPanel>
                                             <StackPanel Margin="5,0">
                                                 <Grid Margin="0,0,0,4">
                                                     <TextBlock Text="Hide Delay (ms)" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModTbHideDelayText" Text="300 ms" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    <TextBlock x:Name="ModTbHideDelayText" Text="50 ms" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
                                                 </Grid>
-                                                <Slider x:Name="ModTbHideDelaySlider" Minimum="0" Maximum="2000" Value="300" TickFrequency="50" IsSnapToTickEnabled="True" ValueChanged="ModSliderChanged"/>
+                                                <Slider x:Name="ModTbHideDelaySlider" Minimum="0" Maximum="2000" Value="50" TickFrequency="25" IsSnapToTickEnabled="True" ValueChanged="ModSliderChanged"/>
                                             </StackPanel>
                                             <StackPanel Margin="10,0,0,0">
                                                 <Grid Margin="0,0,0,4">
@@ -965,26 +1082,29 @@
                                             </StackPanel>
                                             <CheckBox x:Name="ModIslandMediaSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModIslandMediaSwitch_Click"/>
                                         </Grid>
-                                        <UniformGrid Columns="3" Margin="0,12,0,0">
-                                            <StackPanel Margin="0,0,10,0">
-                                                <TextBlock Text="Position" Foreground="#94A3B8" FontSize="11" Margin="0,0,0,4"/>
-                                                <ComboBox x:Name="ModIslandPosCombo" SelectionChanged="ModSettingChanged" Padding="8,4">
+                                        <UniformGrid Columns="4" Margin="0,12,0,0">
+                                            <StackPanel Margin="0,0,8,0">
+                                                <TextBlock Text="Preset Position" Foreground="#94A3B8" FontSize="11" Margin="0,0,0,4"/>
+                                                <ComboBox x:Name="ModIslandPosCombo" SelectionChanged="ModIslandPosCombo_Changed" Padding="8,4">
                                                     <ComboBoxItem Content="Taskbar Right" Tag="TaskbarRight"/>
                                                     <ComboBoxItem Content="Taskbar Center" Tag="TaskbarCenter"/>
                                                     <ComboBoxItem Content="Taskbar Left" Tag="TaskbarLeft"/>
                                                     <ComboBoxItem Content="Top Center" Tag="TopCenter"/>
                                                 </ComboBox>
                                             </StackPanel>
-                                            <StackPanel Margin="5,0">
+                                            <StackPanel Margin="4,0">
                                                 <Grid Margin="0,0,0,4">
                                                     <TextBlock Text="Island Opacity" Foreground="#94A3B8" FontSize="11"/>
                                                     <TextBlock x:Name="ModIslandOpacityText" Text="88%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
                                                 </Grid>
                                                 <Slider x:Name="ModIslandOpacitySlider" Minimum="25" Maximum="100" Value="88" ValueChanged="ModSliderChanged"/>
                                             </StackPanel>
-                                            <StackPanel VerticalAlignment="Bottom" Margin="10,0,0,2">
+                                            <StackPanel VerticalAlignment="Bottom" Margin="8,0,4,2">
                                                 <CheckBox x:Name="ModIslandAutoHideCheck" Content="Auto-hide when idle" Foreground="White" Margin="0,0,0,4" Click="ModSettingChanged"/>
                                                 <CheckBox x:Name="ModIslandAlbumArtCheck" Content="Show album artwork" Foreground="White" Click="ModSettingChanged"/>
+                                            </StackPanel>
+                                            <StackPanel VerticalAlignment="Bottom" Margin="4,0,0,0">
+                                                <Button Content="{Binding OverlayResetPosBtn}" Style="{StaticResource GlassButtonStyle}" Click="ModIslandResetPos_Click"/>
                                             </StackPanel>
                                         </UniformGrid>
                                     </StackPanel>
@@ -1046,6 +1166,12 @@
                                 <TextBlock Text="{Binding StartupViewSubtitle}" Foreground="#CBD5E1" FontSize="12" Margin="0,2,0,0"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StartupSortLabel}" Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="StartupSortCombo" Width="135" Margin="0,0,8,0" Padding="8,5" SelectionChanged="StartupSortCombo_SelectionChanged">
+                                    <ComboBoxItem Content="Enabled First" Tag="EnabledFirst" IsSelected="True"/>
+                                    <ComboBoxItem Content="Disabled First" Tag="DisabledFirst"/>
+                                    <ComboBoxItem Content="Name (A-Z)" Tag="NameAsc"/>
+                                </ComboBox>
                                 <Button Content="{Binding RefreshBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,8,0" Click="RefreshStartup_Click"/>
                                 <Button Content="{Binding AddStartupBtn}" Style="{StaticResource AccentButtonStyle}" Click="AddStartupApp_Click"/>
                             </StackPanel>
@@ -1230,7 +1356,7 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
+                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                                         <StackPanel>
                                             <TextBlock Text="{Binding EngineSection}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
                                             <CheckBox x:Name="PrefStartMonitoring" Content="{Binding PrefStartMonitoring}" Foreground="White" Margin="0,4"/>
@@ -1242,6 +1368,66 @@
                                                 <CheckBox x:Name="PrefEnableLog" Content="{Binding PrefEnableLog}" Foreground="White" VerticalAlignment="Center"/>
                                                 <Button Content="{Binding OpenLogBtn}" Style="{StaticResource GlassButtonStyle}" HorizontalAlignment="Right" Padding="10,4" Click="OpenLogFile_Click"/>
                                             </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- SYSTEM TOOLS QUICK LAUNCH (Win+R Replacements) -->
+                                    <Border Background="#220F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding SystemToolsSection}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
+
+                                            <TextBlock Text="{Binding BasicToolsLabel}" Foreground="#94A3B8" FontSize="10" FontWeight="Bold" Margin="0,2,0,6"/>
+                                            <UniformGrid Columns="3">
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="0,0,5,5" Padding="8,6" Tag="winver" Click="RunSystemTool_Click" ToolTip="Windows version, build &amp; license info (winver)">
+                                                    <StackPanel><TextBlock Text="winver" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Windows Version" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="2,0,3,5" Padding="8,6" Tag="msinfo32" Click="RunSystemTool_Click" ToolTip="Full System Information: hardware, drivers &amp; software (msinfo32)">
+                                                    <StackPanel><TextBlock Text="msinfo32" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="System Info" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="5,0,0,5" Padding="8,6" Tag="dxdiag" Click="RunSystemTool_Click" ToolTip="DirectX Diagnostic Tool for GPU, display &amp; sound (dxdiag)">
+                                                    <StackPanel><TextBlock Text="dxdiag" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="DirectX Diag" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="0,0,5,5" Padding="8,6" Tag="cleanmgr" Click="RunSystemTool_Click" ToolTip="Disk Cleanup utility to free temporary system files (cleanmgr)">
+                                                    <StackPanel><TextBlock Text="cleanmgr" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Disk Cleanup" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="2,0,3,5" Padding="8,6" Tag="appwiz.cpl" Click="RunSystemTool_Click" ToolTip="Programs and Features — uninstall or repair apps (appwiz.cpl)">
+                                                    <StackPanel><TextBlock Text="appwiz.cpl" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Programs" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="5,0,0,5" Padding="8,6" Tag="devmgmt.msc" Click="RunSystemTool_Click" ToolTip="Device Manager — hardware devices &amp; drivers (devmgmt.msc)">
+                                                    <StackPanel><TextBlock Text="devmgmt.msc" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Device Manager" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="0,0,5,5" Padding="8,6" Tag="diskmgmt.msc" Click="RunSystemTool_Click" ToolTip="Disk Management — partitions, drives &amp; volumes (diskmgmt.msc)">
+                                                    <StackPanel><TextBlock Text="diskmgmt.msc" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Disk Mgmt" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="2,0,3,5" Padding="8,6" Tag="msconfig" Click="RunSystemTool_Click" ToolTip="System Configuration — boot options &amp; startup services (msconfig)">
+                                                    <StackPanel><TextBlock Text="msconfig" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="System Config" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="5,0,0,5" Padding="8,6" Tag="taskschd.msc" Click="RunSystemTool_Click" ToolTip="Task Scheduler MMC — inspect all Windows triggers &amp; schedules (taskschd.msc)">
+                                                    <StackPanel><TextBlock Text="taskschd.msc" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Task Scheduler" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                            </UniformGrid>
+
+                                            <TextBlock Text="{Binding AdvancedToolsLabel}" Foreground="#FBBF24" FontSize="10" FontWeight="Bold" Margin="0,8,0,6"/>
+                                            <UniformGrid Columns="3">
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="0,0,5,5" Padding="8,6" Tag="services.msc" Click="RunSystemTool_Click" ToolTip="Windows Services Manager (services.msc)">
+                                                    <StackPanel><TextBlock Text="services.msc" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Services" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="2,0,3,5" Padding="8,6" Tag="ncpa.cpl" Click="RunSystemTool_Click" ToolTip="Network Connections &amp; Ethernet/Wi-Fi adapters (ncpa.cpl)">
+                                                    <StackPanel><TextBlock Text="ncpa.cpl" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Network Adapters" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="5,0,0,5" Padding="8,6" Tag="resmon" Click="RunSystemTool_Click" ToolTip="Resource Monitor — live CPU, RAM, Disk &amp; Network handles (resmon)">
+                                                    <StackPanel><TextBlock Text="resmon" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Resource Mon" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="0,0,5,0" Padding="8,6" Tag="perfmon /rel" Click="RunSystemTool_Click" ToolTip="Reliability Monitor — crash, BSOD &amp; update timeline (perfmon /rel)">
+                                                    <StackPanel><TextBlock Text="perfmon /rel" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Reliability" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="2,0,3,0" Padding="8,6" Tag="mdsched" Click="RunSystemTool_Click" ToolTip="Windows Memory Diagnostic — check RAM for errors (mdsched)">
+                                                    <StackPanel><TextBlock Text="mdsched" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="RAM Diagnostic" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                                <Button Style="{StaticResource GlassButtonStyle}" Margin="5,0,0,0" Padding="8,6" Tag="mrt" Click="RunSystemTool_Click" ToolTip="Microsoft Malicious Software Removal Tool (mrt)">
+                                                    <StackPanel><TextBlock Text="mrt" FontWeight="Bold" HorizontalAlignment="Center"/><TextBlock Text="Malware Tool" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Center"/></StackPanel>
+                                                </Button>
+                                            </UniformGrid>
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -1268,7 +1454,7 @@
                                     <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
                                         <StackPanel>
                                             <TextBlock Text="{Binding ActivityFeedTitle}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,8"/>
-                                            <ListBox x:Name="ActivityFeedListBox" Height="270" Background="#18000000" BorderThickness="0" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="11"/>
+                                            <ListBox x:Name="ActivityFeedListBox" Height="340" Background="#18000000" BorderThickness="0" Foreground="#E2E8F0" FontFamily="Consolas" FontSize="11"/>
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -1304,7 +1490,22 @@
                                     <Border Background="#18FFFFFF" CornerRadius="10" Padding="14" Margin="8,0,0,0">
                                         <StackPanel>
                                             <TextBlock Text="{Binding CardAuthorHeader}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold"/>
-                                            <TextBlock Text="Irving Ngr" Foreground="White" FontSize="18" FontWeight="Bold" Margin="0,4,0,2"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,2" VerticalAlignment="Center">
+                                                <TextBlock Text="Irving Ngr" Foreground="White" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                <!-- Small Vector Venezuela Flag -->
+                                                <Border CornerRadius="2" ClipToBounds="True" Width="20" Height="13" Margin="8,1,0,0" VerticalAlignment="Center" ToolTip="Venezuela">
+                                                    <Canvas Width="20" Height="13">
+                                                        <Rectangle Width="20" Height="4.3" Canvas.Top="0" Fill="#F7D117"/>
+                                                        <Rectangle Width="20" Height="4.4" Canvas.Top="4.3" Fill="#0033A0"/>
+                                                        <Rectangle Width="20" Height="4.3" Canvas.Top="8.7" Fill="#CF142B"/>
+                                                        <Ellipse Width="1.2" Height="1.2" Canvas.Left="6.2" Canvas.Top="6.4" Fill="#FFFFFF"/>
+                                                        <Ellipse Width="1.2" Height="1.2" Canvas.Left="7.8" Canvas.Top="5.6" Fill="#FFFFFF"/>
+                                                        <Ellipse Width="1.2" Height="1.2" Canvas.Left="9.6" Canvas.Top="5.3" Fill="#FFFFFF"/>
+                                                        <Ellipse Width="1.2" Height="1.2" Canvas.Left="11.4" Canvas.Top="5.6" Fill="#FFFFFF"/>
+                                                        <Ellipse Width="1.2" Height="1.2" Canvas.Left="12.8" Canvas.Top="6.4" Fill="#FFFFFF"/>
+                                                    </Canvas>
+                                                </Border>
+                                            </StackPanel>
                                             <TextBlock Text="{Binding CardAuthorDesc}" Foreground="#CBD5E1" FontSize="11.5" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </Border>
@@ -1326,7 +1527,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.0.0 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.0 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

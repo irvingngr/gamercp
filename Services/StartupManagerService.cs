@@ -103,7 +103,13 @@ public class StartupManagerService
         // 7. Packaged UWP / MSIX Apps (AppModel\SystemAppData)
         ReadUwpPackagedStartupApps(entries, es);
 
-        return entries.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        // 8. Windows Task Scheduler (User & App scheduled tasks via Schedule.Service COM)
+        ReadScheduledTasks(entries, es);
+
+        return entries
+            .OrderByDescending(e => e.IsEnabled)
+            .ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     private static void ReadRegistryStartup(
@@ -382,6 +388,9 @@ public class StartupManagerService
                 case StartupEntryKind.PackagedApp:
                     return TogglePackagedAppStartup(entry, enable);
 
+                case StartupEntryKind.ScheduledTask:
+                    return ToggleScheduledTask(entry, enable);
+
                 case StartupEntryKind.StartupFolderUser:
                 case StartupEntryKind.StartupFolderCommon:
                     return ToggleStartupFolderEntry(entry, enable);
@@ -396,6 +405,127 @@ public class StartupManagerService
         {
             return false;
         }
+    }
+
+    private static void ReadScheduledTasks(List<StartupEntry> entries, bool es)
+    {
+        try
+        {
+            Type? schedType = Type.GetTypeFromProgID("Schedule.Service");
+            if (schedType == null) return;
+
+            dynamic service = Activator.CreateInstance(schedType)!;
+            service.Connect();
+            dynamic rootFolder = service.GetFolder("\\");
+            EnumerateTaskFolderRecursive(rootFolder, entries, es);
+        }
+        catch { }
+    }
+
+    private static void EnumerateTaskFolderRecursive(dynamic folder, List<StartupEntry> entries, bool es)
+    {
+        try
+        {
+            string folderPath = folder.Path as string ?? "\\";
+            // Skip internal Microsoft OS maintenance folders so list stays focused on user & app tasks
+            if (folderPath.StartsWith("\\Microsoft", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            dynamic tasks = folder.GetTasks(1); // TASK_ENUM_HIDDEN = 1
+            foreach (dynamic task in tasks)
+            {
+                try
+                {
+                    string name = task.Name as string ?? string.Empty;
+                    string path = task.Path as string ?? string.Empty;
+                    bool enabled = task.Enabled;
+                    string exePath = string.Empty;
+                    string args = string.Empty;
+
+                    try
+                    {
+                        dynamic def = task.Definition;
+                        dynamic? actions = def?.Actions;
+                        if (actions is not null && (int)actions.Count >= 1)
+                        {
+                            dynamic? act = actions[1]; // 1-based COM index
+                            if (act is not null && (int)act.Type == 0) // TASK_ACTION_EXEC
+                            {
+                                exePath = Environment.ExpandEnvironmentVariables(act.Path as string ?? string.Empty);
+                                args = act.Arguments as string ?? string.Empty;
+                            }
+                        }
+                    }
+                    catch { }
+
+                    if (string.IsNullOrWhiteSpace(exePath)) continue;
+
+                    string cmd = string.IsNullOrWhiteSpace(args) ? exePath : $"{exePath} {args}";
+                    string cleanExe = ExtractExecutableFromCommand(exePath);
+
+                    entries.Add(new StartupEntry
+                    {
+                        IsEnabled = enabled,
+                        Name = name,
+                        ValueName = name,
+                        Command = cmd,
+                        ExecutablePath = cleanExe,
+                        TaskSchedulerPath = path,
+                        SourceLocation = es ? "Programador de Tareas" : "Task Scheduler",
+                        EntryKind = StartupEntryKind.ScheduledTask,
+                        IsCurrentUser = false,
+                        IsStartupFolder = false,
+                        Icon = IconExtractorService.GetIconForProcess(name, cleanExe)
+                    });
+                }
+                catch { }
+            }
+
+            dynamic subFolders = folder.GetFolders(0);
+            foreach (dynamic sub in subFolders)
+            {
+                EnumerateTaskFolderRecursive(sub, entries, es);
+            }
+        }
+        catch { }
+    }
+
+    private static bool ToggleScheduledTask(StartupEntry entry, bool enable)
+    {
+        if (string.IsNullOrWhiteSpace(entry.TaskSchedulerPath)) return false;
+        Type? schedType = Type.GetTypeFromProgID("Schedule.Service");
+        if (schedType == null) return false;
+
+        dynamic service = Activator.CreateInstance(schedType)!;
+        service.Connect();
+
+        int lastSlash = entry.TaskSchedulerPath.LastIndexOf('\\');
+        string folderPath = lastSlash > 0 ? entry.TaskSchedulerPath[..lastSlash] : "\\";
+        string taskName = lastSlash >= 0 ? entry.TaskSchedulerPath[(lastSlash + 1)..] : entry.Name;
+
+        dynamic folder = service.GetFolder(folderPath);
+        dynamic task = folder.GetTask(taskName);
+        task.Enabled = enable;
+        entry.IsEnabled = enable;
+        return true;
+    }
+
+    private static bool DeleteScheduledTask(StartupEntry entry)
+    {
+        if (string.IsNullOrWhiteSpace(entry.TaskSchedulerPath)) return false;
+        Type? schedType = Type.GetTypeFromProgID("Schedule.Service");
+        if (schedType == null) return false;
+
+        dynamic service = Activator.CreateInstance(schedType)!;
+        service.Connect();
+
+        int lastSlash = entry.TaskSchedulerPath.LastIndexOf('\\');
+        string folderPath = lastSlash > 0 ? entry.TaskSchedulerPath[..lastSlash] : "\\";
+        string taskName = lastSlash >= 0 ? entry.TaskSchedulerPath[(lastSlash + 1)..] : entry.Name;
+
+        dynamic folder = service.GetFolder(folderPath);
+        folder.DeleteTask(taskName, 0);
+        return true;
     }
 
     private static bool TogglePackagedAppStartup(StartupEntry entry, bool enable)
@@ -559,6 +689,9 @@ public class StartupManagerService
         {
             if (entry.EntryKind == StartupEntryKind.PackagedApp)
                 return false;
+
+            if (entry.EntryKind == StartupEntryKind.ScheduledTask)
+                return DeleteScheduledTask(entry);
 
             if (entry.IsStartupFolder ||
                 entry.EntryKind is StartupEntryKind.StartupFolderUser or StartupEntryKind.StartupFolderCommon)

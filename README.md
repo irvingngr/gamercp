@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Version-1.0.0-38BDF8?style=flat-square" alt="v1.0.0" />
+  <img src="https://img.shields.io/badge/Version-1.1.0-38BDF8?style=flat-square" alt="v1.1.0" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
 </p>
@@ -30,8 +30,9 @@
 
 ## ✨ Key Features
 
-### 1. 📊 Hardware Monitor & Customizable Floating FPS Overlay *(PulseMonitor Integration)*
+### 1. 📊 Hardware Monitor, My Rig & Customizable Floating FPS Overlay *(PulseMonitor Integration)*
 - **Live Telemetry Dashboard**: Monitor **CPU** (overall load, per-core load, clock speed, temperature), **GPU** (NVIDIA / AMD / Intel load, temperature, core clock, VRAM), **RAM**, **Storage** (all drives, capacity, temperatures, live Read/Write MB/s), and **System Uptime** with smooth 60-second history charts.
+- **My Rig Inventory**: Inspect your full PC hardware components (CPU, Active & Integrated GPUs, individual RAM DIMMs with brand/slot/speed, Motherboard/BIOS, Storage NVMe/SSD/HDDs, OS & Network) with one-click **Copy Rig Specs**.
 - **Customizable Floating FPS & Hardware HUD**:
   - Real-time **FPS, Frame Time (ms), and 1% Low** via zero-injection **Windows ETW DXGI/DWM** tracing (anti-cheat safe!).
   - **User-adjustable Transparency Slider (`10% – 100%`)**, Horizontal / Vertical / Compact layouts, Glass / Transparent / Solid backgrounds, font size, toggleable metrics, **Click-Through Lock**, drag-to-move, and global hotkey **`Ctrl+Shift+M`**.
@@ -44,24 +45,24 @@
   - **Block When Parent App Is Active (Gaming / Focus Mode)**: Automatically close heavy background software while a game is running.
 - **Zero-Delay Process Reading**: Native Win32 `CreateToolhelp32Snapshot` + `QueryFullProcessImageNameW` enumeration with cached descriptions and instant predictive search.
 
-### 3. 🔥 Firewall Blocker *(Windows Firewall Manager)*
+### 3. 🌐 Admin Hosts Manager & 🚀 Windows Startup (+ Task Scheduler)
+- **Hosts File Manager (Admin)**: Edit `C:\Windows\System32\drivers\etc\hosts` with safe IP presets (`0.0.0.0`, `127.0.0.1`, `::1`), one-click **Backup / Revert**, and automatic **DNS cache flush**.
+- **Windows Startup & Task Scheduler**: Manage 64-bit Registry (`HKCU`/`HKLM`), 32-bit WOW64 Registry, User & Common Startup folders, UWP/MSIX packaged startup apps, **and Task Scheduler tasks** natively—complete with **Enabled / Disabled sorting**.
+
+### 4. 🔥 Firewall Blocker *(Windows Firewall Manager)*
 - Browse any software or game folder and recursively scan all `.exe` executables.
 - View live **Inbound & Outbound** Windows Firewall block status per executable, select individual apps or **Select All**, and **Block Selected** or **Remove Block** in one click—plus inspect all managed blocked executables anytime.
 
-### 4. ✨ Native Windows Visual Mods *(Zero DLL Injection — Anti-Cheat & Defender Safe)*
+### 5. ✨ Native Windows Visual Mods *(Zero DLL Injection — Anti-Cheat & Defender Safe)*
 Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** or the **System Tray**:
-1. **Translucent Windows**: Native Windows 10/11 DWM `Acrylic`, `Mica`, `Tabbed`, or `Blur` translucency for desktop & Explorer windows (auto-skips fullscreen games and restores cleanly on disable).
-2. **Taskbar Auto-Hide (Show on Hover — IrvingNgr Fork)**: Smoothly fades primary and multi-monitor taskbars down to your configured **Hidden Opacity** (default `15%`) when idle and fades back to `100%` on hover, with configurable **Hide Delay** and **Fade Duration**.
-3. **Island Media Controls**: Native Windows SMTC *Dynamic Island* media pill anchored to the taskbar with album artwork, progress bar, hover/click expansion, and playback/seek controls for Spotify, Chrome/Edge, VLC, and more.
+1. **Translucent Windows**: Native Windows 10/11 DWM `Acrylic`, `Mica`, `Tabbed`, or flicker-free `Translucent Glass` across windows & titlebars (auto-skips fullscreen games and restores cleanly on disable).
+2. **Taskbar Auto-Hide (Show on Hover — IrvingNgr Fork)**: Smoothly fades primary and multi-monitor taskbars down to your configured **Hidden Opacity** (default `30%`, `50 ms` delay, `200 ms` fade) when idle and fades back to `100%` on hover.
+3. **Island Media Controls**: Constant-size compact SMTC *Dynamic Island* media pill with album artwork, progress bar, and playback/seek controls—freely draggable with saved screen position, **Lock Overlay (Click-Through)** support, and **Reset Position**.
 4. **Taskbar Dock Animation (Gamer Dock)**: Safe native macOS-style floating app dock with smooth **Cosine / Linear / Exponential** hover magnification, live running apps, and pinned shortcuts.
 
-### 5. 🚀 Windows Startup Manager & 🌐 Admin Hosts Manager
-- **Full Task Manager Startup Parity**: Manage 64-bit Registry (`HKCU`/`HKLM`), 32-bit WOW64 Registry, User & Common Startup folders, and UWP/MSIX packaged startup apps.
-- **Hosts File Manager (Admin)**: Edit `C:\Windows\System32\drivers\etc\hosts` with safe IP presets (`0.0.0.0`, `127.0.0.1`, `::1`), one-click **Backup / Revert**, and automatic **DNS cache flush**.
-
-### 6. 💠 Native Acrylic Glass UI, Silent Boot & Expanded System Tray
-- Native Windows 10/11 DWM Acrylic Blur with 4 crystal themes (**Windows Blue**, **Purple Nebula**, **Midnight Dark**, **Arctic Cyan**) and live **Crystal Opacity Slider (`15% – 95%`)**.
-- **Silent Windows Startup** minimized to System Tray via Task Scheduler XML, single-instance guard, English / Spanish switcher, and a rich **System Tray** menu to control Blocker, FPS Overlay, Click-Through Lock, and all 4 Windows Mods without opening the window.
+### 6. ⚙ Preferences, System Tools & Acrylic Glass UI
+- **Quick System Tools (Win+R Replacements)**: One-click Basic (`winver`, `msinfo32`, `dxdiag`, `cleanmgr`, `appwiz.cpl`, `devmgmt.msc`, `diskmgmt.msc`, `msconfig`, `taskschd.msc`) and Advanced (`services.msc`, `ncpa.cpl`, `resmon`, `perfmon /rel`, `mdsched`, `mrt`) shortcuts with descriptions.
+- **Native Acrylic Glass & System Tray**: 4 crystal themes, live opacity slider, silent Windows startup, and an expanded **System Tray** menu.
 
 ---
 
@@ -97,8 +98,8 @@ If **Gamer CP** helps optimize your Windows gaming setup, consider supporting on
 
 ## 👤 Credits & License
 
-- **Created & Maintained by**: **Irving Ngr** ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **Version**: `v1.0.0`
+- **Created & Maintained by**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
+- **Version**: `v1.1.0`
 - **Feature Inspiration & Open-Source Ecosystem**:
   - Hardware monitoring & overlay workflow inspired by **PulseMonitor** (`VaultSoft`)
   - Firewall executable scanning workflow inspired by **FirewallBlocker_Win** (`prince-jacob`)

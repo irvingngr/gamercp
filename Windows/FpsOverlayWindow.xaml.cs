@@ -59,10 +59,17 @@ public partial class FpsOverlayWindow : Window
 
     public void RestorePosition()
     {
+        double w = ActualWidth > 20 ? ActualWidth : 240;
+        double h = ActualHeight > 20 ? ActualHeight : 44;
+        double vLeft = SystemParameters.VirtualScreenLeft;
+        double vTop = SystemParameters.VirtualScreenTop;
+        double vRight = vLeft + SystemParameters.VirtualScreenWidth;
+        double vBottom = vTop + SystemParameters.VirtualScreenHeight;
+
         if (_settings.PosX >= 0 && _settings.PosY >= 0)
         {
-            Left = _settings.PosX;
-            Top = _settings.PosY;
+            Left = Math.Clamp(_settings.PosX, vLeft + 4, Math.Max(vLeft + 4, vRight - w - 4));
+            Top = Math.Clamp(_settings.PosY, vTop + 4, Math.Max(vTop + 4, vBottom - h - 4));
         }
         else
         {

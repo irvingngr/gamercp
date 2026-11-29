@@ -126,6 +126,8 @@ public partial class MainWindow : Window
             SaveAllConfig();
         };
 
+        _mediaIsland.PositionChanged += (_, _) => SaveAllConfig();
+
         // Apply Acrylic Blur right at SourceInitialized, re-apply on ContentRendered (ApplicationIdle) & IsVisibleChanged
         SourceInitialized += MainWindow_SourceInitialized;
         ContentRendered += MainWindow_ContentRendered;
@@ -235,8 +237,9 @@ public partial class MainWindow : Window
 
         ApplyAllWindowsModsState();
 
-        // Pre-warm active processes snapshot in background for instant search popup
+        // Pre-warm active processes snapshot and My Rig WMI specs in background
         _ = Task.Run(() => _cachedActiveProcesses = ProcessBlockerEngine.GetActiveProcessesSnapshot());
+        _ = LoadMyRigAsync();
 
         _isInitializing = false;
         UpdateEngineStatusUi();
@@ -244,8 +247,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.0.0 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.0.0 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.0 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.0 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -317,6 +320,8 @@ public partial class MainWindow : Window
         UpdateSearchBarVisibilityAndPlaceholder();
     }
 
+    private MyRigInfo? _cachedRigInfo;
+
     private void MonSubTab_Checked(object sender, RoutedEventArgs e)
     {
         if (SubViewDashboard == null) return;
@@ -325,7 +330,57 @@ public partial class MainWindow : Window
         SubViewMemory.Visibility = MonTabMemory.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SubViewGpu.Visibility = MonTabGpu.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SubViewStorage.Visibility = MonTabStorage.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SubViewMyRig.Visibility = MonTabMyRig.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         SubViewOverlay.Visibility = MonTabOverlay.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        if (MonTabMyRig.IsChecked == true && _cachedRigInfo == null)
+            _ = LoadMyRigAsync();
+    }
+
+    private async Task LoadMyRigAsync()
+    {
+        try
+        {
+            var rig = await RigInventoryService.CollectRigInfoAsync();
+            _cachedRigInfo = rig;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                RigHeaderTitleText.Text = $"{rig.ComputerName} — Hardware Inventory";
+                RigOsSummaryText.Text = $"{rig.OsName} · {rig.OsBuild} · {rig.OsArchitecture}";
+                RigCpuNameText.Text = rig.CpuName;
+                RigCpuDetailsText.Text = rig.CpuDetails;
+                RigMoboNameText.Text = $"{rig.MotherboardVendor} {rig.MotherboardModel}".Trim();
+                RigBiosText.Text = string.IsNullOrWhiteSpace(rig.BiosInfo) ? "BIOS: —" : $"BIOS: {rig.BiosInfo}";
+                RigGpusList.ItemsSource = rig.Gpus;
+                RigRamTotalText.Text = rig.TotalRamSummary;
+                RigRamList.ItemsSource = rig.RamModules;
+                RigStorageList.ItemsSource = rig.StorageDrives;
+                RigNetworkText.Text = rig.NetworkAdapters.Count > 0
+                    ? "Network: " + string.Join(" · ", rig.NetworkAdapters)
+                    : "Network: —";
+                RigAudioText.Text = rig.AudioDevices.Count > 0
+                    ? "Audio: " + string.Join(" · ", rig.AudioDevices)
+                    : "Audio: —";
+            });
+        }
+        catch { }
+    }
+
+    private void RefreshMyRig_Click(object sender, RoutedEventArgs e)
+    {
+        SetStatus(_loc.IsSpanish ? "Detectando componentes del equipo..." : "Scanning system hardware components...");
+        _ = LoadMyRigAsync();
+    }
+
+    private void CopyMyRig_Click(object sender, RoutedEventArgs e)
+    {
+        if (_cachedRigInfo == null) return;
+        try
+        {
+            System.Windows.Clipboard.SetText(RigInventoryService.FormatSpecsText(_cachedRigInfo));
+            SetStatus(_loc.IsSpanish ? "Especificaciones copiadas al portapapeles." : "Rig specs copied to clipboard.");
+        }
+        catch { }
     }
 
     private void UpdateSearchBarVisibilityAndPlaceholder()
@@ -674,6 +729,9 @@ public partial class MainWindow : Window
         {
             _fpsOverlay.Hide();
         }
+
+        if (_state.Preferences.Mods.IslandMediaEnabled)
+            _mediaIsland.ApplySettings(_state.Preferences.Mods, ov.ClickThrough);
 
         UpdateOverlayStatusUi();
         UpdateTrayCheckStates();
@@ -1243,10 +1301,11 @@ public partial class MainWindow : Window
     private void ApplyAllWindowsModsState()
     {
         var m = _state.Preferences.Mods;
+        bool clickThrough = _state.Preferences.Overlay.ClickThrough;
         _translucentMod.SetEnabled(m.TranslucentWindowsEnabled, m);
         _taskbarHoverMod.SetEnabled(m.TaskbarHoverFadeEnabled, m);
 
-        if (m.IslandMediaEnabled) _mediaIsland.StartMod(m);
+        if (m.IslandMediaEnabled) _mediaIsland.StartMod(m, clickThrough);
         else _mediaIsland.StopMod();
 
         if (m.GamerDockEnabled) _gamerDock.StartMod(m);
@@ -1277,8 +1336,10 @@ public partial class MainWindow : Window
     {
         if (_isInitializing) return;
         _state.Preferences.Mods.IslandMediaEnabled = ModIslandMediaSwitch.IsChecked == true;
-        if (_state.Preferences.Mods.IslandMediaEnabled) _mediaIsland.StartMod(_state.Preferences.Mods);
-        else _mediaIsland.StopMod();
+        if (_state.Preferences.Mods.IslandMediaEnabled)
+            _mediaIsland.StartMod(_state.Preferences.Mods, _state.Preferences.Overlay.ClickThrough);
+        else
+            _mediaIsland.StopMod();
         UpdateTrayCheckStates();
         SaveAllConfig();
     }
@@ -1320,6 +1381,22 @@ public partial class MainWindow : Window
         PushModSettingsFromUi();
     }
 
+    private void ModIslandPosCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _state.Preferences.Mods.IslandPosition = GetSelectedComboTag(ModIslandPosCombo, "TaskbarRight");
+        _state.Preferences.Mods.IslandPosX = -1;
+        _state.Preferences.Mods.IslandPosY = -1;
+        PushModSettingsFromUi();
+    }
+
+    private void ModIslandResetPos_Click(object sender, RoutedEventArgs e)
+    {
+        _mediaIsland.ResetPosition();
+        SaveAllConfig();
+        SetStatus(_loc.IsSpanish ? "Posición de Island Media Controls restablecida." : "Island Media Controls position reset.");
+    }
+
     private void PushModSettingsFromUi()
     {
         var m = _state.Preferences.Mods;
@@ -1342,7 +1419,7 @@ public partial class MainWindow : Window
 
         _translucentMod.Configure(m);
         _taskbarHoverMod.Configure(m);
-        _mediaIsland.ApplySettings(m);
+        _mediaIsland.ApplySettings(m, _state.Preferences.Overlay.ClickThrough);
         _gamerDock.ApplySettings(m);
         SaveAllConfig();
     }
@@ -1362,7 +1439,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // ==================== STARTUP MANAGER & HOSTS MANAGER (100% PRESERVED) ====================
+    // ==================== STARTUP MANAGER & HOSTS MANAGER ====================
 
     private void RefreshStartup_Click(object sender, RoutedEventArgs e) => RefreshStartupEntriesList();
 
@@ -1375,8 +1452,39 @@ public partial class MainWindow : Window
             {
                 _startupEntries.Clear();
                 foreach (var entry in entries) _startupEntries.Add(entry);
+                ApplyStartupSort();
             });
         });
+    }
+
+    private void StartupSortCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing) return;
+        ApplyStartupSort();
+    }
+
+    private void ApplyStartupSort()
+    {
+        if (_startupEntriesView == null) return;
+        string mode = GetSelectedComboTag(StartupSortCombo, "EnabledFirst");
+        using (_startupEntriesView.DeferRefresh())
+        {
+            _startupEntriesView.SortDescriptions.Clear();
+            switch (mode)
+            {
+                case "DisabledFirst":
+                    _startupEntriesView.SortDescriptions.Add(new SortDescription(nameof(StartupEntry.IsEnabled), ListSortDirection.Ascending));
+                    _startupEntriesView.SortDescriptions.Add(new SortDescription(nameof(StartupEntry.Name), ListSortDirection.Ascending));
+                    break;
+                case "NameAsc":
+                    _startupEntriesView.SortDescriptions.Add(new SortDescription(nameof(StartupEntry.Name), ListSortDirection.Ascending));
+                    break;
+                default: // EnabledFirst
+                    _startupEntriesView.SortDescriptions.Add(new SortDescription(nameof(StartupEntry.IsEnabled), ListSortDirection.Descending));
+                    _startupEntriesView.SortDescriptions.Add(new SortDescription(nameof(StartupEntry.Name), ListSortDirection.Ascending));
+                    break;
+            }
+        }
     }
 
     private void StartupToggle_Click(object sender, RoutedEventArgs e)
@@ -1389,6 +1497,10 @@ public partial class MainWindow : Window
             {
                 entry.IsEnabled = !desired;
                 SetStatus(_loc.IsSpanish ? "No se pudo cambiar el estado (protegido por Windows)." : "Could not toggle startup entry (protected by Windows policy).");
+            }
+            else
+            {
+                ApplyStartupSort();
             }
         }
     }
@@ -1410,6 +1522,31 @@ public partial class MainWindow : Window
             string name = Path.GetFileNameWithoutExtension(dlg.FileName);
             if (_startupService.AddCurrentUserStartupEntry(name, dlg.FileName))
                 RefreshStartupEntriesList();
+        }
+    }
+
+    private void RunSystemTool_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string rawCmd } || string.IsNullOrWhiteSpace(rawCmd))
+            return;
+
+        try
+        {
+            string[] parts = rawCmd.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+            string exe = parts[0];
+            string args = parts.Length > 1 ? parts[1] : string.Empty;
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exe,
+                Arguments = args,
+                UseShellExecute = true
+            });
+            SetStatus(_loc.IsSpanish ? $"Ejecutando {rawCmd}..." : $"Launched {rawCmd}.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Failed to launch {rawCmd}: {ex.Message}");
         }
     }
 
@@ -1729,7 +1866,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.0.0") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.0") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));
@@ -1739,6 +1876,8 @@ public partial class MainWindow : Window
                 _state.Preferences.Overlay.ClickThrough = !_state.Preferences.Overlay.ClickThrough;
                 SyncOverlayControlsFromPrefs();
                 _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
+                if (_state.Preferences.Mods.IslandMediaEnabled)
+                    _mediaIsland.ApplySettings(_state.Preferences.Mods, _state.Preferences.Overlay.ClickThrough);
                 UpdateTrayCheckStates();
                 SaveAllConfig();
             }));
@@ -1767,14 +1906,14 @@ public partial class MainWindow : Window
             }));
             modsMenu.DropDownItems.AddRange([_trayModTranslucentItem, _trayModTaskbarHoverItem, _trayModIslandItem, _trayModDockItem]);
 
-            // Quick Navigation Submenu in Tray
+            // Quick Navigation Submenu in Tray (matches sidebar order)
             var navMenu = new Forms.ToolStripMenuItem(_loc.TrayNavMenu);
             navMenu.DropDownItems.Add("Hardware Monitor", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavMonitor)));
             navMenu.DropDownItems.Add("Blocked Tasks", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavBlockedTasks)));
+            navMenu.DropDownItems.Add("Hosts Manager", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavHosts)));
+            navMenu.DropDownItems.Add("Windows Startup", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavStartup)));
             navMenu.DropDownItems.Add("Firewall Blocker", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavFirewall)));
             navMenu.DropDownItems.Add("Windows Mods", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavWindowsMods)));
-            navMenu.DropDownItems.Add("Windows Startup", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavStartup)));
-            navMenu.DropDownItems.Add("Hosts Manager", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavHosts)));
             navMenu.DropDownItems.Add("Preferences", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavPreferences)));
 
             var kofiItem = new Forms.ToolStripMenuItem("☕ Support me on Ko-fi", null, (_, _) => OpenUrl(KofiUrl));

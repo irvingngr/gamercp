@@ -37,16 +37,16 @@ jobs:
             -p:PublishReadyToRun=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=false `
-            -o publish/GamerCP_v1.0.0_Portable
-          Compress-Archive -Path publish/GamerCP_v1.0.0_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.0.0-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.0_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.0_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.0-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.0.0-Windows-x64-Portable
+          name: GamerCP-v1.1.0-Windows-x64-Portable
           path: |
-            publish/GamerCP_v1.0.0_Portable/GamerCP.exe
-            publish/GamerCP-v1.0.0-win-x64-Portable.zip
+            publish/GamerCP_v1.1.0_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.0-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -56,20 +56,16 @@ jobs:
           body: |
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
-            Lightweight, all-in-one Windows 10 & Windows 11 control panel for gamers and power users — featuring Acrylic Glass UI, Hardware Telemetry, Floating FPS Overlay, Grouped Process Blocker, Firewall Blocker, Startup Manager, Hosts Manager, and native zero-injection Windows Mods.
-
-            ### ✨ Highlights in ${{ github.ref_name }}
-            - 📊 **Hardware Monitor & Customizable Floating FPS Overlay**: Live CPU (per-core load, clock, temp), GPU (load, temp, clock, VRAM), RAM, Storage (drives + Read/Write MB/s), ETW zero-injection FPS/FrameTime HUD with adjustable transparency (`10%–100%`), click-through lock, hotkey (`Ctrl+Shift+M`), alerts, and CSV export.
-            - 🛡 **Blocked Tasks with App Grouping & Conditional Rules**: Unified app grouping with per-group or single-app conditional rules (`Always Block`, `When Parent Closed`, `When Parent Active`) and zero-delay native Win32 process enumeration.
-            - 🔥 **Firewall Blocker**: Scan any folder recursively for `.exe` files and block/unblock Windows Firewall Inbound & Outbound rules in one click.
-            - ✨ **4 Native Windows Mods (Zero DLL Injection / Anti-Cheat Safe)**:
-              - **Translucent Windows** (native DWM Acrylic/Mica/Tabbed/Blur)
-              - **Taskbar Auto-Hide (Show on Hover — IrvingNgr Fork)** (smooth opacity fade on hover across multi-monitor taskbars)
-              - **Island Media Controls** (native SMTC Dynamic Island media pill)
-              - **Taskbar Dock Animation (Gamer Dock)** (macOS-style Cosine/Linear/Exponential hover magnification)
-            - 🚀 **Windows Startup Manager (Full Task Manager Parity)** & 🌐 **Admin Hosts Manager**
-            - 🧩 **Single-File Portable Executable**: Icon & splash screen embedded inside `GamerCP.exe` with transparent logo support, expanded System Tray, and fixed first-launch Crystal Opacity.
-            - ☕ **Support the project**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
+            ### ✨ What's New in ${{ github.ref_name }}
+            - 🖥️ **My Rig Inventory Tab**: Inspect your CPU, Active & Integrated GPUs, individual RAM DIMM modules (brand/slot/speed), Motherboard/BIOS, Storage drives (NVMe/SSD/HDD), and OS specs with one-click Copy Rig Specs.
+            - ✨ **Upgraded Windows Mods**:
+              - **Translucent Windows**: Fixed drag flicker (new `Translucent Glass` mode), separated `Acrylic`, `Mica`, and `Tabbed` DWM effects, and cleared solid caption color on window titlebars.
+              - **Taskbar Auto-Hide (Show on Hover)**: Updated defaults to **30%** hidden opacity, **50 ms** hide delay, **200 ms** fade duration.
+              - **Island Media Controls**: Fixed constant compact pill height (no hover resizing), freely draggable with saved screen coordinates, affected by **Lock Overlay (Click-Through)**, plus a **Reset Position** button & screen-bounds recovery.
+            - 🚀 **Windows Startup + Task Scheduler**: Sort items (**Enabled First / Disabled First / Name A-Z**) and natively toggle or remove **Task Scheduler** tasks directly inside Windows Startup.
+            - 🛠 **Windows System Tools (Quick Launch)**: Built-in Basic & Advanced Windows shortcuts (`winver`, `msinfo32`, `dxdiag`, `cleanmgr`, `appwiz.cpl`, `devmgmt.msc`, `diskmgmt.msc`, `msconfig`, `taskschd.msc`, `services.msc`, `ncpa.cpl`, `resmon`, `perfmon /rel`, `mdsched`, `mrt`) inside Preferences.
+            - 📋 **Reordered Navigation & Credits**: Updated sidebar order and added Venezuela flag in Credits.
+            - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.0.0-win-x64-Portable.zip
-            publish/GamerCP_v1.0.0_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.0-win-x64-Portable.zip
+            publish/GamerCP_v1.1.0_Portable/GamerCP.exe

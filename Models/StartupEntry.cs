@@ -12,7 +12,8 @@ public enum StartupEntryKind
     RegistryRun32,
     StartupFolderUser,
     StartupFolderCommon,
-    PackagedApp
+    PackagedApp,
+    ScheduledTask
 }
 
 public class StartupEntry : INotifyPropertyChanged
@@ -87,6 +88,8 @@ public class StartupEntry : INotifyPropertyChanged
         get => _packageFamilyName;
         set { _packageFamilyName = value; OnPropertyChanged(); }
     }
+
+    public string TaskSchedulerPath { get; set; } = string.Empty;
 
     public StartupEntryKind EntryKind
     {
