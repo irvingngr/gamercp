@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Version-1.1.5-38BDF8?style=flat-square" alt="v1.1.5" />
+  <img src="https://img.shields.io/badge/Version-1.1.6-38BDF8?style=flat-square" alt="v1.1.6" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
 </p>
@@ -56,7 +56,7 @@
 ### 5. ✨ Native Windows Visual Mods *(Zero DLL Injection — Anti-Cheat & Defender Safe)*
 Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** or the **System Tray**:
 1. **Translucent Windows**: Native Windows 10/11 DWM `Acrylic`, `Mica`, `Tabbed`, or flicker-free `Translucent Glass` across windows & titlebars (auto-skips fullscreen games and restores cleanly on disable).
-2. **Taskbar Auto-Hide (Show on Hover — IrvingNgr Fork)**: Smoothly fades primary and multi-monitor taskbars down to your configured **Hidden Opacity** (default `30%`, `50 ms` delay, `200 ms` fade) when idle and fades back to `100%` on hover.
+2. **Taskbar Auto-Hide (Show on Hover)**: Smoothly fades primary and multi-monitor taskbars down to your configured **Hidden Opacity** (default `30%`, `50 ms` delay, `200 ms` fade) when idle and fades back to `100%` on hover.
 3. **Island Media Controls**: Constant-size compact SMTC *Dynamic Island* media pill with album artwork, progress bar, and playback/seek controls—freely draggable with saved screen position, **Lock Overlay (Click-Through)** support, and **Reset Position**.
 4. **Taskbar Dock Animation (Gamer Dock)**: Safe native macOS-style floating app dock with smooth **Cosine / Linear / Exponential** hover magnification, live running apps, and pinned shortcuts.
 
@@ -117,9 +117,9 @@ If **Gamer CP** helps optimize your Windows gaming setup, consider supporting on
 ## 👤 Credits & License
 
 - **Created & Maintained by**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **Version**: `v1.1.5`
+- **Version**: `v1.1.6`
 - **Feature Inspiration & Open-Source Ecosystem**:
   - Hardware monitoring & overlay workflow inspired by **PulseMonitor** (`VaultSoft`)
   - Firewall executable scanning workflow inspired by **FirewallBlocker_Win** (`prince-jacob`)
-  - Native Windows visual mods inspired by **Translucent Windows**, **Taskbar auto-hide (show on hover — IrvingNgr Fork)**, **Island Media Controls**, and **Taskbar Dock Animation**
+  - Native Windows visual mods inspired by **Windhawk**
 - **License**: [MIT License](LICENSE)

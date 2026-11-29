@@ -35,7 +35,7 @@ public class WindowsModsSettings
     public bool TranslucentExcludeFullscreen { get; set; } = true;
     public string TranslucentExclusions { get; set; } = "obs64.exe, vlc.exe, potplayermini64.exe";
 
-    // 2. Taskbar Auto-Hide (Show on Hover — IrvingNgr Fork native Win32 layered fade)
+    // 2. Taskbar Auto-Hide (Show on Hover — native Win32 layered fade inspired by Windhawk)
     public bool TaskbarHoverFadeEnabled { get; set; } = false;
     public int TaskbarHiddenOpacity { get; set; } = 30; // 0..100
     public int TaskbarHideDelayMs { get; set; } = 50;   // 0..3000

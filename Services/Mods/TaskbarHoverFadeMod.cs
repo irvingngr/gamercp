@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using GamerCP.Models;
@@ -6,16 +5,21 @@ using GamerCP.Models;
 namespace GamerCP.Services.Mods;
 
 /// <summary>
-/// Pure native, zero-injection implementation of IrvingNgr's "Taskbar auto-hide (show on hover)" fork.
+/// Pure native, zero-injection Taskbar Auto-Hide (Show on Hover) mod inspired by Windhawk.
 /// Uses Win32 WS_EX_LAYERED + SetLayeredWindowAttributes on Shell_TrayWnd and all Shell_SecondaryTrayWnd
-/// windows to smoothly fade taskbar opacity to HiddenOpacity (e.g. 15%) when idle and back to 100% on hover,
-/// with configurable HideDelay (ms) and FadeDuration (ms). Restores 100% opacity cleanly on disable/exit.
+/// windows to smoothly fade taskbar opacity to HiddenOpacity when idle and restore full native appearance
+/// (removing WS_EX_LAYERED and forcing redraw) at 100% opacity, on hover, or when disabled.
 /// </summary>
 public sealed class TaskbarHoverFadeMod : IDisposable
 {
     private const int GWL_EXSTYLE = -20;
     private const int WS_EX_LAYERED = 0x00080000;
     private const uint LWA_ALPHA = 0x00000002;
+
+    private const uint RDW_INVALIDATE = 0x0001;
+    private const uint RDW_ALLCHILDREN = 0x0080;
+    private const uint RDW_UPDATENOW = 0x0100;
+    private const uint RDW_FRAME = 0x0400;
 
     private sealed class TaskbarState
     {
@@ -26,10 +30,12 @@ public sealed class TaskbarHoverFadeMod : IDisposable
         public double StartAlpha = 255.0;
         public double TargetAlpha = 255.0;
         public long AnimStartTick;
+        public bool IsLayeredApplied;
     }
 
     private readonly Dictionary<IntPtr, TaskbarState> _taskbars = new();
     private CancellationTokenSource? _cts;
+    private Task? _loopTask;
     private WindowsModsSettings _settings = new();
     private volatile bool _isEnabled;
 
@@ -38,20 +44,31 @@ public sealed class TaskbarHoverFadeMod : IDisposable
     public void Configure(WindowsModsSettings settings)
     {
         _settings = settings;
-        if (_isEnabled)
+        if (!_isEnabled) return;
+
+        int pct = Math.Clamp(_settings.TaskbarHiddenOpacity, 0, 100);
+        double hiddenAlpha = pct >= 100 ? 255.0 : pct * 2.55;
+        long now = Environment.TickCount64;
+
+        lock (_taskbars)
         {
-            double hiddenAlpha = Math.Clamp(_settings.TaskbarHiddenOpacity, 0, 100) * 2.55;
-            long now = Environment.TickCount64;
-            lock (_taskbars)
+            foreach (var tb in _taskbars.Values)
             {
-                foreach (var tb in _taskbars.Values)
+                if (!IsWindow(tb.Hwnd)) continue;
+
+                if (pct >= 100)
                 {
-                    if (!tb.IsHovering)
-                    {
-                        tb.StartAlpha = tb.CurrentAlpha;
-                        tb.TargetAlpha = hiddenAlpha;
-                        tb.AnimStartTick = now;
-                    }
+                    tb.CurrentAlpha = 255.0;
+                    tb.StartAlpha = 255.0;
+                    tb.TargetAlpha = 255.0;
+                    RestoreTaskbarNativeAppearance(tb.Hwnd);
+                    tb.IsLayeredApplied = false;
+                }
+                else if (!tb.IsHovering)
+                {
+                    tb.StartAlpha = tb.CurrentAlpha;
+                    tb.TargetAlpha = hiddenAlpha;
+                    tb.AnimStartTick = now;
                 }
             }
         }
@@ -65,12 +82,16 @@ public sealed class TaskbarHoverFadeMod : IDisposable
             _isEnabled = true;
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
-            _ = Task.Run(() => RunLoopAsync(token), token);
+            _loopTask = Task.Run(() => RunLoopAsync(token), token);
         }
-        else if (!enable && _isEnabled)
+        else if (!enable)
         {
             _isEnabled = false;
-            try { _cts?.Cancel(); _cts?.Dispose(); _cts = null; } catch { }
+            try { _cts?.Cancel(); } catch { }
+            try { _loopTask?.Wait(250); } catch { }
+            try { _cts?.Dispose(); } catch { }
+            _cts = null;
+            _loopTask = null;
             RestoreAllTaskbars();
         }
     }
@@ -85,7 +106,6 @@ public sealed class TaskbarHoverFadeMod : IDisposable
             {
                 long now = Environment.TickCount64;
 
-                // Re-discover primary & secondary taskbars every 2 seconds (handles Explorer restarts / monitor changes)
                 if (now - lastDiscoveryTick >= 2000 || _taskbars.Count == 0)
                 {
                     DiscoverTaskbars(now);
@@ -93,13 +113,16 @@ public sealed class TaskbarHoverFadeMod : IDisposable
                 }
 
                 GetCursorPos(out POINT cursor);
-                double hiddenAlpha = Math.Clamp(_settings.TaskbarHiddenOpacity, 0, 100) * 2.55;
+                int pct = Math.Clamp(_settings.TaskbarHiddenOpacity, 0, 100);
+                double hiddenAlpha = pct >= 100 ? 255.0 : pct * 2.55;
                 int hideDelay = Math.Max(0, _settings.TaskbarHideDelayMs);
                 int fadeDuration = Math.Max(0, _settings.TaskbarFadeDurationMs);
                 bool anyAnimating = false;
 
                 lock (_taskbars)
                 {
+                    if (!_isEnabled) break;
+
                     var dead = new List<IntPtr>();
 
                     foreach (var kv in _taskbars)
@@ -115,12 +138,12 @@ public sealed class TaskbarHoverFadeMod : IDisposable
                                     cursor.X >= r.Left && cursor.X <= r.Right &&
                                     cursor.Y >= r.Top && cursor.Y <= r.Bottom;
 
-                        if (over)
+                        if (over || pct >= 100)
                         {
                             tb.MouseLeaveTick = 0;
-                            if (!tb.IsHovering)
+                            if (!tb.IsHovering || tb.TargetAlpha < 254.5)
                             {
-                                tb.IsHovering = true;
+                                tb.IsHovering = over;
                                 tb.StartAlpha = tb.CurrentAlpha;
                                 tb.TargetAlpha = 255.0;
                                 tb.AnimStartTick = now;
@@ -158,12 +181,29 @@ public sealed class TaskbarHoverFadeMod : IDisposable
                             else
                             {
                                 double t = Math.Clamp((now - tb.AnimStartTick) / (double)fadeDuration, 0.0, 1.0);
-                                // Smooth ease-out curve
                                 double eased = 1.0 - Math.Pow(1.0 - t, 2.0);
                                 tb.CurrentAlpha = tb.StartAlpha + (tb.TargetAlpha - tb.StartAlpha) * eased;
                             }
 
-                            ApplyTaskbarAlpha(tb.Hwnd, (byte)Math.Clamp(Math.Round(tb.CurrentAlpha), 0, 255));
+                            byte alphaByte = (byte)Math.Clamp(Math.Round(tb.CurrentAlpha), 0, 255);
+                            if (alphaByte >= 255 && tb.TargetAlpha >= 254.5)
+                            {
+                                tb.CurrentAlpha = 255.0;
+                                RestoreTaskbarNativeAppearance(tb.Hwnd);
+                                tb.IsLayeredApplied = false;
+                            }
+                            else
+                            {
+                                ApplyTaskbarAlpha(tb.Hwnd, alphaByte);
+                                tb.IsLayeredApplied = true;
+                            }
+                        }
+                        else if (tb.TargetAlpha >= 254.5 && tb.IsLayeredApplied)
+                        {
+                            // Animation settled at 100% — strip WS_EX_LAYERED so native Win11 taskbar background returns
+                            tb.CurrentAlpha = 255.0;
+                            RestoreTaskbarNativeAppearance(tb.Hwnd);
+                            tb.IsLayeredApplied = false;
                         }
                     }
 
@@ -171,7 +211,6 @@ public sealed class TaskbarHoverFadeMod : IDisposable
                         _taskbars.Remove(h);
                 }
 
-                // 16ms (~60fps) while animating, 40ms low-CPU idle polling when static
                 await Task.Delay(anyAnimating ? 16 : 40, token);
             }
             catch (OperationCanceledException) { break; }
@@ -182,7 +221,7 @@ public sealed class TaskbarHoverFadeMod : IDisposable
         }
     }
 
-    private void DiscoverTaskbars(long now)
+    private static List<IntPtr> EnumerateTaskbarWindows()
     {
         var found = new List<IntPtr>();
         EnumWindows((hWnd, _) =>
@@ -199,31 +238,50 @@ public sealed class TaskbarHoverFadeMod : IDisposable
             }
             return true;
         }, IntPtr.Zero);
+        return found;
+    }
 
-        double hiddenAlpha = Math.Clamp(_settings.TaskbarHiddenOpacity, 0, 100) * 2.55;
+    private void DiscoverTaskbars(long now)
+    {
+        var found = EnumerateTaskbarWindows();
+        int pct = Math.Clamp(_settings.TaskbarHiddenOpacity, 0, 100);
+        double hiddenAlpha = pct >= 100 ? 255.0 : pct * 2.55;
         GetCursorPos(out POINT cursor);
 
         lock (_taskbars)
         {
+            if (!_isEnabled) return;
+
             foreach (var hWnd in found)
             {
                 if (_taskbars.ContainsKey(hWnd)) continue;
 
-                EnsureLayeredStyle(hWnd);
                 bool over = GetWindowRect(hWnd, out RECT r) &&
                             cursor.X >= r.Left && cursor.X <= r.Right &&
                             cursor.Y >= r.Top && cursor.Y <= r.Bottom;
 
+                double initialAlpha = (over || pct >= 100) ? 255.0 : hiddenAlpha;
                 var tb = new TaskbarState
                 {
                     Hwnd = hWnd,
                     IsHovering = over,
-                    CurrentAlpha = over ? 255.0 : hiddenAlpha,
-                    StartAlpha = over ? 255.0 : hiddenAlpha,
-                    TargetAlpha = over ? 255.0 : hiddenAlpha,
+                    CurrentAlpha = initialAlpha,
+                    StartAlpha = initialAlpha,
+                    TargetAlpha = initialAlpha,
                     AnimStartTick = now
                 };
-                ApplyTaskbarAlpha(hWnd, (byte)Math.Clamp(Math.Round(tb.CurrentAlpha), 0, 255));
+
+                if (initialAlpha >= 254.5)
+                {
+                    RestoreTaskbarNativeAppearance(hWnd);
+                    tb.IsLayeredApplied = false;
+                }
+                else
+                {
+                    ApplyTaskbarAlpha(hWnd, (byte)Math.Clamp(Math.Round(initialAlpha), 0, 255));
+                    tb.IsLayeredApplied = true;
+                }
+
                 _taskbars[hWnd] = tb;
             }
         }
@@ -231,46 +289,55 @@ public sealed class TaskbarHoverFadeMod : IDisposable
 
     private void RestoreAllTaskbars()
     {
+        var allTaskbars = new HashSet<IntPtr>(EnumerateTaskbarWindows());
         lock (_taskbars)
         {
-            foreach (var tb in _taskbars.Values)
-            {
-                try
-                {
-                    if (IsWindow(tb.Hwnd))
-                        ApplyTaskbarAlpha(tb.Hwnd, 255);
-                }
-                catch { }
-            }
+            foreach (var h in _taskbars.Keys)
+                allTaskbars.Add(h);
             _taskbars.Clear();
         }
-    }
 
-    private static void EnsureLayeredStyle(IntPtr hwnd)
-    {
-        try
+        foreach (var hWnd in allTaskbars)
         {
-            int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
-            if ((exStyle & WS_EX_LAYERED) == 0)
-                SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_LAYERED);
+            try
+            {
+                if (IsWindow(hWnd))
+                    RestoreTaskbarNativeAppearance(hWnd);
+            }
+            catch { }
         }
-        catch { }
     }
 
     private static void ApplyTaskbarAlpha(IntPtr hwnd, byte alpha)
     {
         try
         {
-            EnsureLayeredStyle(hwnd);
+            int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+            if ((exStyle & WS_EX_LAYERED) == 0)
+                SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_LAYERED);
             SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);
+        }
+        catch { }
+    }
+
+    private static void RestoreTaskbarNativeAppearance(IntPtr hwnd)
+    {
+        try
+        {
+            int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+            if ((exStyle & WS_EX_LAYERED) != 0)
+            {
+                SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                SetWindowLong(hwnd, GWL_EXSTYLE, exStyle & ~WS_EX_LAYERED);
+                RedrawWindow(hwnd, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDW_FRAME | RDW_ALLCHILDREN);
+            }
         }
         catch { }
     }
 
     public void Dispose()
     {
-        if (_isEnabled)
-            SetEnabled(false, _settings);
+        SetEnabled(false, _settings);
     }
 
     #region Native Win32 Interop
@@ -306,6 +373,9 @@ public sealed class TaskbarHoverFadeMod : IDisposable
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint crKey, byte bAlpha, uint dwFlags);
+
+    [DllImport("user32.dll")]
+    private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
 
     #endregion
 }

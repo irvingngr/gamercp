@@ -1,22 +1,26 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace GamerCP.Services;
 
 /// <summary>
 /// Zero-injection Windows ETW (Event Tracing for Windows) FPS &amp; Frame-Time tracker.
-/// Subscribes to Microsoft-Windows-DXGI and Microsoft-Windows-Dwm-Core Present events —
-/// the exact same anti-cheat-safe mechanism used by Intel PresentMon and NVIDIA FrameView.
+/// Subscribes to Microsoft-Windows-DXGI (DX10/11/12/Vulkan), Microsoft-Windows-D3D9 (DX9),
+/// and Microsoft-Windows-DxgKrnl (OpenGL/Vulkan/DirectDraw kernel fallback) —
+/// the same anti-cheat-safe mechanism used by Intel PresentMon and NVIDIA FrameView.
 /// </summary>
 public sealed class FpsMonitorEtw : IDisposable
 {
     private const string SessionName = "GamerCP_FpsTrace_Session";
 
-    // Microsoft-Windows-DXGI {CA11C036-0102-4A2D-A6AD-F03CFED5D3C9}
+    // Microsoft-Windows-DXGI {CA11C036-0102-4A2D-A6AD-F03CFED5D3C9} — DX10/11/12/Vulkan
     private static readonly Guid DxgiProviderGuid = new("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");
-    // Microsoft-Windows-Dwm-Core {9E9BBA3C-2E38-40CB-99F4-9E8281425164}
-    private static readonly Guid DwmCoreProviderGuid = new("9E9BBA3C-2E38-40CB-99F4-9E8281425164");
+    // Microsoft-Windows-D3D9 {783ACA0A-790E-4D7F-8451-AA850511C6B9} — DirectX 9
+    private static readonly Guid D3d9ProviderGuid = new("783ACA0A-790E-4D7F-8451-AA850511C6B9");
+    // Microsoft-Windows-DxgKrnl {802EC45A-1E99-4B83-9920-87C98277BA9D} — Kernel Present fallback (OpenGL/Vulkan/DX9-12)
+    private static readonly Guid DxgKrnlProviderGuid = new("802EC45A-1E99-4B83-9920-87C98277BA9D");
 
     private const uint WNODE_FLAG_TRACED_GUID = 0x00020000;
     private const uint EVENT_TRACE_REAL_TIME_MODE = 0x00000100;
@@ -26,14 +30,18 @@ public sealed class FpsMonitorEtw : IDisposable
     private const uint EVENT_TRACE_CONTROL_STOP = 1;
     private const byte TRACE_LEVEL_INFORMATION = 4;
 
-    private readonly ConcurrentDictionary<uint, ConcurrentQueue<long>> _pidFrameTimestamps = new();
+    // Separate primary (DXGI/D3D9) and kernel fallback (DxgKrnl) queues so frames are never double-counted
+    private readonly ConcurrentDictionary<uint, ConcurrentQueue<long>> _pidPrimaryFrames = new();
+    private readonly ConcurrentDictionary<uint, ConcurrentQueue<long>> _pidKernelFrames = new();
+    private readonly uint _ownPid = (uint)Environment.ProcessId;
     private readonly long _qpcFreq = Stopwatch.Frequency;
+
     private ulong _sessionHandle;
     private ulong _traceHandle = ulong.MaxValue;
     private Thread? _processingThread;
     private volatile bool _running;
 
-    // Keep delegate alive for unmanaged callback lifetime
+    // Keep unmanaged callback delegate pinned for session lifetime
     private EventRecordCallback? _eventCallback;
 
     public bool IsActive => _running;
@@ -47,85 +55,133 @@ public sealed class FpsMonitorEtw : IDisposable
             if (fg != IntPtr.Zero)
                 GetWindowThreadProcessId(fg, out fgPid);
 
-            string procName = string.Empty;
-            if (fgPid > 4)
-            {
-                try
-                {
-                    string path = ProcessBlockerEngine.TryGetProcessPathFast((int)fgPid);
-                    if (!string.IsNullOrEmpty(path))
-                        procName = System.IO.Path.GetFileName(path);
-                }
-                catch { }
-            }
+            string fgProcName = GetProcessNameSafe(fgPid);
 
             long now = Stopwatch.GetTimestamp();
-            long windowTicks = _qpcFreq; // 1 second sliding window
+            long retentionCutoff = now - (_qpcFreq * 22 / 10); // 2.2s retention (survives 1s ETW flush cleanly)
 
-            // Prefer foreground PID's DXGI presents; fallback to the highest-activity PID (e.g. DWM or game child process)
-            ConcurrentQueue<long>? chosenQueue = null;
-            if (fgPid > 0 && _pidFrameTimestamps.TryGetValue(fgPid, out var fgQueue))
-            {
-                PruneOld(fgQueue, now - windowTicks);
-                if (fgQueue.Count >= 2)
-                    chosenQueue = fgQueue;
-            }
+            // 1. Exact foreground PID in primary DXGI / D3D9 queues
+            if (TryComputeFromQueue(_pidPrimaryFrames, fgPid, retentionCutoff, out double fps, out double ms, out double low1))
+                return (fps, ms, low1, fgProcName);
 
-            if (chosenQueue == null)
-            {
-                int bestCount = 0;
-                foreach (var kv in _pidFrameTimestamps)
-                {
-                    PruneOld(kv.Value, now - windowTicks);
-                    int c = kv.Value.Count;
-                    if (c > bestCount)
-                    {
-                        bestCount = c;
-                        chosenQueue = kv.Value;
-                    }
-                }
-            }
+            // 2. Exact foreground PID in kernel DxgKrnl queue (OpenGL, Vulkan, older wrappers)
+            if (TryComputeFromQueue(_pidKernelFrames, fgPid, retentionCutoff, out fps, out ms, out low1))
+                return (fps, ms, low1, fgProcName);
 
-            if (chosenQueue == null)
-                return (0, 0, 0, procName);
+            // 3. Highest-activity non-system/non-self process in primary DXGI / D3D9 queues
+            //    (handles borderless/launcher child processes or while Gamer CP itself is focused during testing)
+            if (TryComputeBestActive(_pidPrimaryFrames, retentionCutoff, out uint bestPid, out fps, out ms, out low1))
+                return (fps, ms, low1, string.IsNullOrEmpty(fgProcName) || fgPid == _ownPid ? GetProcessNameSafe(bestPid) : fgProcName);
 
-            long[] stamps = chosenQueue.ToArray();
-            if (stamps.Length < 2)
-                return (0, 0, 0, procName);
+            // 4. Highest-activity non-system/non-self process in kernel DxgKrnl queue
+            if (TryComputeBestActive(_pidKernelFrames, retentionCutoff, out bestPid, out fps, out ms, out low1))
+                return (fps, ms, low1, string.IsNullOrEmpty(fgProcName) || fgPid == _ownPid ? GetProcessNameSafe(bestPid) : fgProcName);
 
-            // Compute FPS from timestamps inside the last 1.0s
-            double elapsedSec = (stamps[^1] - stamps[0]) / (double)_qpcFreq;
-            if (elapsedSec <= 0.001)
-                return (0, 0, 0, procName);
-
-            double fps = (stamps.Length - 1) / elapsedSec;
-            double avgMs = 1000.0 / Math.Max(fps, 0.1);
-
-            // Compute 1% low from frame deltas
-            var deltasMs = new List<double>(stamps.Length - 1);
-            for (int i = 1; i < stamps.Length; i++)
-            {
-                double dt = (stamps[i] - stamps[i - 1]) * 1000.0 / _qpcFreq;
-                if (dt > 0.1 && dt < 1000.0)
-                    deltasMs.Add(dt);
-            }
-
-            double onePctLow = fps;
-            if (deltasMs.Count >= 5)
-            {
-                deltasMs.Sort();
-                int idx99 = Math.Clamp((int)Math.Floor(deltasMs.Count * 0.99), 0, deltasMs.Count - 1);
-                double p99Ms = deltasMs[idx99];
-                if (p99Ms > 0.1)
-                    onePctLow = Math.Min(fps, 1000.0 / p99Ms);
-            }
-
-            return (Math.Clamp(fps, 0, 999), Math.Clamp(avgMs, 0, 999), Math.Clamp(onePctLow, 0, 999), procName);
+            return (0, 0, 0, fgProcName);
         }
         catch
         {
             return (0, 0, 0, string.Empty);
         }
+    }
+
+    private bool TryComputeFromQueue(
+        ConcurrentDictionary<uint, ConcurrentQueue<long>> map, uint pid, long retentionCutoff,
+        out double fps, out double avgMs, out double onePctLow)
+    {
+        fps = avgMs = onePctLow = 0;
+        if (pid <= 4 || pid == _ownPid) return false;
+        if (!map.TryGetValue(pid, out var q)) return false;
+
+        PruneOld(q, retentionCutoff);
+        return ComputeMetrics(q, out fps, out avgMs, out onePctLow);
+    }
+
+    private bool TryComputeBestActive(
+        ConcurrentDictionary<uint, ConcurrentQueue<long>> map, long retentionCutoff,
+        out uint bestPid, out double fps, out double avgMs, out double onePctLow)
+    {
+        bestPid = 0;
+        fps = avgMs = onePctLow = 0;
+        ConcurrentQueue<long>? bestQueue = null;
+        int bestCount = 0;
+
+        foreach (var kv in map)
+        {
+            if (kv.Key <= 4 || kv.Key == _ownPid) continue;
+            PruneOld(kv.Value, retentionCutoff);
+            int c = kv.Value.Count;
+            if (c >= 2 && c > bestCount)
+            {
+                string name = GetProcessNameSafe(kv.Key);
+                if (string.Equals(name, "dwm.exe", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(name, "csrss.exe", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                bestCount = c;
+                bestPid = kv.Key;
+                bestQueue = kv.Value;
+            }
+        }
+
+        if (bestQueue == null) return false;
+        return ComputeMetrics(bestQueue, out fps, out avgMs, out onePctLow);
+    }
+
+    private bool ComputeMetrics(ConcurrentQueue<long> queue, out double fps, out double avgMs, out double onePctLow)
+    {
+        fps = avgMs = onePctLow = 0;
+        long[] allStamps = queue.ToArray();
+        if (allStamps.Length < 2) return false;
+
+        // Use the most recent ~1.0 second window ending at the newest frame timestamp
+        long newest = allStamps[^1];
+        long windowStart = newest - _qpcFreq;
+        int startIdx = 0;
+        while (startIdx < allStamps.Length - 2 && allStamps[startIdx] < windowStart)
+            startIdx++;
+
+        int count = allStamps.Length - startIdx;
+        if (count < 2) return false;
+
+        double elapsedSec = (newest - allStamps[startIdx]) / (double)_qpcFreq;
+        if (elapsedSec <= 0.005) return false;
+
+        fps = Math.Clamp((count - 1) / elapsedSec, 1, 999);
+        avgMs = Math.Clamp(1000.0 / fps, 0.1, 999);
+
+        var deltasMs = new List<double>(count - 1);
+        for (int i = startIdx + 1; i < allStamps.Length; i++)
+        {
+            double dt = (allStamps[i] - allStamps[i - 1]) * 1000.0 / _qpcFreq;
+            if (dt > 0.05 && dt < 1000.0)
+                deltasMs.Add(dt);
+        }
+
+        onePctLow = fps;
+        if (deltasMs.Count >= 5)
+        {
+            deltasMs.Sort();
+            int idx99 = Math.Clamp((int)Math.Floor(deltasMs.Count * 0.99), 0, deltasMs.Count - 1);
+            double p99Ms = deltasMs[idx99];
+            if (p99Ms > 0.1)
+                onePctLow = Math.Clamp(Math.Min(fps, 1000.0 / p99Ms), 1, 999);
+        }
+
+        return true;
+    }
+
+    private static string GetProcessNameSafe(uint pid)
+    {
+        if (pid <= 4) return string.Empty;
+        try
+        {
+            string path = ProcessBlockerEngine.TryGetProcessPathFast((int)pid);
+            if (!string.IsNullOrEmpty(path))
+                return Path.GetFileName(path);
+        }
+        catch { }
+        return string.Empty;
     }
 
     private static void PruneOld(ConcurrentQueue<long> q, long cutoff)
@@ -150,13 +206,13 @@ public sealed class FpsMonitorEtw : IDisposable
 
     private void RunTraceLoop()
     {
+        IntPtr loggerNamePtr = IntPtr.Zero;
         try
         {
-            // Stop any orphaned session from a previous crash
             StopExistingSessionByName();
 
             int nameBytes = (SessionName.Length + 1) * 2;
-            int structSize = Marshal.SizeOf<EVENT_TRACE_PROPERTIES>();
+            int structSize = Marshal.SizeOf<EVENT_TRACE_PROPERTIES>(); // 120 bytes on x64
             int bufferSize = structSize + nameBytes;
             IntPtr propsPtr = Marshal.AllocHGlobal(bufferSize);
 
@@ -169,12 +225,12 @@ public sealed class FpsMonitorEtw : IDisposable
                     {
                         BufferSize = (uint)bufferSize,
                         Guid = Guid.NewGuid(),
-                        ClientContext = 1, // QPC clock
+                        ClientContext = 1, // QPC high-resolution clock
                         Flags = WNODE_FLAG_TRACED_GUID
                     },
                     BufferSize = 64,
                     MinimumBuffers = 4,
-                    MaximumBuffers = 16,
+                    MaximumBuffers = 32,
                     LogFileMode = EVENT_TRACE_REAL_TIME_MODE,
                     FlushTimer = 1,
                     LoggerNameOffset = (uint)structSize
@@ -188,23 +244,30 @@ public sealed class FpsMonitorEtw : IDisposable
                     return;
                 }
 
-                // Enable DXGI Present events (Event IDs 42 = Present_Start, 43 = Present_Stop)
+                // 1. DXGI (DX10 / DX11 / DX12 / Vulkan DXGI)
                 Guid dxgi = DxgiProviderGuid;
                 EnableTraceEx2(_sessionHandle, ref dxgi, EVENT_CONTROL_CODE_ENABLE_PROVIDER,
                     TRACE_LEVEL_INFORMATION, 0xFFFFFFFFFFFFFFFF, 0, 0, IntPtr.Zero);
 
-                // Enable DWM Core frame events as fallback for non-DXGI / desktop apps
-                Guid dwm = DwmCoreProviderGuid;
-                EnableTraceEx2(_sessionHandle, ref dwm, EVENT_CONTROL_CODE_ENABLE_PROVIDER,
-                    TRACE_LEVEL_INFORMATION, 0x2, 0, 0, IntPtr.Zero);
+                // 2. Direct3D 9 (DX9 games)
+                Guid d3d9 = D3d9ProviderGuid;
+                EnableTraceEx2(_sessionHandle, ref d3d9, EVENT_CONTROL_CODE_ENABLE_PROVIDER,
+                    TRACE_LEVEL_INFORMATION, 0xFFFFFFFFFFFFFFFF, 0, 0, IntPtr.Zero);
+
+                // 3. DxgKrnl Base keyword (0x1 = Present_Info kernel fallback for OpenGL / Vulkan / DirectDraw)
+                Guid dxgKrnl = DxgKrnlProviderGuid;
+                EnableTraceEx2(_sessionHandle, ref dxgKrnl, EVENT_CONTROL_CODE_ENABLE_PROVIDER,
+                    TRACE_LEVEL_INFORMATION, 0x1, 0, 0, IntPtr.Zero);
 
                 _eventCallback = OnEventRecord;
+                loggerNamePtr = Marshal.StringToHGlobalUni(SessionName);
 
-                var logFile = new EVENT_TRACE_LOGFILEW
+                var logFile = new EVENT_TRACE_LOGFILEW_X64
                 {
-                    LoggerName = SessionName,
+                    LogFileName = IntPtr.Zero,
+                    LoggerName = loggerNamePtr,
                     ProcessTraceMode = PROCESS_TRACE_MODE_REAL_TIME | PROCESS_TRACE_MODE_EVENT_RECORD,
-                    EventRecordCallback = _eventCallback
+                    EventRecordCallback = Marshal.GetFunctionPointerForDelegate(_eventCallback)
                 };
 
                 _traceHandle = OpenTraceW(ref logFile);
@@ -226,28 +289,39 @@ public sealed class FpsMonitorEtw : IDisposable
         {
             _running = false;
         }
+        finally
+        {
+            if (loggerNamePtr != IntPtr.Zero)
+                Marshal.FreeHGlobal(loggerNamePtr);
+        }
     }
 
     private void OnEventRecord(ref EVENT_RECORD record)
     {
         if (!_running) return;
+
+        uint pid = record.EventHeader.ProcessId;
+        if (pid <= 4 || pid == _ownPid) return;
+
         ushort eventId = record.EventHeader.EventDescriptor.Id;
         Guid provider = record.EventHeader.ProviderId;
 
-        bool isFramePresent =
+        bool isPrimary =
             (provider == DxgiProviderGuid && (eventId == 42 || eventId == 55)) ||
-            (provider == DwmCoreProviderGuid && (eventId == 15 || eventId == 16));
+            (provider == D3d9ProviderGuid && eventId == 1);
 
-        if (!isFramePresent) return;
+        bool isKernel = !isPrimary && (provider == DxgKrnlProviderGuid && eventId == 184);
 
-        uint pid = record.EventHeader.ProcessId;
-        if (pid <= 4) return;
+        if (!isPrimary && !isKernel) return;
 
-        var queue = _pidFrameTimestamps.GetOrAdd(pid, _ => new ConcurrentQueue<long>());
-        queue.Enqueue(Stopwatch.GetTimestamp());
+        // EventHeader.TimeStamp is the exact QPC timestamp captured when Present() was called
+        long ts = record.EventHeader.TimeStamp > 0 ? record.EventHeader.TimeStamp : Stopwatch.GetTimestamp();
 
-        // Keep queue bounded even at 500+ FPS
-        while (queue.Count > 1200)
+        var map = isPrimary ? _pidPrimaryFrames : _pidKernelFrames;
+        var queue = map.GetOrAdd(pid, _ => new ConcurrentQueue<long>());
+        queue.Enqueue(ts);
+
+        while (queue.Count > 1500)
             queue.TryDequeue(out _);
     }
 
@@ -291,7 +365,8 @@ public sealed class FpsMonitorEtw : IDisposable
         catch { }
 
         StopExistingSessionByName();
-        _pidFrameTimestamps.Clear();
+        _pidPrimaryFrames.Clear();
+        _pidKernelFrames.Clear();
     }
 
     public void Dispose() => Stop();
@@ -302,7 +377,7 @@ public sealed class FpsMonitorEtw : IDisposable
         Marshal.Copy(zeros, 0, ptr, length);
     }
 
-    #region Native Win32 ETW Interop
+    #region Native Win32 ETW Interop (Verified Win64 evntrace.h Layouts)
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
@@ -322,7 +397,7 @@ public sealed class FpsMonitorEtw : IDisposable
         ulong matchAnyKeyword, ulong matchAllKeyword, uint timeout, IntPtr enableParameters);
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
-    private static extern ulong OpenTraceW(ref EVENT_TRACE_LOGFILEW logFile);
+    private static extern ulong OpenTraceW(ref EVENT_TRACE_LOGFILEW_X64 logFile);
 
     [DllImport("advapi32.dll")]
     private static extern uint ProcessTrace(ulong[] handleArray, uint handleCount, IntPtr startTime, IntPtr endTime);
@@ -330,6 +405,7 @@ public sealed class FpsMonitorEtw : IDisposable
     [DllImport("advapi32.dll")]
     private static extern uint CloseTrace(ulong traceHandle);
 
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate void EventRecordCallback(ref EVENT_RECORD eventRecord);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -415,64 +491,29 @@ public sealed class FpsMonitorEtw : IDisposable
         public IntPtr UserContext;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct TIME_ZONE_INFORMATION
+    // Exact Windows SDK x64 EVENT_TRACE_LOGFILEW layout (448 bytes total):
+    //   +0   LogFileName (8)
+    //   +8   LoggerName (8)
+    //   +16  CurrentTime (8)
+    //   +24  BuffersRead (4)
+    //   +28  ProcessTraceMode (4)
+    //   +32  CurrentEvent (EVENT_TRACE = 88 bytes)
+    //   +120 LogfileHeader (TRACE_LOGFILE_HEADER = 280 bytes)
+    //   +400 BufferCallback (8)
+    //   +408 BufferSize (4)
+    //   +412 Filled (4)
+    //   +416 EventsLost (4) + 4 bytes alignment padding
+    //   +424 EventRecordCallback (8)
+    //   +432 IsKernelTrace (4) + 4 bytes alignment padding
+    //   +440 Context (8)
+    [StructLayout(LayoutKind.Explicit, Size = 448)]
+    private struct EVENT_TRACE_LOGFILEW_X64
     {
-        public int Bias;
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public short[] StandardName;
-        public SYSTEMTIME StandardDate;
-        public int StandardBias;
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public short[] DaylightName;
-        public SYSTEMTIME DaylightDate;
-        public int DaylightBias;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct SYSTEMTIME
-    {
-        public ushort Year, Month, DayOfWeek, Day, Hour, Minute, Second, Milliseconds;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct TRACE_LOGFILE_HEADER
-    {
-        public uint BufferSize;
-        public uint Version;
-        public uint ProviderVersion;
-        public uint NumberOfProcessors;
-        public long EndTime;
-        public uint TimerResolution;
-        public uint MaximumFileSize;
-        public uint LogFileMode;
-        public uint BuffersWritten;
-        public Guid LogInstanceGuid;
-        public IntPtr LoggerName;
-        public IntPtr LogFileName;
-        public TIME_ZONE_INFORMATION TimeZone;
-        public long BootTime;
-        public long PerfFreq;
-        public long StartTime;
-        public uint ReservedFlags;
-        public uint BuffersLost;
-    }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct EVENT_TRACE_LOGFILEW
-    {
-        [MarshalAs(UnmanagedType.LPWStr)] public string? LogFileName;
-        [MarshalAs(UnmanagedType.LPWStr)] public string? LoggerName;
-        public long CurrentTime;
-        public uint BuffersRead;
-        public uint ProcessTraceMode;
-        public EVENT_RECORD CurrentEvent;
-        public TRACE_LOGFILE_HEADER LogfileHeader;
-        public IntPtr BufferCallback;
-        public uint BufferSize;
-        public uint Filled;
-        public uint EventsLost;
-        public EventRecordCallback EventRecordCallback;
-        public uint IsKernelTrace;
-        public IntPtr Context;
+        [FieldOffset(0)] public IntPtr LogFileName;
+        [FieldOffset(8)] public IntPtr LoggerName;
+        [FieldOffset(28)] public uint ProcessTraceMode;
+        [FieldOffset(424)] public IntPtr EventRecordCallback;
+        [FieldOffset(440)] public IntPtr Context;
     }
 
     #endregion
