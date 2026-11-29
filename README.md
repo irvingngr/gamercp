@@ -68,7 +68,25 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
 
 ## 📸 Screenshots
 
-> _Screenshots coming soon — will be added once captured on Windows 10/11._
+<p align="center">
+  <img src="docs/screenshots/01-hardware-monitor-dashboard.png" alt="Gamer CP — Hardware Monitor Dashboard, Live FPS Overlay & Island Media Controls" width="100%" />
+</p>
+
+| Floating FPS Overlay Customizer | Blocked Tasks & Grouped Conditional Rules |
+| :---: | :---: |
+| <img src="docs/screenshots/02-fps-overlay-customizer.png" alt="Floating FPS Overlay Customizer" width="100%" /> | <img src="docs/screenshots/03-blocked-tasks-groups.png" alt="Blocked Tasks & Grouped Rules" width="100%" /> |
+
+| Hosts File Manager (Admin) | Windows Startup & Scheduled Tasks |
+| :---: | :---: |
+| <img src="docs/screenshots/04-hosts-manager.png" alt="Hosts File Manager" width="100%" /> | <img src="docs/screenshots/05-windows-startup-tasks.png" alt="Windows Startup & Task Scheduler" width="100%" /> |
+
+| Windows Firewall Blocker | Native Windows Mods (Zero-Injection) |
+| :---: | :---: |
+| <img src="docs/screenshots/06-firewall-blocker.png" alt="Windows Firewall Blocker" width="100%" /> | <img src="docs/screenshots/07-windows-mods.png" alt="Native Windows Mods" width="100%" /> |
+
+| Preferences, Crystal Glass & System Tools | About & Credits |
+| :---: | :---: |
+| <img src="docs/screenshots/08-preferences-system-tools.png" alt="Preferences & System Tools" width="100%" /> | <img src="docs/screenshots/09-about-credits.png" alt="About & Credits" width="100%" /> |
 
 ---
 

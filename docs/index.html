@@ -377,6 +377,82 @@
     .mod-pill strong { display: block; margin-bottom: 4px; font-size: 0.95rem; }
     .mod-pill span { font-size: 0.85rem; color: var(--text-muted); }
 
+    /* Screenshots Gallery & Lightbox */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .shot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: zoom-in;
+      transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .shot-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    .shot-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    .shot-card figcaption {
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      border-top: 1px solid var(--border);
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox-inner {
+      max-width: min(1220px, 95vw);
+      max-height: 92vh;
+      text-align: center;
+    }
+
+    .lightbox-inner img {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .lightbox-caption {
+      margin-top: 10px;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
     /* Support & Footer */
     .cta-banner {
       margin: 54px 0 36px;
@@ -545,6 +621,48 @@
       </div>
     </section>
 
+    <h2 class="section-title" data-i18n="shotsTitle">Screenshots</h2>
+    <p class="section-sub" data-i18n="shotsSub">Real Windows 11 captures of Gamer CP — click any image to zoom in.</p>
+
+    <section class="gallery-grid" id="shotsGallery">
+      <figure class="shot-card">
+        <img src="screenshots/01-hardware-monitor-dashboard.png" alt="Hardware Monitor Dashboard" loading="lazy" />
+        <figcaption data-i18n="s1">Hardware Monitor Dashboard &amp; Live Overlays</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/02-fps-overlay-customizer.png" alt="Floating FPS Overlay Customizer" loading="lazy" />
+        <figcaption data-i18n="s2">Floating FPS Overlay Customizer</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/03-blocked-tasks-groups.png" alt="Blocked Tasks &amp; Grouped Conditional Rules" loading="lazy" />
+        <figcaption data-i18n="s3">Blocked Tasks &amp; Grouped Conditional Rules</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/04-hosts-manager.png" alt="Hosts File Manager" loading="lazy" />
+        <figcaption data-i18n="s4">Hosts File Manager (Admin)</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/05-windows-startup-tasks.png" alt="Windows Startup &amp; Scheduled Tasks" loading="lazy" />
+        <figcaption data-i18n="s5">Windows Startup &amp; Scheduled Tasks</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/06-firewall-blocker.png" alt="Windows Firewall Blocker" loading="lazy" />
+        <figcaption data-i18n="s6">Windows Firewall Blocker</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/07-windows-mods.png" alt="Native Windows Mods" loading="lazy" />
+        <figcaption data-i18n="s7">Native Windows Mods (Zero-Injection)</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/08-preferences-system-tools.png" alt="Preferences &amp; System Tools" loading="lazy" />
+        <figcaption data-i18n="s8">Preferences, Crystal Glass &amp; System Tools</figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/09-about-credits.png" alt="About &amp; Credits" loading="lazy" />
+        <figcaption data-i18n="s9">About &amp; Credits</figcaption>
+      </figure>
+    </section>
+
     <section class="cta-banner">
       <div>
         <h3 style="font-size:1.25rem; margin-bottom:4px;" data-i18n="ctaTitle">Enjoying Gamer CP?</h3>
@@ -587,6 +705,13 @@
     </footer>
   </main>
 
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+    <div class="lightbox-inner">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-caption" id="lightboxCaption"></div>
+    </div>
+  </div>
+
   <script>
     (function () {
       var html = document.documentElement;
@@ -626,6 +751,26 @@
         valLbl.textContent = v + '%';
       });
 
+      var lightbox = document.getElementById('lightbox');
+      var lightboxImg = document.getElementById('lightboxImg');
+      var lightboxCap = document.getElementById('lightboxCaption');
+      document.querySelectorAll('#shotsGallery .shot-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          var img = card.querySelector('img');
+          var cap = card.querySelector('figcaption');
+          lightboxImg.src = img.src;
+          lightboxImg.alt = img.alt;
+          lightboxCap.textContent = cap ? cap.textContent : img.alt;
+          lightbox.classList.add('open');
+        });
+      });
+      lightbox.addEventListener('click', function () {
+        lightbox.classList.remove('open');
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') lightbox.classList.remove('open');
+      });
+
       var dict = {
         en: {
           themeLight: '☀ Light',
@@ -657,6 +802,17 @@
           m2Desc: 'IrvingNgr Fork: smoothly dims the taskbar to hidden opacity when idle and fades to 100% on mouse hover.',
           m3Desc: 'Dynamic Island-style floating pill with album art, timeline seek, and playback controls via Windows SMTC.',
           m4Desc: 'macOS-style floating Gamer Dock with smooth Cosine, Linear & Exponential hover magnification.',
+          shotsTitle: 'Screenshots',
+          shotsSub: 'Real Windows 11 captures of Gamer CP — click any image to zoom in.',
+          s1: 'Hardware Monitor Dashboard & Live Overlays',
+          s2: 'Floating FPS Overlay Customizer',
+          s3: 'Blocked Tasks & Grouped Conditional Rules',
+          s4: 'Hosts File Manager (Admin)',
+          s5: 'Windows Startup & Scheduled Tasks',
+          s6: 'Windows Firewall Blocker',
+          s7: 'Native Windows Mods (Zero-Injection)',
+          s8: 'Preferences, Crystal Glass & System Tools',
+          s9: 'About & Credits',
           ctaTitle: 'Enjoying Gamer CP?',
           ctaDesc: 'Support independent open-source development on Ko-fi and help keep updates coming!'
         },
@@ -690,6 +846,17 @@
           m2Desc: 'Fork IrvingNgr: atenúa suavemente la barra de tareas cuando no se usa y la revela al 100% al pasar el mouse.',
           m3Desc: 'Píldora flotante estilo Dynamic Island con carátula, barra de progreso y controles multimedia vía SMTC.',
           m4Desc: 'Dock flotante estilo macOS con curvas de animación Cosine, Linear y Exponential.',
+          shotsTitle: 'Capturas de Pantalla',
+          shotsSub: 'Capturas reales de Gamer CP en Windows 11 — haz clic en cualquier imagen para ampliarla.',
+          s1: 'Dashboard del Monitor de Hardware y Overlays en Vivo',
+          s2: 'Personalizador del Overlay FPS Flotante',
+          s3: 'Tareas Bloqueadas y Reglas Condicionales por Grupo',
+          s4: 'Gestor del Archivo Hosts (Admin)',
+          s5: 'Inicio de Windows y Programador de Tareas',
+          s6: 'Firewall Blocker de Windows',
+          s7: 'Mods Nativos de Windows (Sin Inyección)',
+          s8: 'Preferencias, Cristal Acrílico y Herramientas del Sistema',
+          s9: 'Acerca de y Créditos',
           ctaTitle: '¿Te gusta Gamer CP?',
           ctaDesc: '¡Apoya el desarrollo open-source en Ko-fi para seguir sumando funciones!'
         }
