@@ -97,7 +97,8 @@ public partial class MediaIslandWindow : Window
         TrackArtistText.Text = string.IsNullOrWhiteSpace(snap.Artist) ? "Windows Media" : snap.Artist;
         AlbumArtImg.Source = snap.Thumbnail;
 
-        QuickPlayBtn.Content = snap.IsPlaying ? "⏸" : "▶";
+        PlayIconPath.Visibility = snap.IsPlaying ? Visibility.Collapsed : Visibility.Visible;
+        PauseIconPath.Visibility = snap.IsPlaying ? Visibility.Visible : Visibility.Collapsed;
         TrackProgressBar.Value = snap.Duration.TotalSeconds > 0
             ? Math.Clamp((snap.Position.TotalSeconds / snap.Duration.TotalSeconds) * 100.0, 0, 100)
             : 0;

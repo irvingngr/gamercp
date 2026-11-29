@@ -91,6 +91,22 @@ public class StartupEntry : INotifyPropertyChanged
 
     public string TaskSchedulerPath { get; set; } = string.Empty;
 
+    private static SolidColorBrush FreezeBrush(byte a, byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(a, r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static readonly System.Windows.Media.Brush NormalRowBgBrush = FreezeBrush(0x18, 0xFF, 0xFF, 0xFF);
+    private static readonly System.Windows.Media.Brush TaskRowBgBrush = FreezeBrush(0x1C, 0xF5, 0x9E, 0x0B);
+    private static readonly System.Windows.Media.Brush NormalRowBorder = FreezeBrush(0x1E, 0xFF, 0xFF, 0xFF);
+    private static readonly System.Windows.Media.Brush TaskRowBorder = FreezeBrush(0xE0, 0xF5, 0x9E, 0x0B);
+    private static readonly System.Windows.Media.Brush NormalBadgeBg = FreezeBrush(0x24, 0xFF, 0xFF, 0xFF);
+    private static readonly System.Windows.Media.Brush TaskBadgeBg = FreezeBrush(0x36, 0xF5, 0x9E, 0x0B);
+    private static readonly System.Windows.Media.Brush NormalBadgeFg = FreezeBrush(0xFF, 0xCB, 0xD5, 0xE1);
+    private static readonly System.Windows.Media.Brush TaskBadgeFg = FreezeBrush(0xFF, 0xFC, 0xD3, 0x4D);
+
     public StartupEntryKind EntryKind
     {
         get => _entryKind;
@@ -99,8 +115,14 @@ public class StartupEntry : INotifyPropertyChanged
             _entryKind = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsUwpApp));
+            OnPropertyChanged(nameof(IsScheduledTask));
             OnPropertyChanged(nameof(CanDelete));
             OnPropertyChanged(nameof(DeleteButtonVisibility));
+            OnPropertyChanged(nameof(RowBackground));
+            OnPropertyChanged(nameof(RowBorderBrush));
+            OnPropertyChanged(nameof(RowBorderThickness));
+            OnPropertyChanged(nameof(SourceBadgeBackground));
+            OnPropertyChanged(nameof(SourceBadgeForeground));
         }
     }
 
@@ -117,6 +139,18 @@ public class StartupEntry : INotifyPropertyChanged
     }
 
     public bool IsUwpApp => EntryKind == StartupEntryKind.PackagedApp;
+
+    public bool IsScheduledTask => EntryKind == StartupEntryKind.ScheduledTask;
+
+    public System.Windows.Media.Brush RowBackground => IsScheduledTask ? TaskRowBgBrush : NormalRowBgBrush;
+
+    public System.Windows.Media.Brush RowBorderBrush => IsScheduledTask ? TaskRowBorder : NormalRowBorder;
+
+    public Thickness RowBorderThickness => IsScheduledTask ? new Thickness(3, 1, 1, 1) : new Thickness(1);
+
+    public System.Windows.Media.Brush SourceBadgeBackground => IsScheduledTask ? TaskBadgeBg : NormalBadgeBg;
+
+    public System.Windows.Media.Brush SourceBadgeForeground => IsScheduledTask ? TaskBadgeFg : NormalBadgeFg;
 
     public bool CanDelete => EntryKind != StartupEntryKind.PackagedApp;
 

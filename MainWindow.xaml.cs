@@ -249,8 +249,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.6 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.6 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.7 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.7 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -625,6 +625,16 @@ public partial class MainWindow : Window
         SaveAllConfig();
     }
 
+    private void HeaderIslandToggleBtn_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        NavWindowsMods.IsChecked = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            ModIslandMediaCard?.BringIntoView();
+        });
+    }
+
     private void UpdateIslandStatusUi()
     {
         if (HeaderIslandDot == null) return;
@@ -635,6 +645,13 @@ public partial class MainWindow : Window
     }
 
     private void HeaderOverlayToggleBtn_Click(object sender, RoutedEventArgs e) => ToggleFpsOverlay();
+
+    private void HeaderOverlayToggleBtn_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        NavMonitor.IsChecked = true;
+        MonTabOverlay.IsChecked = true;
+    }
 
     private void ToggleFpsOverlay()
     {
@@ -779,6 +796,12 @@ public partial class MainWindow : Window
         else _engine.Start();
         UpdateEngineStatusUi();
         UpdateTrayCheckStates();
+    }
+
+    private void HeaderEngineToggleBtn_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        NavBlockedTasks.IsChecked = true;
     }
 
     private void UpdateEngineStatusUi()
@@ -1915,7 +1938,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.6") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.7") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));

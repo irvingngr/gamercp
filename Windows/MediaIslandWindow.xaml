@@ -9,8 +9,10 @@
         ShowInTaskbar="False"
         ShowActivated="False"
         ResizeMode="NoResize"
-        Width="370"
+        Width="382"
         Height="58"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
         MouseLeftButtonDown="Island_MouseLeftButtonDown"
         MouseLeftButtonUp="Island_MouseLeftButtonUp">
 
@@ -48,7 +50,10 @@
                         Margin="0,0,9,0"
                         ClipToBounds="True">
                     <Grid>
-                        <TextBlock Text="🎵" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#94A3B8"/>
+                        <Viewbox Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Data="M12,3V13.55C11.41,13.21 10.73,13 10,13A4,4 0 0,0 6,17A4,4 0 0,0 10,21A4,4 0 0,0 14,17V7H18V3H12Z"
+                                  Fill="#CBD5E1"/>
+                        </Viewbox>
                         <Image x:Name="AlbumArtImg" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Grid>
                 </Border>
@@ -68,11 +73,39 @@
                                TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
 
-                <!-- Inline Compact Playback Controls (Constant Single-Height Pill) -->
+                <!-- Inline Compact Playback Controls (High-Contrast Vector Icons, Constant Single-Height Pill) -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="⏮" Width="26" Height="26" Padding="0" FontSize="10.5" Margin="0,0,3,0" Style="{StaticResource GlassButtonStyle}" Click="Prev_Click"/>
-                    <Button x:Name="QuickPlayBtn" Content="▶" Width="28" Height="26" Padding="0" FontSize="11" Margin="0,0,3,0" Style="{StaticResource AccentButtonStyle}" Click="PlayPause_Click"/>
-                    <Button Content="⏭" Width="26" Height="26" Padding="0" FontSize="10.5" Style="{StaticResource GlassButtonStyle}" Click="Next_Click"/>
+                    <Button Width="28" Height="28" Padding="0" Margin="0,0,4,0"
+                            ToolTip="Previous"
+                            Style="{StaticResource GlassButtonStyle}"
+                            Click="Prev_Click">
+                        <Viewbox Width="13" Height="13">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="M5,5 H8.2 V19 H5 Z M10,12 L19,19 V5 Z" Fill="White"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                    <Button x:Name="QuickPlayBtn" Width="30" Height="28" Padding="0" Margin="0,0,4,0"
+                            ToolTip="Play / Pause"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Click="PlayPause_Click">
+                        <Viewbox Width="13" Height="13">
+                            <Canvas Width="24" Height="24">
+                                <Path x:Name="PlayIconPath" Data="M7,4 L20,12 L7,20 Z" Fill="White" Visibility="Visible"/>
+                                <Path x:Name="PauseIconPath" Data="M5.5,4 H10 V20 H5.5 Z M14,4 H18.5 V20 H14 Z" Fill="White" Visibility="Collapsed"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                    <Button Width="28" Height="28" Padding="0"
+                            ToolTip="Next"
+                            Style="{StaticResource GlassButtonStyle}"
+                            Click="Next_Click">
+                        <Viewbox Width="13" Height="13">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="M5,19 L14,12 L5,5 Z M15.8,5 H19 V19 H15.8 Z" Fill="White"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
                 </StackPanel>
             </Grid>
 

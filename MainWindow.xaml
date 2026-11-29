@@ -91,6 +91,7 @@
                         <!-- Island Media Controls (IMC) Quick Toggle -->
                         <Button x:Name="HeaderIslandToggleBtn"
                                 Click="HeaderIslandToggleBtn_Click"
+                                MouseRightButtonUp="HeaderIslandToggleBtn_RightClick"
                                 ToolTip="{Binding IslandHeaderTooltip}"
                                 Margin="0,0,8,0"
                                 Padding="10,5"
@@ -104,6 +105,7 @@
                         <!-- FPS Overlay Quick Toggle -->
                         <Button x:Name="HeaderOverlayToggleBtn"
                                 Click="HeaderOverlayToggleBtn_Click"
+                                MouseRightButtonUp="HeaderOverlayToggleBtn_RightClick"
                                 ToolTip="{Binding OverlayHeaderTooltip}"
                                 Margin="0,0,8,0"
                                 Padding="10,5"
@@ -117,6 +119,7 @@
                         <!-- Process Blocker Engine Quick Toggle -->
                         <Button x:Name="HeaderEngineToggleBtn"
                                 Click="ToggleEngine_Click"
+                                MouseRightButtonUp="HeaderEngineToggleBtn_RightClick"
                                 ToolTip="{Binding HeaderToggleTooltip}"
                                 Margin="0,0,8,0"
                                 Padding="10,5"
@@ -1096,7 +1099,7 @@
                                 </Border>
 
                                 <!-- MOD 3: Island Media Controls -->
-                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
+                                <Border x:Name="ModIslandMediaCard" Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
                                     <StackPanel>
                                         <Grid>
                                             <StackPanel Margin="0,0,60,0">
@@ -1205,7 +1208,7 @@
                             <ListBox x:Name="StartupItemsListBox" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="#18FFFFFF" CornerRadius="8" Padding="10,7" Margin="0,3">
+                                        <Border Background="{Binding RowBackground}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="{Binding RowBorderThickness}" CornerRadius="8" Padding="10,7" Margin="0,3">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="52"/>
@@ -1219,8 +1222,8 @@
                                                 <Image Grid.Column="1" Source="{Binding Icon}" Width="20" Height="20" VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="2" Text="{Binding Name}" Foreground="White" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
                                                 <TextBlock Grid.Column="3" Text="{Binding Command}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="6,0" ToolTip="{Binding Command}"/>
-                                                <Border Grid.Column="4" Background="#24FFFFFF" CornerRadius="6" Padding="7,2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
-                                                    <TextBlock Text="{Binding SourceLocation}" Foreground="#CBD5E1" FontSize="10.5"/>
+                                                <Border Grid.Column="4" Background="{Binding SourceBadgeBackground}" BorderBrush="{Binding RowBorderBrush}" BorderThickness="0.8" CornerRadius="6" Padding="7,2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                    <TextBlock Text="{Binding SourceLocation}" Foreground="{Binding SourceBadgeForeground}" FontSize="10.5" FontWeight="SemiBold"/>
                                                 </Border>
                                                 <Button Grid.Column="5" Content="🗑" Style="{StaticResource GlassButtonStyle}" Padding="7,3" Visibility="{Binding DeleteButtonVisibility}" Tag="{Binding}" Click="DeleteStartupEntry_Click"/>
                                             </Grid>
@@ -1551,7 +1554,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.6 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.7 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

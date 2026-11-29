@@ -29,19 +29,19 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.1.6 Panel de Control Gamer" : "v1.1.6 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.7 Panel de Control Gamer" : "v1.1.7 Gamer Control Panel";
     public string ProtectionActive => IsSpanish ? "Bloqueo Activo" : "Blocker On";
     public string EnginePaused => IsSpanish ? "Bloqueo Pausado" : "Blocker Off";
     public string HeaderToggleTooltip => IsSpanish
-        ? "Activar o pausar el motor de bloqueo de procesos en segundo plano"
-        : "Toggle background process blocker engine (On / Off)";
+        ? "Clic izquierdo: Activar/pausar bloqueo · Clic derecho: Ir a Tareas Bloqueadas"
+        : "Left-click: Toggle process blocker · Right-click: Open Blocked Tasks";
     public string IslandHeaderTooltip => IsSpanish
-        ? "Activar o desactivar Island Media Controls (IMC)"
-        : "Toggle Island Media Controls (IMC)";
+        ? "Clic izquierdo: Activar/desactivar IMC · Clic derecho: Ir a ajustes de Island Media Controls"
+        : "Left-click: Toggle Island Media Controls · Right-click: Open IMC settings";
     public string OverlayHeaderBtn => IsSpanish ? "📊 Overlay FPS" : "📊 FPS Overlay";
     public string OverlayHeaderTooltip => IsSpanish
-        ? "Mostrar u ocultar el visor flotante de FPS / CPU / GPU / RAM (Ctrl+Shift+M)"
-        : "Show or hide the floating FPS / CPU / GPU / RAM overlay (Ctrl+Shift+M)";
+        ? "Clic izquierdo: Mostrar/ocultar Overlay FPS (Ctrl+Shift+M) · Clic derecho: Ir a ajustes del Overlay"
+        : "Left-click: Toggle FPS Overlay (Ctrl+Shift+M) · Right-click: Open FPS Overlay settings";
     public string FlagTooltip => IsSpanish ? "Idioma: Español (Clic para cambiar a Inglés)" : "Language: English (Click to switch to Spanish)";
     public string MinTooltip => IsSpanish ? "Minimizar" : "Minimize";
     public string MaxTooltip => IsSpanish ? "Maximizar / Restaurar" : "Maximize / Restore";
@@ -277,7 +277,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
     // About / Credits
-    public string AboutHeaderTitle => "Gamer CP v1.1.6 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.7 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
@@ -292,7 +292,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.1.6";
+    public string CardVersionTitle => "v1.1.7";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";
