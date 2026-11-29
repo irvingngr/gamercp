@@ -1,16 +1,18 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
-using WinTaskBlocker.Models;
+using System.Text;
+using GamerCP.Models;
 
-namespace WinTaskBlocker.Services;
+namespace GamerCP.Services;
 
 public record BlockEventNotification(string ProcessName, int Pid, string Reason, DateTime Timestamp, bool WasMonitorOnly);
 
 /// <summary>
-/// High-efficiency, multi-stage process monitor and blocker engine.
-/// Evaluates direct blocked tasks (unconditional priority) and conditional parent/child dependency rules.
+/// High-efficiency, zero-delay process monitor, fast native Win32 enumerator, and multi-stage blocker engine.
+/// Evaluates both grouped apps (with unified group conditional rules) and individual ungrouped apps.
 /// </summary>
 public class ProcessBlockerEngine : IDisposable
 {
@@ -24,32 +26,73 @@ public class ProcessBlockerEngine : IDisposable
     public event Action<BlockEventNotification>? ProcessBlocked;
     public event Action? CountsChanged;
 
-    private IList<BlockedTaskItem> _blockedTasks = new List<BlockedTaskItem>();
-    private IList<ConditionalRule> _conditionalRules = new List<ConditionalRule>();
+    private IList<TaskGroup> _taskGroups = new List<TaskGroup>();
+    private IList<BlockedTaskItem> _ungroupedTasks = new List<BlockedTaskItem>();
     private AppPreferences _preferences = new();
     private readonly string _logFilePath;
 
-    // Win32 Native APIs for SeDebugPrivilege and direct TerminateProcess
+    // In-memory cache for fast zero-delay process description lookup
+    private static readonly ConcurrentDictionary<string, string> DescriptionCache = new(StringComparer.OrdinalIgnoreCase);
+
+    // Win32 Native APIs for SeDebugPrivilege, direct TerminateProcess, and zero-delay Toolhelp32 enumeration
     private const uint PROCESS_TERMINATE = 0x0001;
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     private const uint TOKEN_ADJUST_PRIVILEGES = 0x0020;
     private const uint TOKEN_QUERY = 0x0008;
     private const uint SE_PRIVILEGE_ENABLED = 0x00000002;
+    private const uint TH32CS_SNAPPROCESS = 0x00000002;
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct LUID
+    private struct LUID { public uint LowPart; public int HighPart; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TOKEN_PRIVILEGES { public uint PrivilegeCount; public LUID Luid; public uint Attributes; }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct PROCESSENTRY32W
     {
-        public uint LowPart;
-        public int HighPart;
+        public uint dwSize;
+        public uint cntUsage;
+        public uint th32ProcessID;
+        public IntPtr th32DefaultHeapID;
+        public uint th32ModuleID;
+        public uint cntThreads;
+        public uint th32ParentProcessID;
+        public int pcPriClassBase;
+        public uint dwFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+        public string szExeFile;
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct TOKEN_PRIVILEGES
+    private struct PROCESS_MEMORY_COUNTERS
     {
-        public uint PrivilegeCount;
-        public LUID Luid;
-        public uint Attributes;
+        public uint cb;
+        public uint PageFaultCount;
+        public UIntPtr PeakWorkingSetSize;
+        public UIntPtr WorkingSetSize;
+        public UIntPtr QuotaPeakPagedPoolUsage;
+        public UIntPtr QuotaPagedPoolUsage;
+        public UIntPtr QuotaPeakNonPagedPoolUsage;
+        public UIntPtr QuotaNonPagedPoolUsage;
+        public UIntPtr PagefileUsage;
+        public UIntPtr PeakPagefileUsage;
     }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool Process32FirstW(IntPtr hSnapshot, ref PROCESSENTRY32W lppe);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool Process32NextW(IntPtr hSnapshot, ref PROCESSENTRY32W lppe);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool QueryFullProcessImageNameW(IntPtr hProcess, uint dwFlags, StringBuilder lpExeName, ref uint lpdwSize);
+
+    [DllImport("psapi.dll", SetLastError = true)]
+    private static extern bool GetProcessMemoryInfo(IntPtr hProcess, out PROCESS_MEMORY_COUNTERS ppsmemCounters, uint cb);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
@@ -71,12 +114,19 @@ public class ProcessBlockerEngine : IDisposable
 
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool AdjustTokenPrivileges(
-        IntPtr TokenHandle,
-        bool DisableAllPrivileges,
-        ref TOKEN_PRIVILEGES NewState,
-        int BufferLength,
-        IntPtr PreviousState,
-        IntPtr ReturnLength);
+        IntPtr TokenHandle, bool DisableAllPrivileges, ref TOKEN_PRIVILEGES NewState,
+        int BufferLength, IntPtr PreviousState, IntPtr ReturnLength);
+
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
     public ProcessBlockerEngine(string logFilePath)
     {
@@ -103,19 +153,16 @@ public class ProcessBlockerEngine : IDisposable
                         AdjustTokenPrivileges(hToken, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero);
                     }
                 }
-                finally
-                {
-                    CloseHandle(hToken);
-                }
+                finally { CloseHandle(hToken); }
             }
         }
         catch { }
     }
 
-    public void Configure(IList<BlockedTaskItem> blockedTasks, IList<ConditionalRule> conditionalRules, AppPreferences preferences)
+    public void Configure(IList<TaskGroup> taskGroups, IList<BlockedTaskItem> ungroupedTasks, AppPreferences preferences)
     {
-        _blockedTasks = blockedTasks;
-        _conditionalRules = conditionalRules;
+        _taskGroups = taskGroups;
+        _ungroupedTasks = ungroupedTasks;
         _preferences = preferences;
     }
 
@@ -128,29 +175,18 @@ public class ProcessBlockerEngine : IDisposable
         _loopCts = new CancellationTokenSource();
         var token = _loopCts.Token;
 
-        // Dedicated background monitoring loop (runs immediately at 0ms, then every ~250ms)
         _ = Task.Run(async () =>
         {
             while (!token.IsCancellationRequested && _isRunning)
             {
-                try
-                {
-                    await ScanAndEnforceAsync();
-                }
-                catch { }
+                try { await ScanAndEnforceAsync(); } catch { }
 
                 int delayMs = Math.Clamp(_preferences.ScanIntervalMs, 150, 2000);
                 if (_preferences.FastRealtimeCheck)
                     delayMs = Math.Min(delayMs, 250);
 
-                try
-                {
-                    await Task.Delay(delayMs, token);
-                }
-                catch (OperationCanceledException)
-                {
-                    break;
-                }
+                try { await Task.Delay(delayMs, token); }
+                catch (OperationCanceledException) { break; }
             }
         }, token);
 
@@ -186,10 +222,7 @@ public class ProcessBlockerEngine : IDisposable
             _wmiStartWatcher.EventArrived += (_, _) => ForceScanNow();
             _wmiStartWatcher.Start();
         }
-        catch
-        {
-            // Dedicated 250ms background loop handles interception when WMI trace is unavailable
-        }
+        catch { }
     }
 
     private void StopWmiWatcher()
@@ -208,290 +241,260 @@ public class ProcessBlockerEngine : IDisposable
         if (!_isRunning) return;
         if (Interlocked.CompareExchange(ref _isScanningFlag, 1, 0) != 0) return;
 
+        try { await Task.Run(ExecuteScanPass); }
+        catch { }
+        finally { Interlocked.Exchange(ref _isScanningFlag, 0); }
+    }
+
+    private sealed record RunningProcRaw(int Pid, string ExeName, string CompactName, bool HasVisibleWindow);
+
+    private static List<RunningProcRaw> SnapshotRunningProcessesFast()
+    {
+        var visiblePids = new HashSet<uint>();
         try
         {
-            await Task.Run(ExecuteScanPass);
+            EnumWindows((hWnd, _) =>
+            {
+                if (IsWindowVisible(hWnd))
+                {
+                    GetWindowThreadProcessId(hWnd, out uint pid);
+                    if (pid > 4) visiblePids.Add(pid);
+                }
+                return true;
+            }, IntPtr.Zero);
         }
         catch { }
+
+        var list = new List<RunningProcRaw>(256);
+        IntPtr snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snap == IntPtr.Zero || snap == new IntPtr(-1))
+            return list;
+
+        try
+        {
+            var entry = new PROCESSENTRY32W { dwSize = (uint)Marshal.SizeOf<PROCESSENTRY32W>() };
+            if (Process32FirstW(snap, ref entry))
+            {
+                do
+                {
+                    if (entry.th32ProcessID <= 4 || string.IsNullOrWhiteSpace(entry.szExeFile))
+                        continue;
+
+                    string exe = NormalizeExeName(entry.szExeFile);
+                    list.Add(new RunningProcRaw(
+                        (int)entry.th32ProcessID,
+                        exe,
+                        NormalizeCompactKey(exe),
+                        visiblePids.Contains(entry.th32ProcessID)));
+                }
+                while (Process32NextW(snap, ref entry));
+            }
+        }
         finally
         {
-            Interlocked.Exchange(ref _isScanningFlag, 0);
+            CloseHandle(snap);
         }
+
+        return list;
     }
+
+    private sealed record MatchedBlockTarget(BlockedTaskItem TaskItem, TaskGroup? Group, string Reason);
 
     private void ExecuteScanPass()
     {
         if (!_isRunning) return;
 
-        List<BlockedTaskItem> tasksSnapshot;
-        List<ConditionalRule> rulesSnapshot;
+        List<TaskGroup> groupsSnapshot;
+        List<BlockedTaskItem> ungroupedSnapshot;
         bool monitorOnly = _preferences.MonitorModeOnly;
 
         try
         {
-            tasksSnapshot = _blockedTasks.ToList();
-            rulesSnapshot = _conditionalRules.ToList();
+            groupsSnapshot = _taskGroups.ToList();
+            ungroupedSnapshot = _ungroupedTasks.ToList();
         }
-        catch
-        {
-            return;
-        }
+        catch { return; }
 
-        Process[] allProcesses;
-        try
-        {
-            allProcesses = Process.GetProcesses();
-        }
-        catch
-        {
-            return;
-        }
+        var runningProcs = SnapshotRunningProcessesFast();
+        if (runningProcs.Count == 0) return;
 
-        try
+        // Build lookup sets of active windowed processes (for accurate parent-app detection)
+        var windowedAnchors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rp in runningProcs)
         {
-            // 1. Build active process lookup sets:
-            // - allRunningExeNames: every running process (normalized & compact)
-            // - windowedAnchorExeNames: processes that actually have an active user window (MainWindowHandle != 0)
-            //   so headless background preloaders (like background Acrobat.exe) do NOT fool conditional rules into thinking the parent app is open!
-            var allRunningExeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var windowedAnchorExeNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var p in allProcesses)
+            if (rp.HasVisibleWindow)
             {
-                try
-                {
-                    if (string.IsNullOrWhiteSpace(p.ProcessName)) continue;
-                    string norm = NormalizeExeName(p.ProcessName);
-                    string compact = NormalizeCompactKey(norm);
-                    allRunningExeNames.Add(norm);
-                    allRunningExeNames.Add(compact);
+                windowedAnchors.Add(rp.ExeName);
+                windowedAnchors.Add(rp.CompactName);
+            }
+        }
 
-                    bool hasWindow = false;
-                    try
-                    {
-                        hasWindow = p.MainWindowHandle != IntPtr.Zero;
-                    }
-                    catch { }
+        // Build effective block map: exeName/compactName -> MatchedBlockTarget
+        var activeBlockMap = new Dictionary<string, MatchedBlockTarget>(StringComparer.OrdinalIgnoreCase);
+        bool es = LocalizationService.Instance.IsSpanish;
 
-                    if (hasWindow)
-                    {
-                        windowedAnchorExeNames.Add(norm);
-                        windowedAnchorExeNames.Add(compact);
-                    }
-                }
-                catch { }
+        // 1. Evaluate App Groups (each group applies its rule to 1 or multiple tasks)
+        foreach (var group in groupsSnapshot)
+        {
+            bool anyAnchorActive = group.AnchorProcesses.Any(a =>
+            {
+                string normA = NormalizeExeName(a);
+                return windowedAnchors.Contains(normA) || windowedAnchors.Contains(NormalizeCompactKey(normA));
+            });
+
+            if (group.IsParentCurrentlyRunning != anyAnchorActive)
+            {
+                bool captured = anyAnchorActive;
+                var capturedGroup = group;
+                RunOnUiThread(() => capturedGroup.IsParentCurrentlyRunning = captured);
             }
 
-            // 2. Evaluate Conditional Rules
-            var conditionallyBlocked = new Dictionary<string, ConditionalRule>(StringComparer.OrdinalIgnoreCase);
+            if (!group.IsEnabled) continue;
 
-            foreach (var rule in rulesSnapshot)
+            bool shouldBlockGroup = group.Mode switch
             {
-                bool anyAnchorActive = rule.AnchorProcesses.Any(a =>
+                TaskRuleMode.AlwaysBlock => true,
+                TaskRuleMode.BlockWhenParentInactive => !anyAnchorActive,
+                TaskRuleMode.BlockWhenParentActive => anyAnchorActive,
+                _ => false
+            };
+
+            if (!shouldBlockGroup) continue;
+
+            List<BlockedTaskItem> groupTasks;
+            try { groupTasks = group.Tasks.ToList(); }
+            catch { continue; }
+
+            string reason = es ? $"Grupo: {group.Name}" : $"Group: {group.Name}";
+            foreach (var task in groupTasks)
+            {
+                if (!task.IsEnabled || string.IsNullOrWhiteSpace(task.ProcessName)) continue;
+                string norm = NormalizeExeName(task.ProcessName);
+                var target = new MatchedBlockTarget(task, group, reason);
+                activeBlockMap[norm] = target;
+                activeBlockMap[NormalizeCompactKey(norm)] = target;
+            }
+        }
+
+        // 2. Evaluate Individual Ungrouped Tasks (each can have its own rule or AlwaysBlock)
+        foreach (var task in ungroupedSnapshot)
+        {
+            if (string.IsNullOrWhiteSpace(task.ProcessName)) continue;
+
+            bool anyAnchorActive = false;
+            if (task.RuleMode != TaskRuleMode.AlwaysBlock)
+            {
+                anyAnchorActive = task.GetParsedAnchors().Any(a =>
+                    windowedAnchors.Contains(a) || windowedAnchors.Contains(NormalizeCompactKey(a)));
+
+                if (task.IsParentCurrentlyRunning != anyAnchorActive)
                 {
-                    string normA = NormalizeExeName(a);
-                    string compactA = NormalizeCompactKey(normA);
-                    // For GUI parent apps (like Acrobat.exe, Photoshop.exe), require a visible window handle
-                    // so background preloaders don't falsely mark the parent app as "open".
-                    return windowedAnchorExeNames.Contains(normA) || windowedAnchorExeNames.Contains(compactA);
-                });
-
-                if (rule.IsParentCurrentlyRunning != anyAnchorActive)
-                {
-                    bool capturedState = anyAnchorActive;
-                    var capturedRule = rule;
-                    RunOnUiThread(() => capturedRule.IsParentCurrentlyRunning = capturedState);
-                }
-
-                if (!rule.IsEnabled)
-                    continue;
-
-                switch (rule.Mode)
-                {
-                    case ConditionalRuleMode.BlockWhenParentInactive:
-                        if (!anyAnchorActive)
-                        {
-                            foreach (var target in rule.TargetProcesses)
-                            {
-                                string normT = NormalizeExeName(target);
-                                conditionallyBlocked[normT] = rule;
-                                conditionallyBlocked[NormalizeCompactKey(normT)] = rule;
-                            }
-                        }
-                        break;
-
-                    case ConditionalRuleMode.BlockWhenParentActive:
-                        if (anyAnchorActive)
-                        {
-                            foreach (var target in rule.TargetProcesses)
-                            {
-                                string normT = NormalizeExeName(target);
-                                conditionallyBlocked[normT] = rule;
-                                conditionallyBlocked[NormalizeCompactKey(normT)] = rule;
-                            }
-                        }
-                        break;
-
-                    case ConditionalRuleMode.ProfileAlwaysBlock:
-                        foreach (var target in rule.TargetProcesses)
-                        {
-                            string normT = NormalizeExeName(target);
-                            conditionallyBlocked[normT] = rule;
-                            conditionallyBlocked[NormalizeCompactKey(normT)] = rule;
-                        }
-                        break;
+                    bool captured = anyAnchorActive;
+                    var capturedTask = task;
+                    RunOnUiThread(() => capturedTask.IsParentCurrentlyRunning = captured);
                 }
             }
 
-            // 3. Build Direct Blocked Tasks lookup (UNCONDITIONAL PRIORITY)
-            // Anything checked in the main "Blocked Tasks List" is ALWAYS blocked!
-            var directBlocked = new Dictionary<string, BlockedTaskItem>(StringComparer.OrdinalIgnoreCase);
-            foreach (var item in tasksSnapshot)
+            if (!task.IsEnabled) continue;
+
+            bool shouldBlock = task.RuleMode switch
             {
-                if (item.IsEnabled && !string.IsNullOrWhiteSpace(item.ProcessName))
-                {
-                    string norm = NormalizeExeName(item.ProcessName);
-                    directBlocked[norm] = item;
-                    directBlocked[NormalizeCompactKey(norm)] = item;
-                }
-            }
+                TaskRuleMode.AlwaysBlock => true,
+                TaskRuleMode.BlockWhenParentInactive => !anyAnchorActive,
+                TaskRuleMode.BlockWhenParentActive => anyAnchorActive,
+                _ => false
+            };
 
-            // 4. Inspect running processes and terminate any matches
-            int currentPid = Environment.ProcessId;
-            foreach (var proc in allProcesses)
-            {
-                try
-                {
-                    int pid = proc.Id;
-                    if (pid == currentPid || pid <= 4) continue;
+            if (!shouldBlock) continue;
 
-                    string rawName = proc.ProcessName;
-                    if (string.IsNullOrWhiteSpace(rawName)) continue;
-
-                    string exeName = NormalizeExeName(rawName);
-                    string compactName = NormalizeCompactKey(exeName);
-
-                    // Direct blocked list ALWAYS wins unconditionally
-                    if (!directBlocked.TryGetValue(exeName, out var matchedDirectItem))
-                        directBlocked.TryGetValue(compactName, out matchedDirectItem);
-
-                    // Conditional rules match
-                    if (!conditionallyBlocked.TryGetValue(exeName, out var matchedRule))
-                        conditionallyBlocked.TryGetValue(compactName, out matchedRule);
-
-                    // Special handling for Adobe companion processes disguised under generic names in Task Manager:
-                    // - "CCLibrary.exe" ("Creative Cloud Libraries Synchronizer") when CoreSync.exe / Adobe Suite is blocked
-                    // - "node.exe" spawned from "Adobe Creative Cloud Experience" ("Creative Cloud Content Manager") when ccxprocess.exe is blocked
-                    if (matchedDirectItem == null && matchedRule == null)
-                    {
-                        if (string.Equals(exeName, "CCLibrary.exe", StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (!directBlocked.TryGetValue("ccxprocess.exe", out matchedDirectItem))
-                                conditionallyBlocked.TryGetValue("CoreSync.exe", out matchedRule);
-                        }
-                        else if (string.Equals(exeName, "node.exe", StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (directBlocked.TryGetValue("ccxprocess.exe", out var ccxDirect) ||
-                                conditionallyBlocked.TryGetValue("ccxprocess.exe", out matchedRule))
-                            {
-                                try
-                                {
-                                    string? modPath = proc.MainModule?.FileName;
-                                    string? modDesc = proc.MainModule?.FileVersionInfo?.FileDescription;
-                                    if ((!string.IsNullOrEmpty(modPath) &&
-                                         (modPath.Contains("Adobe Creative Cloud Experience", StringComparison.OrdinalIgnoreCase) ||
-                                          modPath.Contains("CCXProcess", StringComparison.OrdinalIgnoreCase))) ||
-                                        (!string.IsNullOrEmpty(modDesc) &&
-                                         modDesc.Contains("Creative Cloud Content Manager", StringComparison.OrdinalIgnoreCase)))
-                                    {
-                                        matchedDirectItem = ccxDirect;
-                                    }
-                                    else
-                                    {
-                                        matchedRule = null;
-                                    }
-                                }
-                                catch
-                                {
-                                    matchedRule = null;
-                                }
-                            }
-                        }
-                    }
-
-                    if (matchedDirectItem != null || matchedRule != null)
-                    {
-                        bool killed = monitorOnly || TryKillProcessRobust(proc);
-                        if (killed)
-                        {
-                            string nowStr = DateTime.Now.ToString("HH:mm:ss");
-                            bool es = LocalizationService.Instance.IsSpanish;
-                            string reason = matchedDirectItem != null
-                                ? (es ? "Lista de Tareas Bloqueadas" : "Blocked Tasks List")
-                                : (es ? $"Perfil: {matchedRule!.Name}" : $"Profile: {matchedRule!.Name}");
-
-                            var capturedDirect = matchedDirectItem;
-                            var capturedRule = matchedRule;
-
-                            RunOnUiThread(() =>
-                            {
-                                if (capturedDirect != null)
-                                {
-                                    capturedDirect.BlockedCount++;
-                                    capturedDirect.LastBlockedText = nowStr;
-                                }
-                                if (capturedRule != null)
-                                {
-                                    capturedRule.TotalBlockedByRule++;
-                                }
-                            });
-
-                            var notification = new BlockEventNotification(
-                                exeName,
-                                pid,
-                                reason,
-                                DateTime.Now,
-                                monitorOnly);
-
-                            WriteLogLineIfEnabled(notification);
-                            ProcessBlocked?.Invoke(notification);
-                            CountsChanged?.Invoke();
-                        }
-                    }
-                }
-                catch { }
-            }
+            string norm = NormalizeExeName(task.ProcessName);
+            string reason = es ? "Tarea Individual" : "Individual Task";
+            var target = new MatchedBlockTarget(task, null, reason);
+            activeBlockMap[norm] = target;
+            activeBlockMap[NormalizeCompactKey(norm)] = target;
         }
-        finally
+
+        if (activeBlockMap.Count == 0) return;
+
+        // 3. Enforce against running processes
+        int currentPid = Environment.ProcessId;
+        foreach (var rp in runningProcs)
         {
-            foreach (var p in allProcesses)
+            if (rp.Pid == currentPid) continue;
+
+            if (!activeBlockMap.TryGetValue(rp.ExeName, out var matched))
+                activeBlockMap.TryGetValue(rp.CompactName, out matched);
+
+            // Preserve Adobe companion detection (CCLibrary.exe & Adobe Creative Cloud node.exe)
+            if (matched == null)
             {
-                try { p.Dispose(); } catch { }
+                if (string.Equals(rp.ExeName, "CCLibrary.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!activeBlockMap.TryGetValue("ccxprocess.exe", out matched))
+                        activeBlockMap.TryGetValue("CoreSync.exe", out matched);
+                }
+                else if (string.Equals(rp.ExeName, "node.exe", StringComparison.OrdinalIgnoreCase) &&
+                         activeBlockMap.TryGetValue("ccxprocess.exe", out var ccxMatch))
+                {
+                    string modPath = TryGetProcessPathFast(rp.Pid);
+                    if (!string.IsNullOrEmpty(modPath) &&
+                        (modPath.Contains("Adobe Creative Cloud Experience", StringComparison.OrdinalIgnoreCase) ||
+                         modPath.Contains("CCXProcess", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        matched = ccxMatch;
+                    }
+                }
+            }
+
+            if (matched != null)
+            {
+                bool killed = monitorOnly || TryKillPidRobust(rp.Pid);
+                if (killed)
+                {
+                    string nowStr = DateTime.Now.ToString("HH:mm:ss");
+                    var capturedMatch = matched;
+
+                    RunOnUiThread(() =>
+                    {
+                        capturedMatch.TaskItem.BlockedCount++;
+                        capturedMatch.TaskItem.LastBlockedTimeRaw = nowStr;
+                        if (capturedMatch.Group != null)
+                            capturedMatch.Group.TotalBlockedByGroup++;
+                    });
+
+                    var notification = new BlockEventNotification(
+                        rp.ExeName, rp.Pid, capturedMatch.Reason, DateTime.Now, monitorOnly);
+
+                    WriteLogLineIfEnabled(notification);
+                    ProcessBlocked?.Invoke(notification);
+                    CountsChanged?.Invoke();
+                }
             }
         }
     }
 
     /// <summary>
-    /// Multi-stage process termination:
-    /// 1. Native Win32 OpenProcess(PROCESS_TERMINATE) + TerminateProcess
-    /// 2. .NET Process.Kill() (single process) + best-effort Kill(entireProcessTree: true)
-    /// 3. Silent taskkill.exe /F /PID fallback for stubborn service-spawned processes
+    /// Fast, zero-delay query of executable path via Win32 QueryFullProcessImageNameW (avoids slow Process.MainModule).
     /// </summary>
-    private static bool TryKillProcessRobust(Process proc)
+    public static string TryGetProcessPathFast(int pid)
     {
-        int pid;
+        IntPtr hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (hProc == IntPtr.Zero) return string.Empty;
         try
         {
-            pid = proc.Id;
+            var sb = new StringBuilder(512);
+            uint size = (uint)sb.Capacity;
+            return QueryFullProcessImageNameW(hProc, 0, sb, ref size) ? sb.ToString() : string.Empty;
         }
-        catch
-        {
-            return false;
-        }
+        catch { return string.Empty; }
+        finally { CloseHandle(hProc); }
+    }
 
+    private static bool TryKillPidRobust(int pid)
+    {
         bool terminated = false;
 
-        // Stage 1: Direct Win32 TerminateProcess (fastest, requires only 0x0001 PROCESS_TERMINATE bit)
+        // Stage 1: Direct Win32 OpenProcess + TerminateProcess
         try
         {
             IntPtr hProc = OpenProcess(PROCESS_TERMINATE, false, pid);
@@ -502,33 +505,24 @@ public class ProcessBlockerEngine : IDisposable
                     if (TerminateProcess(hProc, 1))
                         terminated = true;
                 }
-                finally
-                {
-                    CloseHandle(hProc);
-                }
+                finally { CloseHandle(hProc); }
             }
         }
         catch { }
 
-        // Stage 2: .NET Process.Kill() & best-effort child tree kill
+        // Stage 2: .NET Process.Kill
         if (!terminated)
         {
             try
             {
-                proc.Kill();
+                using var proc = Process.GetProcessById(pid);
+                proc.Kill(entireProcessTree: true);
                 terminated = true;
             }
             catch { }
         }
 
-        try
-        {
-            proc.Kill(entireProcessTree: true);
-            terminated = true;
-        }
-        catch { }
-
-        // Stage 3: Fallback to taskkill /F /PID <pid> /T if still alive
+        // Stage 3: Silent taskkill fallback
         if (!terminated)
         {
             try
@@ -551,19 +545,101 @@ public class ProcessBlockerEngine : IDisposable
         return terminated;
     }
 
+    /// <summary>
+    /// Ultra-fast (&lt;15ms) snapshot of active running processes using Win32 Toolhelp32 + QueryFullProcessImageNameW
+    /// + GetProcessMemoryInfo + cached descriptions and instant badge/cached icons (zero UI delay).
+    /// </summary>
+    public static List<ActiveProcessInfo> GetActiveProcessesSnapshot()
+    {
+        var result = new List<ActiveProcessInfo>(160);
+        IntPtr snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snap == IntPtr.Zero || snap == new IntPtr(-1))
+            return result;
+
+        try
+        {
+            var entry = new PROCESSENTRY32W { dwSize = (uint)Marshal.SizeOf<PROCESSENTRY32W>() };
+            if (Process32FirstW(snap, ref entry))
+            {
+                do
+                {
+                    int pid = (int)entry.th32ProcessID;
+                    if (pid <= 4 || string.IsNullOrWhiteSpace(entry.szExeFile)) continue;
+
+                    string exeName = NormalizeExeName(entry.szExeFile);
+                    string fullPath = string.Empty;
+                    double memMb = 0;
+
+                    IntPtr hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+                    if (hProc != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            var sb = new StringBuilder(512);
+                            uint size = (uint)sb.Capacity;
+                            if (QueryFullProcessImageNameW(hProc, 0, sb, ref size))
+                                fullPath = sb.ToString();
+
+                            if (GetProcessMemoryInfo(hProc, out var memCounters, (uint)Marshal.SizeOf<PROCESS_MEMORY_COUNTERS>()))
+                                memMb = memCounters.WorkingSetSize.ToUInt64() / (1024.0 * 1024.0);
+                        }
+                        catch { }
+                        finally { CloseHandle(hProc); }
+                    }
+
+                    string desc = GetCachedDescription(exeName, fullPath);
+                    result.Add(new ActiveProcessInfo
+                    {
+                        ProcessName = exeName,
+                        Id = pid,
+                        Description = desc,
+                        ExecutablePath = fullPath,
+                        MemoryText = memMb > 0 ? $"{memMb:F1} MB" : "—",
+                        Icon = IconExtractorService.GetFastBadgeOrCachedIcon(exeName, fullPath)
+                    });
+                }
+                while (Process32NextW(snap, ref entry));
+            }
+        }
+        finally
+        {
+            CloseHandle(snap);
+        }
+
+        return result.OrderBy(r => r.ProcessName, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private static string GetCachedDescription(string exeName, string fullPath)
+    {
+        string key = !string.IsNullOrWhiteSpace(fullPath) ? fullPath : exeName;
+        if (DescriptionCache.TryGetValue(key, out var cached))
+            return cached;
+
+        string desc = BlockedTaskItem.InferDefaultDescription(exeName);
+        if (!string.IsNullOrWhiteSpace(fullPath) && File.Exists(fullPath))
+        {
+            try
+            {
+                var info = FileVersionInfo.GetVersionInfo(fullPath);
+                if (!string.IsNullOrWhiteSpace(info.FileDescription))
+                    desc = info.FileDescription.Trim();
+            }
+            catch { }
+        }
+
+        DescriptionCache[key] = desc;
+        return desc;
+    }
+
     private static void RunOnUiThread(Action action)
     {
         try
         {
             var dispatcher = System.Windows.Application.Current?.Dispatcher;
             if (dispatcher != null && !dispatcher.CheckAccess())
-            {
                 dispatcher.InvokeAsync(action);
-            }
             else
-            {
                 action();
-            }
         }
         catch { }
     }
@@ -589,73 +665,11 @@ public class ProcessBlockerEngine : IDisposable
             : trimmed + ".exe";
     }
 
-    /// <summary>
-    /// Removes spaces, hyphens, and underscores for resilient matching (e.g. "adobe crash processor.exe" == "adobecrashprocessor.exe").
-    /// </summary>
     public static string NormalizeCompactKey(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return string.Empty;
-        string norm = NormalizeExeName(name).ToLowerInvariant();
-        return norm.Replace(" ", "").Replace("-", "").Replace("_", "");
+        return NormalizeExeName(name).ToLowerInvariant().Replace(" ", "").Replace("-", "").Replace("_", "");
     }
 
-    public static List<ActiveProcessInfo> GetActiveProcessesSnapshot()
-    {
-        var result = new List<ActiveProcessInfo>();
-        Process[] procs;
-        try
-        {
-            procs = Process.GetProcesses();
-        }
-        catch
-        {
-            return result;
-        }
-
-        foreach (var p in procs)
-        {
-            try
-            {
-                if (p.Id <= 4) continue;
-                string exeName = NormalizeExeName(p.ProcessName);
-                string fullPath = string.Empty;
-                string desc = string.Empty;
-
-                try
-                {
-                    fullPath = p.MainModule?.FileName ?? string.Empty;
-                    desc = p.MainModule?.FileVersionInfo?.FileDescription ?? string.Empty;
-                }
-                catch { }
-
-                if (string.IsNullOrWhiteSpace(desc))
-                {
-                    desc = BlockedTaskItem.InferDefaultDescription(exeName);
-                }
-
-                double memMb = p.WorkingSet64 / (1024.0 * 1024.0);
-                result.Add(new ActiveProcessInfo
-                {
-                    ProcessName = exeName,
-                    Id = p.Id,
-                    Description = desc,
-                    ExecutablePath = fullPath,
-                    MemoryText = $"{memMb:F1} MB",
-                    Icon = IconExtractorService.GetIconForProcess(exeName, fullPath)
-                });
-            }
-            catch { }
-            finally
-            {
-                try { p.Dispose(); } catch { }
-            }
-        }
-
-        return result.OrderBy(r => r.ProcessName, StringComparer.OrdinalIgnoreCase).ToList();
-    }
-
-    public void Dispose()
-    {
-        Stop();
-    }
+    public void Dispose() => Stop();
 }

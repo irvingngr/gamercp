@@ -8,9 +8,9 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using WinTaskBlocker.Models;
+using GamerCP.Models;
 
-namespace WinTaskBlocker.Services;
+namespace GamerCP.Services;
 
 /// <summary>
 /// Extracts native icons from Windows executables (.exe) and caches them.

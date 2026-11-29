@@ -1,4 +1,4 @@
-name: Build Win Task Blocker (Windows x64)
+name: Build Gamer CP (Windows x64)
 
 on:
   push:
@@ -25,11 +25,11 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Restore dependencies
-        run: dotnet restore WinTaskBlocker.csproj
+        run: dotnet restore GamerCP.csproj
 
       - name: Publish Fast-Boot ReadyToRun Portable Executable (win-x64)
         run: |
-          dotnet publish WinTaskBlocker.csproj `
+          dotnet publish GamerCP.csproj `
             -c Release `
             -r win-x64 `
             --self-contained true `
@@ -37,39 +37,40 @@ jobs:
             -p:PublishReadyToRun=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=false `
-            -o publish/WinTaskBlocker_v2.0.6_Portable
-          Compress-Archive -Path publish/WinTaskBlocker_v2.0.6_Portable/* -DestinationPath publish/WinTaskBlocker-v2.0.6-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.0.0_Portable
+          Compress-Archive -Path publish/GamerCP_v1.0.0_Portable/* -DestinationPath publish/GamerCP-v1.0.0-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WinTaskBlocker-v2.0.6-Windows-x64-Portable
+          name: GamerCP-v1.0.0-Windows-x64-Portable
           path: |
-            publish/WinTaskBlocker_v2.0.6_Portable/WinTaskBlocker.exe
-            publish/WinTaskBlocker_v2.0.6_Portable/config.ini
-            publish/WinTaskBlocker_v2.0.6_Portable/Assets/app.ico
-            publish/WinTaskBlocker-v2.0.6-win-x64-Portable.zip
+            publish/GamerCP_v1.0.0_Portable/GamerCP.exe
+            publish/GamerCP_v1.0.0_Portable/Assets/app.ico
+            publish/GamerCP-v1.0.0-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: "Win Task Blocker ${{ github.ref_name }}"
+          name: "Gamer CP ${{ github.ref_name }}"
           body: |
-            ## 🛡️ Win Task Blocker ${{ github.ref_name }}
+            ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
-            Modern, ultra-lightweight process blocker, conditional dependency guardian, Windows startup manager, and Hosts file manager for Windows 10 & Windows 11.
+            Lightweight, all-in-one Windows 10 & Windows 11 control panel for gamers and power users — featuring Acrylic Glass UI, Hardware Telemetry, Floating FPS Overlay, Grouped Process Blocker, Firewall Blocker, Startup Manager, Hosts Manager, and native zero-injection Windows Mods.
 
-            ### 🚀 What's New in ${{ github.ref_name }}
-            - 🚀 **Complete Windows Task Manager Startup Parity**: `StartupManagerService` now enumerates and toggles **all** Windows Task Manager startup sources:
-              - **64-bit Registry Run**: `HKCU\...\Run` & `HKLM\...\Run` synced with `StartupApproved\Run`.
-              - **32-bit WOW64 Registry Run**: `HKLM\SOFTWARE\WOW6432Node\...\Run` synced with `StartupApproved\Run32`.
-              - **User & Common Startup Folders**: Both `%APPDATA%\...\Startup` and `%ProgramData%\...\Startup` (`CommonStartup`) synced natively via `StartupApproved\StartupFolder`.
-              - **UWP / MSIX Packaged Apps**: Detects Store/MSIX startup tasks under `AppModel\SystemAppData`, resolves friendly display names (including `SHLoadIndirectString` / `AppxManifest.xml`) and native icons, and toggles each via `State` (`EnabledByUser` / `DisabledByUser`).
-            - 🔍 **Enhanced Startup Search & UX**: Expanded startup search to match executable paths and UWP package family names, added full tooltips, widened source badges, and gracefully handles protected/policy-locked toggle errors.
-            - 💠 **Acrylic Glass Edition**: Native Windows 10/11 DWM Acrylic Blur, 4 dynamic crystal themes, ReadyToRun fast boot, Admin Hosts File Manager, and bilingual English / Spanish UI (`EN` / `ES`).
-            - 👤 **About & Credits**: Crafted by **Irving Ngr** 🇻🇪 • 100% compatible with legacy `config.ini` (`True|process.exe|count`).
+            ### ✨ Highlights in ${{ github.ref_name }}
+            - 📊 **Hardware Monitor & Customizable Floating FPS Overlay**: Live CPU (per-core load, clock, temp), GPU (load, temp, clock, VRAM), RAM, Storage (drives + Read/Write MB/s), ETW zero-injection FPS/FrameTime HUD with adjustable transparency (`10%–100%`), click-through lock, hotkey (`Ctrl+Shift+M`), alerts, and CSV export.
+            - 🛡 **Blocked Tasks with App Grouping & Conditional Rules**: Unified app grouping with per-group or single-app conditional rules (`Always Block`, `When Parent Closed`, `When Parent Active`) and zero-delay native Win32 process enumeration.
+            - 🔥 **Firewall Blocker**: Scan any folder recursively for `.exe` files and block/unblock Windows Firewall Inbound & Outbound rules in one click.
+            - ✨ **4 Native Windows Mods (Zero DLL Injection / Anti-Cheat Safe)**:
+              - **Translucent Windows** (native DWM Acrylic/Mica/Tabbed/Blur)
+              - **Taskbar Auto-Hide (Show on Hover — IrvingNgr Fork)** (smooth opacity fade on hover across multi-monitor taskbars)
+              - **Island Media Controls** (native SMTC Dynamic Island media pill)
+              - **Taskbar Dock Animation (Gamer Dock)** (macOS-style Cosine/Linear/Exponential hover magnification)
+            - 🚀 **Windows Startup Manager (Full Task Manager Parity)** & 🌐 **Admin Hosts Manager**
+            - 🌐 **Bilingual English / Spanish (`EN` / `ES`)**, Expanded System Tray, and fixed first-launch Crystal Opacity.
+            - ☕ **Support the project**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/WinTaskBlocker-v2.0.6-win-x64-Portable.zip
-            publish/WinTaskBlocker_v2.0.6_Portable/WinTaskBlocker.exe
-            publish/WinTaskBlocker_v2.0.6_Portable/config.ini
+            publish/GamerCP-v1.0.0-win-x64-Portable.zip
+            publish/GamerCP_v1.0.0_Portable/GamerCP.exe

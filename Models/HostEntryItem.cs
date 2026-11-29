@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace WinTaskBlocker.Models;
+namespace GamerCP.Models;
 
 public class HostEntryItem : INotifyPropertyChanged
 {

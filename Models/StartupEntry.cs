@@ -2,9 +2,9 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Media;
-using WinTaskBlocker.Services;
+using GamerCP.Services;
 
-namespace WinTaskBlocker.Models;
+namespace GamerCP.Models;
 
 public enum StartupEntryKind
 {
@@ -154,12 +154,4 @@ public class ActiveProcessInfo
     public string ExecutablePath { get; set; } = string.Empty;
     public string MemoryText { get; set; } = string.Empty;
     public ImageSource? Icon { get; set; }
-}
-
-public class QuickProfileSidebarItem
-{
-    public string Name { get; set; } = string.Empty;
-    public string FilterKey { get; set; } = string.Empty;
-    public string DotColor { get; set; } = "#A855F7";
-    public bool IsSelected { get; set; }
 }

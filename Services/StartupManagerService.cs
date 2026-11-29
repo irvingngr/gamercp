@@ -5,9 +5,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Xml.Linq;
 using Microsoft.Win32;
-using WinTaskBlocker.Models;
+using GamerCP.Models;
 
-namespace WinTaskBlocker.Services;
+namespace GamerCP.Services;
 
 /// <summary>
 /// Reads and manipulates all Windows Task Manager Startup programs across:
@@ -24,7 +24,7 @@ public class StartupManagerService
     private const string ApprovedRunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private const string ApprovedRun32KeyPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
     private const string ApprovedStartupFolderKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
-    private const string DisabledBackupKeyPath = @"Software\WinTaskBlocker\DisabledStartupItems";
+    private const string DisabledBackupKeyPath = @"Software\GamerCP\DisabledStartupItems";
     private const string UwpSystemAppDataPath = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData";
     private const string UwpRepositoryPackagesPath = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
 
@@ -991,13 +991,13 @@ public class StartupManagerService
     {
         try
         {
-            string appName = "WinTaskBlocker";
+            string appName = "GamerCP";
             string? exePath = Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(exePath)) return;
 
             string args = startMinimized ? "--startup --minimized" : "--startup";
 
-            // Remove HKCU\Run entry for WinTaskBlocker because Windows blocks requireAdministrator EXEs in HKCU\Run
+            // Remove HKCU\Run entry because Windows blocks requireAdministrator EXEs in HKCU\Run
             try
             {
                 using var runKey = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
@@ -1026,7 +1026,7 @@ public class StartupManagerService
 <Task version=""1.4"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
   <RegistrationInfo>
     <Author>{escUser}</Author>
-    <Description>Win Task Blocker — Automatic Startup Guardian</Description>
+    <Description>Gamer CP — Gamer Control Panel Automatic Startup</Description>
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>
@@ -1072,7 +1072,7 @@ public class StartupManagerService
   </Actions>
 </Task>";
 
-                        tempXml = Path.Combine(Path.GetTempPath(), $"WinTaskBlocker_Startup_{Guid.NewGuid():N}.xml");
+                        tempXml = Path.Combine(Path.GetTempPath(), $"GamerCP_Startup_{Guid.NewGuid():N}.xml");
                         File.WriteAllText(tempXml, taskXml, Encoding.Unicode);
 
                         using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo

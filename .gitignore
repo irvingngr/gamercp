@@ -4,4 +4,6 @@ obj/
 *.user
 *.suo
 publish/
-taskblocker.log
+gamercp.log
+gamercp.state.json
+hosts.backup

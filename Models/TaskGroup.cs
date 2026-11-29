@@ -2,28 +2,27 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
-using WinTaskBlocker.Services;
+using GamerCP.Services;
 
-namespace WinTaskBlocker.Models;
+namespace GamerCP.Models;
 
-public enum ConditionalRuleMode
-{
-    BlockWhenParentInactive = 0,
-    BlockWhenParentActive = 1,
-    ProfileAlwaysBlock = 2
-}
-
-public class ConditionalRule : INotifyPropertyChanged
+/// <summary>
+/// Represents a group of 1 or more blocked apps that share a unified blocking rule
+/// (Always Block, Block When Parent App is Closed, or Block When Parent App is Open).
+/// Replaces legacy separate Conditional Rules &amp; Quick Profiles.
+/// </summary>
+public class TaskGroup : INotifyPropertyChanged
 {
     private string _id = Guid.NewGuid().ToString("N");
     private string _name = string.Empty;
     private string _description = string.Empty;
     private string _badgeColor = "#38BDF8";
     private bool _isEnabled = true;
+    private bool _isExpanded = true;
     private bool _killOnParentExit = true;
-    private ConditionalRuleMode _mode = ConditionalRuleMode.BlockWhenParentInactive;
+    private TaskRuleMode _mode = TaskRuleMode.AlwaysBlock;
     private bool _isParentCurrentlyRunning;
-    private int _totalBlockedByRule;
+    private int _totalBlockedByGroup;
 
     public string Id
     {
@@ -55,13 +54,19 @@ public class ConditionalRule : INotifyPropertyChanged
         set { _isEnabled = value; OnPropertyChanged(); OnPropertyChanged(nameof(CurrentStateText)); }
     }
 
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set { _isExpanded = value; OnPropertyChanged(); }
+    }
+
     public bool KillOnParentExit
     {
         get => _killOnParentExit;
         set { _killOnParentExit = value; OnPropertyChanged(); }
     }
 
-    public ConditionalRuleMode Mode
+    public TaskRuleMode Mode
     {
         get => _mode;
         set
@@ -70,11 +75,12 @@ public class ConditionalRule : INotifyPropertyChanged
             OnPropertyChanged();
             OnPropertyChanged(nameof(ModeDisplayName));
             OnPropertyChanged(nameof(CurrentStateText));
+            OnPropertyChanged(nameof(AnchorListSummary));
         }
     }
 
     public ObservableCollection<string> AnchorProcesses { get; set; } = new();
-    public ObservableCollection<string> TargetProcesses { get; set; } = new();
+    public ObservableCollection<BlockedTaskItem> Tasks { get; set; } = new();
 
     [JsonIgnore]
     public bool IsParentCurrentlyRunning
@@ -89,10 +95,10 @@ public class ConditionalRule : INotifyPropertyChanged
         }
     }
 
-    public int TotalBlockedByRule
+    public int TotalBlockedByGroup
     {
-        get => _totalBlockedByRule;
-        set { _totalBlockedByRule = value; OnPropertyChanged(); }
+        get => _totalBlockedByGroup;
+        set { _totalBlockedByGroup = value; OnPropertyChanged(); }
     }
 
     [JsonIgnore]
@@ -101,18 +107,17 @@ public class ConditionalRule : INotifyPropertyChanged
         get
         {
             bool es = LocalizationService.Instance.IsSpanish;
-            if (!IsEnabled) return es ? "Desactivado" : "Disabled";
+            if (!IsEnabled) return es ? "Grupo desactivado" : "Group disabled";
 
             return Mode switch
             {
-                ConditionalRuleMode.BlockWhenParentInactive => IsParentCurrentlyRunning
+                TaskRuleMode.BlockWhenParentInactive => IsParentCurrentlyRunning
                     ? (es ? "Permitido (Padre activo)" : "Allowed (Parent active)")
                     : (es ? "Bloqueando (Padre cerrado)" : "Blocking (Parent closed)"),
-                ConditionalRuleMode.BlockWhenParentActive => IsParentCurrentlyRunning
+                TaskRuleMode.BlockWhenParentActive => IsParentCurrentlyRunning
                     ? (es ? "Bloqueando (Padre activo)" : "Blocking (Parent active)")
                     : (es ? "En espera (Padre cerrado)" : "Standby (Parent closed)"),
-                ConditionalRuleMode.ProfileAlwaysBlock => es ? "Bloqueando grupo" : "Blocking group",
-                _ => es ? "Activo" : "Active"
+                _ => es ? "Bloqueo permanente" : "Always blocking"
             };
         }
     }
@@ -123,24 +128,13 @@ public class ConditionalRule : INotifyPropertyChanged
         get
         {
             bool es = LocalizationService.Instance.IsSpanish;
-            string prefix = es ? "🎯 Programa(s) Padre: " : "🎯 Parent App(s): ";
+            if (Mode == TaskRuleMode.AlwaysBlock)
+                return es ? "Regla: Bloqueo directo permanente" : "Rule: Always block directly";
+
+            string prefix = es ? "App(s) Padre: " : "Parent App(s): ";
             string val = AnchorProcesses.Count > 0
                 ? string.Join(", ", AnchorProcesses)
-                : (es ? "Ninguno (Bloqueo directo de perfil)" : "None (Direct profile bundle)");
-            return prefix + val;
-        }
-    }
-
-    [JsonIgnore]
-    public string TargetListSummary
-    {
-        get
-        {
-            bool es = LocalizationService.Instance.IsSpanish;
-            string prefix = es ? "🚫 Bloquear: " : "🚫 Block: ";
-            string val = TargetProcesses.Count > 0
-                ? string.Join(", ", TargetProcesses)
-                : (es ? "Sin procesos asignados" : "No processes assigned");
+                : (es ? "Sin app padre configurada" : "No parent app configured");
             return prefix + val;
         }
     }
@@ -153,11 +147,20 @@ public class ConditionalRule : INotifyPropertyChanged
             var loc = LocalizationService.Instance;
             return Mode switch
             {
-                ConditionalRuleMode.BlockWhenParentInactive => loc.ModeOptionInactive,
-                ConditionalRuleMode.BlockWhenParentActive => loc.ModeOptionActive,
-                ConditionalRuleMode.ProfileAlwaysBlock => loc.ModeOptionAlways,
-                _ => loc.ModeOptionInactive
+                TaskRuleMode.BlockWhenParentInactive => loc.ModeOptionInactive,
+                TaskRuleMode.BlockWhenParentActive => loc.ModeOptionActive,
+                _ => loc.ModeOptionAlways
             };
+        }
+    }
+
+    [JsonIgnore]
+    public string TaskCountBadge
+    {
+        get
+        {
+            bool es = LocalizationService.Instance.IsSpanish;
+            return es ? $"{Tasks.Count} apps" : $"{Tasks.Count} apps";
         }
     }
 
@@ -166,9 +169,11 @@ public class ConditionalRule : INotifyPropertyChanged
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(Description));
         OnPropertyChanged(nameof(AnchorListSummary));
-        OnPropertyChanged(nameof(TargetListSummary));
         OnPropertyChanged(nameof(ModeDisplayName));
         OnPropertyChanged(nameof(CurrentStateText));
+        OnPropertyChanged(nameof(TaskCountBadge));
+        foreach (var t in Tasks)
+            t.RefreshLocalization();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

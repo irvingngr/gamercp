@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace WinTaskBlocker.Services;
+namespace GamerCP.Services;
 
 public class LocalizationService : INotifyPropertyChanged
 {
@@ -25,46 +25,47 @@ public class LocalizationService : INotifyPropertyChanged
     public bool IsSpanish => _currentLanguage == "es";
     public event Action<string>? LanguageChanged;
 
-    public void ToggleLanguage()
-    {
-        CurrentLanguage = IsSpanish ? "en" : "es";
-    }
+    public void ToggleLanguage() => CurrentLanguage = IsSpanish ? "en" : "es";
 
-    // Header & Window (Simplified status and engine button labels as requested)
-    public string AppSubtitle => IsSpanish ? "v2.0.6 Edición Cristal Acrílico" : "v2.0.6 Acrylic Glass Edition";
-    public string ProtectionActive => IsSpanish ? "Bloqueo Activo" : "Block Enabled";
-    public string EnginePaused => IsSpanish ? "Bloqueo Desactivado" : "Block Disabled";
+    // Header & Window
+    public string AppTitle => "Gamer CP";
+    public string AppSubtitle => IsSpanish ? "v1.0.0 Panel de Control Gamer" : "v1.0.0 Gamer Control Panel";
+    public string ProtectionActive => IsSpanish ? "Bloqueo Activo" : "Blocker On";
+    public string EnginePaused => IsSpanish ? "Bloqueo Pausado" : "Blocker Off";
     public string HeaderToggleTooltip => IsSpanish
-        ? "Clic para activar o desactivar el bloqueo de procesos"
-        : "Click to toggle process blocking (Enabled / Disabled)";
-    public string PauseEngineBtn => IsSpanish ? "⏹ Detener" : "⏹ Stop";
-    public string StartEngineBtn => IsSpanish ? "▶ Iniciar" : "▶ Start";
+        ? "Activar o pausar el motor de bloqueo de procesos en segundo plano"
+        : "Toggle background process blocker engine (On / Off)";
+    public string OverlayHeaderBtn => IsSpanish ? "📊 Overlay FPS" : "📊 FPS Overlay";
+    public string OverlayHeaderTooltip => IsSpanish
+        ? "Mostrar u ocultar el visor flotante de FPS / CPU / GPU / RAM (Ctrl+Shift+M)"
+        : "Show or hide the floating FPS / CPU / GPU / RAM overlay (Ctrl+Shift+M)";
     public string FlagTooltip => IsSpanish ? "Idioma: Español (Clic para cambiar a Inglés)" : "Language: English (Click to switch to Spanish)";
     public string MinTooltip => IsSpanish ? "Minimizar" : "Minimize";
     public string MaxTooltip => IsSpanish ? "Maximizar / Restaurar" : "Maximize / Restore";
-    public string CloseTooltip => IsSpanish ? "Cerrar" : "Close";
+    public string CloseTooltip => IsSpanish ? "Cerrar a Bandeja" : "Close to Tray";
 
     // Sidebar Navigation
     public string ControlPanelHeader => IsSpanish ? "PANEL DE CONTROL" : "CONTROL PANEL";
-    public string NavBlockedTasks => IsSpanish ? "Tareas Bloqueadas" : "Blocked Tasks";
-    public string NavConditional => IsSpanish ? "Bloqueo Condicional" : "Conditional Rules";
+    public string NavMonitor => IsSpanish ? "Monitor de Hardware" : "Hardware Monitor";
+    public string NavBlockedTasks => IsSpanish ? "Tareas y Grupos" : "Blocked Tasks";
+    public string NavFirewall => IsSpanish ? "Firewall Blocker" : "Firewall Blocker";
+    public string NavWindowsMods => IsSpanish ? "Mods de Windows" : "Windows Mods";
     public string NavStartup => IsSpanish ? "Inicio de Windows" : "Windows Startup";
     public string NavHosts => IsSpanish ? "Archivo Hosts" : "Hosts Manager";
-    public string NavPreferences => IsSpanish ? "Preferencias y Cristal" : "Preferences & Glass";
+    public string NavPreferences => IsSpanish ? "Preferencias" : "Preferences";
     public string NavAbout => IsSpanish ? "Acerca de / Créditos" : "About & Credits";
-    public string QuickProfilesHeader => IsSpanish ? "PERFILES RÁPIDOS" : "QUICK PROFILES";
-    public string AllProcessesLabel => IsSpanish ? "Todos los procesos" : "All Processes";
-    public string SessionSummaryHeader => IsSpanish ? "RESUMEN DE SESIÓN" : "SESSION SUMMARY";
-    public string ActiveRulesLabel => IsSpanish ? "Reglas Activas" : "Active Rules";
+    public string SessionSummaryHeader => IsSpanish ? "ESTADO EN VIVO" : "LIVE TELEMETRY";
+    public string ActiveRulesLabel => IsSpanish ? "Grupos Activos" : "Active Groups";
     public string BlockedCountLabel => IsSpanish ? "Bloqueados" : "Blocked";
+    public string SupportKofiBtn => IsSpanish ? "☕ Apóyame en Ko-fi" : "☕ Support me on Ko-fi";
 
     // Search Placeholders per Tab
     public string SearchPlaceholderBlocked => IsSpanish
-        ? "Buscar procesos bloqueados, descripciones o perfiles..."
-        : "Search blocked processes, descriptions or profiles...";
-    public string SearchPlaceholderConditional => IsSpanish
-        ? "Buscar reglas condicionales, programas padre o procesos..."
-        : "Search conditional rules, parent apps or target processes...";
+        ? "Buscar tareas bloqueadas, grupos o aplicaciones padre..."
+        : "Search blocked tasks, groups, or parent apps...";
+    public string SearchPlaceholderFirewall => IsSpanish
+        ? "Filtrar ejecutables escaneados (.exe) por nombre o ruta..."
+        : "Filter scanned executables (.exe) by name or path...";
     public string SearchPlaceholderStartup => IsSpanish
         ? "Buscar apps de inicio, registro (64/32-bit), Startup o UWP/MSIX..."
         : "Search startup apps, registry (64/32-bit), Startup folders or UWP/MSIX...";
@@ -72,121 +73,178 @@ public class LocalizationService : INotifyPropertyChanged
         ? "Buscar entradas, IPs o dominios en el archivo hosts..."
         : "Search hosts entries, IPs, domains or comments...";
 
-    // View 1: Blocked Tasks
-    public string BlockedViewTitle => IsSpanish ? "Lista de Tareas Bloqueadas" : "Blocked Tasks List";
+    // Hardware Monitor (PulseMonitor Integration)
+    public string MonitorViewTitle => IsSpanish ? "Monitor de Hardware y Rendimiento" : "Hardware & Performance Monitor";
+    public string MonitorViewSubtitle => IsSpanish
+        ? "Telemetría en vivo de CPU, GPU, RAM, Almacenamiento y FPS con visor flotante personalizable."
+        : "Real-time CPU, GPU, RAM, Storage & FPS telemetry with customizable floating HUD overlay.";
+    public string SubTabDashboard => IsSpanish ? "Dashboard" : "Dashboard";
+    public string SubTabCpu => "CPU";
+    public string SubTabMemory => IsSpanish ? "Memoria" : "Memory";
+    public string SubTabGpu => "GPU";
+    public string SubTabStorage => IsSpanish ? "Almacenamiento" : "Storage";
+    public string SubTabOverlay => IsSpanish ? "Visor Overlay FPS" : "FPS Overlay";
+    public string ToggleOverlayBtn => IsSpanish ? "Mostrar / Ocultar Overlay" : "Toggle Overlay";
+    public string ExportCsvBtn => IsSpanish ? "📄 Exportar CSV" : "📄 Export CSV";
+    public string UptimeLabel => IsSpanish ? "Tiempo activo" : "System Uptime";
+    public string LiveChartsTitle => IsSpanish ? "HISTORIAL EN TIEMPO REAL (60s)" : "LIVE USAGE HISTORY (60s)";
+    public string DrivesSectionTitle => IsSpanish ? "UNIDADES DE ALMACENAMIENTO" : "STORAGE DRIVES";
+    public string PerCoreTitle => IsSpanish ? "USO POR NÚCLEO" : "PER-CORE LOAD";
+
+    // Overlay Customizer
+    public string OverlaySettingsTitle => IsSpanish ? "Configuración del Visor Flotante (FPS / CPU / GPU / RAM)" : "Floating Overlay Customizer (FPS / CPU / GPU / RAM)";
+    public string OverlaySettingsSubtitle => IsSpanish
+        ? "Overlay siempre visible sin inyección (seguro para anti-cheats). Arrástralo libremente o bloquéalo en click-through."
+        : "Always-on-top zero-injection overlay (anti-cheat safe). Drag freely or lock with click-through.";
+    public string OverlayEnableLabel => IsSpanish ? "Activar Visor Flotante (Atajo: Ctrl+Shift+M)" : "Enable Floating Overlay (Hotkey: Ctrl+Shift+M)";
+    public string OverlayOpacityLabel => IsSpanish ? "Transparencia / Opacidad del Visor:" : "Overlay Opacity / Transparency:";
+    public string OverlayClickThroughLabel => IsSpanish ? "Modo Click-Through (los clics atraviesan el overlay en juegos)" : "Click-Through Lock (mouse clicks pass through to games)";
+    public string OverlayLayoutLabel => IsSpanish ? "Diseño del Overlay:" : "Overlay Layout:";
+    public string OverlayBgLabel => IsSpanish ? "Estilo de Fondo:" : "Background Style:";
+    public string OverlayFontSizeLabel => IsSpanish ? "Tamaño de Fuente:" : "Font Size:";
+    public string OverlayResetPosBtn => IsSpanish ? "↺ Restablecer Posición" : "↺ Reset Position";
+    public string OverlayMetricsHeader => IsSpanish ? "MÉTRICAS VISIBLES EN EL OVERLAY" : "VISIBLE OVERLAY METRICS";
+
+    // View: Blocked Tasks & App Grouping (with integrated Conditional Rules)
+    public string BlockedViewTitle => IsSpanish ? "Tareas Bloqueadas y Grupos con Reglas" : "Blocked Tasks & Grouped Rules";
     public string BlockedViewSubtitle => IsSpanish
-        ? "Intercepta procesos en tiempo real con íconos nativos, búsqueda predictiva y conteo."
-        : "Intercepts processes in real time with native icons, predictive search, and block counters.";
-    public string AddTaskBtn => IsSpanish ? "＋ Agregar Tarea" : "＋ Add Task";
+        ? "Agrupa una o varias aplicaciones y configura reglas condicionales o bloqueo directo sin perfiles separados."
+        : "Group one or multiple apps and assign direct or conditional parent-app rules in one unified view.";
+    public string NewGroupBtn => IsSpanish ? "＋ Nuevo Grupo" : "＋ New Group";
+    public string AddTaskBtn => IsSpanish ? "＋ Agregar App" : "＋ Add App";
+    public string EditGroupRuleBtn => IsSpanish ? "⚙ Regla" : "⚙ Rule";
     public string QuickAddPlaceholder => IsSpanish
-        ? "⚡ Escritura predictiva: escribe el nombre de un proceso (ej. adobe, chrome, anydesk.exe) y presiona Enter..."
-        : "⚡ Predictive input: type a process name (e.g. adobe, chrome, anydesk.exe) and press Enter...";
-    public string BlockNowBtn => IsSpanish ? "Bloquear Ahora" : "Block Now";
+        ? "⚡ Búsqueda instantánea: escribe un proceso (ej. adobe, chrome, anydesk.exe) y presiona Enter..."
+        : "⚡ Instant search: type a process name (e.g. adobe, chrome, anydesk.exe) and press Enter...";
+    public string BlockNowBtn => IsSpanish ? "Bloquear" : "Block";
     public string ResetCountersBtn => IsSpanish ? "↺ Reiniciar Conteos" : "↺ Reset Counts";
     public string DeleteSelectedBtn => IsSpanish ? "🗑 Eliminar" : "🗑 Delete";
+    public string UngroupedSectionTitle => IsSpanish ? "APLICACIONES INDIVIDUALES (SIN GRUPO)" : "INDIVIDUAL APPS (UNGROUPED)";
+    public string GroupsSectionTitle => IsSpanish ? "GRUPOS DE APLICACIONES Y REGLAS CONDICIONALES" : "APP GROUPS & CONDITIONAL RULES";
 
-    // Table Columns
-    public string ColIcon => IsSpanish ? "Icono" : "Icon";
-    public string ColProcess => IsSpanish ? "Proceso (.exe)" : "Process (.exe)";
-    public string ColDescription => IsSpanish ? "Descripción / Ruta" : "Description / Path";
-    public string ColProfile => IsSpanish ? "Perfil / Grupo" : "Profile / Group";
-    public string ColBlocked => IsSpanish ? "Bloqueados" : "Blocked";
+    // Rule Mode Options
+    public string RuleNameLabel => IsSpanish ? "Nombre del Grupo:" : "Group Name:";
+    public string RuleDescLabel => IsSpanish ? "Descripción:" : "Description:";
+    public string RuleModeLabel => IsSpanish ? "Regla de Bloqueo:" : "Blocking Rule:";
+    public string ModeOptionAlways => IsSpanish
+        ? "Bloquear siempre (Directo)"
+        : "Always block (Direct)";
+    public string ModeOptionInactive => IsSpanish
+        ? "Bloquear cuando el programa padre NO esté abierto"
+        : "Block when parent app is NOT running";
+    public string ModeOptionActive => IsSpanish
+        ? "Bloquear SOLO cuando el programa padre ESTÉ abierto (Modo Juego)"
+        : "Block ONLY while parent app IS running (Gaming Mode)";
+    public string AnchorsLabel => IsSpanish
+        ? "Programa(s) Padre (separados por coma):"
+        : "Parent / Anchor App(s) (comma-separated):";
+    public string AnchorsHint => IsSpanish
+        ? "Ej: Photoshop.exe, Illustrator.exe, valorant.exe"
+        : "E.g.: Photoshop.exe, Illustrator.exe, valorant.exe";
+    public string GroupAppsLabel => IsSpanish
+        ? "Aplicaciones del Grupo (separadas por coma o añade con ＋):"
+        : "Apps in Group (comma-separated or add via ＋):";
+    public string SaveRuleBtn => IsSpanish ? "💾 Guardar Grupo" : "💾 Save Group";
+    public string DeleteRuleBtn => IsSpanish ? "🗑 Eliminar Grupo" : "🗑 Delete Group";
     public string LastBlockedPrefix => IsSpanish ? "Último:" : "Last:";
     public string NeverBlocked => IsSpanish ? "Nunca" : "Never";
 
-    // View 2: Conditional Rules & Profiles
-    public string CondViewTitle => IsSpanish
-        ? "Bloqueo Condicional y Perfiles"
-        : "Conditional Blocking & Profiles";
-    public string CondViewSubtitle => IsSpanish
-        ? "Bloquea procesos secundarios cuando su programa principal NO está activo, o agrupa varios procesos por perfil."
-        : "Block background processes when their main parent application is NOT running, or group processes into profiles.";
-    public string NewRuleBtn => IsSpanish ? "＋ Nueva Regla / Perfil" : "＋ New Rule / Profile";
-    public string EditorHeader => IsSpanish ? "Configurar Regla / Perfil" : "Configure Rule / Profile";
-    public string RuleNameLabel => IsSpanish ? "Nombre del Perfil o Regla:" : "Profile or Rule Name:";
-    public string RuleDescLabel => IsSpanish ? "Descripción:" : "Description:";
-    public string RuleModeLabel => IsSpanish ? "Modo de Comportamiento:" : "Behavior Mode:";
-    public string ModeOptionInactive => IsSpanish
-        ? "Bloquear procesos hijos cuando el programa principal NO esté activo"
-        : "Block child processes when main parent app is NOT active";
-    public string ModeOptionActive => IsSpanish
-        ? "Bloquear procesos objetivo SOLO cuando el programa principal ESTÉ activo"
-        : "Block target processes ONLY while main parent app IS active";
-    public string ModeOptionAlways => IsSpanish
-        ? "Perfil / Paquete directo (Bloquear todo el grupo siempre)"
-        : "Direct Profile / Bundle (Always block entire group)";
-    public string KillOnExitLabel => IsSpanish
-        ? "Cerrar procesos residuales automáticamente al cerrar el programa principal"
-        : "Automatically terminate residual processes when the main parent app closes";
-    public string AnchorsLabel => IsSpanish
-        ? "Programas Principales / Padres (separados por coma):"
-        : "Main Parent / Anchor Programs (comma-separated):";
-    public string AnchorsHint => IsSpanish
-        ? "Ej: Photoshop.exe, Illustrator.exe, Premiere Pro.exe"
-        : "E.g.: Photoshop.exe, Illustrator.exe, Premiere Pro.exe";
-    public string TargetsLabel => IsSpanish
-        ? "Procesos Dependientes a Bloquear (separados por coma):"
-        : "Dependent Target Processes to Block (comma-separated):";
-    public string TargetsHint => IsSpanish
-        ? "Ej: adobe crash processor.exe, adobeipcbroker.exe, ccxprocess.exe"
-        : "E.g.: adobe crash processor.exe, adobeipcbroker.exe, ccxprocess.exe";
-    public string DeleteRuleBtn => IsSpanish ? "Eliminar Regla" : "Delete Rule";
-    public string SaveRuleBtn => IsSpanish ? "Guardar Cambios" : "Save Changes";
+    // Firewall Blocker (prince-jacob integration)
+    public string FirewallViewTitle => IsSpanish ? "Firewall Blocker (Windows Firewall)" : "Firewall Blocker (Windows Firewall)";
+    public string FirewallViewSubtitle => IsSpanish
+        ? "Escanea carpetas en busca de ejecutables (.exe) y bloquea o desbloquea su acceso entrante y saliente en el Firewall de Windows."
+        : "Scan folders recursively for executables (.exe) and block or unblock Inbound & Outbound Windows Firewall rules.";
+    public string FwBrowseFolderBtn => IsSpanish ? "📁 Carpeta..." : "📁 Browse Folder";
+    public string FwScanFolderBtn => IsSpanish ? "🔍 Escanear" : "🔍 Scan Folder";
+    public string FwAddSingleExeBtn => IsSpanish ? "＋ Archivo .exe" : "＋ Add .exe";
+    public string FwLoadManagedBtn => IsSpanish ? "🛡 Ver Bloqueados" : "🛡 View Blocked";
+    public string FwSelectAllBtn => IsSpanish ? "☑ Todo" : "☑ Select All";
+    public string FwClearListBtn => IsSpanish ? "✖ Limpiar" : "✖ Clear List";
+    public string FwBlockSelectedBtn => IsSpanish ? "🚫 Bloquear Seleccionados" : "🚫 Block Selected";
+    public string FwRemoveBlockBtn => IsSpanish ? "✅ Quitar Bloqueo" : "✅ Remove Block";
+    public string FwFolderPlaceholder => IsSpanish
+        ? "Selecciona una carpeta de juegos o programas para escanear todos sus .exe..."
+        : "Select a game or software folder to scan all .exe files...";
 
-    // View 3: Windows Startup Manager
-    public string StartupViewTitle => IsSpanish
-        ? "Gestor de Inicio Automático de Windows"
-        : "Windows Automatic Startup Manager";
+    // Windows Native Mods
+    public string ModsViewTitle => IsSpanish ? "Mods Nativos de Windows (Sin Inyección)" : "Native Windows Mods (Zero-Injection)";
+    public string ModsViewSubtitle => IsSpanish
+        ? "Activa o desactiva mejoras visuales nativas de Windows 10/11 con un switch. 100% seguro para anti-cheats y Windows Defender."
+        : "Toggle native Windows 10/11 visual mods with a single switch. 100% anti-cheat & Windows Defender safe.";
+    public string ModTranslucentTitle => IsSpanish ? "Translucent Windows" : "Translucent Windows";
+    public string ModTranslucentDesc => IsSpanish
+        ? "Aplica efecto Acrylic / Mica / Blur translúcido a ventanas del escritorio y Explorador usando DWM nativo, restaurando todo al apagar."
+        : "Applies native DWM Acrylic / Mica / Blur translucency to desktop & Explorer windows and cleanly restores them when disabled.";
+    public string ModTaskbarHoverTitle => IsSpanish ? "Taskbar Auto-Hide (Show on Hover)" : "Taskbar Auto-Hide (Show on Hover)";
+    public string ModTaskbarHoverDesc => IsSpanish
+        ? "Atenúa suavemente la barra de tareas hasta la opacidad oculta cuando no pasas el mouse y la muestra al 100% al pasar el cursor (Fork IrvingNgr)."
+        : "Smoothly fades the Windows taskbar down to your hidden opacity when idle and reveals it at 100% on mouse hover (IrvingNgr Fork).";
+    public string ModIslandMediaTitle => IsSpanish ? "Island Media Controls" : "Island Media Controls";
+    public string ModIslandMediaDesc => IsSpanish
+        ? "Píldora flotante estilo Dynamic Island junto a la barra de tareas con carátula, barra de progreso y controles de Spotify/YouTube/VLC (SMTC nativo)."
+        : "Dynamic Island-style media pill anchored to the taskbar with album artwork, progress bar, and Spotify/YouTube/VLC controls (Native SMTC).";
+    public string ModDockTitle => IsSpanish ? "Taskbar Dock Animation (Gamer Dock)" : "Taskbar Dock Animation (Gamer Dock)";
+    public string ModDockDesc => IsSpanish
+        ? "Dock flotante estilo macOS con animación suave al pasar el mouse (Cosine / Linear / Exponential), aplicaciones activas y accesos rápidos."
+        : "Floating macOS-style app dock with smooth hover magnification (Cosine / Linear / Exponential), running apps & quick launch shortcuts.";
+
+    // Startup Manager
+    public string StartupViewTitle => IsSpanish ? "Gestor de Inicio Automático de Windows" : "Windows Automatic Startup Manager";
     public string StartupViewSubtitle => IsSpanish
-        ? "Habilita, deshabilita o agrega apps que arrancan con Windows (Registro 64/32-bit, Carpetas Startup/ProgramData y Apps UWP/MSIX)."
-        : "Enable, disable, or add apps that launch at Windows startup (64/32-bit Registry, User/ProgramData Startup folders & UWP/MSIX apps).";
+        ? "Habilita, deshabilita o agrega apps al inicio (Registro 64/32-bit, Carpetas Startup/ProgramData y Apps UWP/MSIX)."
+        : "Enable, disable, or add apps that launch at Windows startup (64/32-bit Registry, User/ProgramData Startup folders & UWP/MSIX).";
     public string RefreshBtn => IsSpanish ? "🔄 Actualizar" : "🔄 Refresh";
     public string AddStartupBtn => IsSpanish ? "＋ Agregar al Inicio" : "＋ Add to Startup";
 
-    // View 4: Preferences & Crystal Appearance
-    public string PrefsTitle => IsSpanish ? "Preferencias del Sistema" : "System Preferences";
-    public string GeneralSection => IsSpanish ? "OPCIONES GENERALES Y DE ARRANQUE" : "GENERAL & STARTUP OPTIONS";
-    public string PrefLaunchStartup => IsSpanish
-        ? "Ejecutar al iniciar Windows (Run on Windows startup)"
-        : "Run on Windows startup";
-    public string PrefStartMinimized => IsSpanish
-        ? "Iniciar minimizado en bandeja al arrancar Windows (y activar bloqueo automáticamente)"
-        : "Start minimized to tray on Windows startup (and auto-enable blocking)";
-    public string PrefShowForeground => IsSpanish
-        ? "Mostrar ventana en primer plano al abrir manualmente"
-        : "Show window in foreground when launched manually";
-    public string PrefMinimizeTray => IsSpanish
-        ? "Minimizar a la bandeja del sistema (System Tray) al cerrar"
-        : "Minimize to System Tray when closing window";
-    public string EngineSection => IsSpanish ? "MOTOR DE TAREAS Y MONITOREO" : "TASK ENGINE & MONITORING";
-    public string PrefStartMonitoring => IsSpanish
-        ? "Iniciar siempre con el bloqueo activado (incluso si se cerró en Stop)"
-        : "Always start with blocking enabled (even if previously stopped)";
-    public string PrefShowNotification => IsSpanish
-        ? "Mostrar notificación en bandeja cuando se bloquee un proceso"
-        : "Show tray notification when a task is blocked";
-    public string PrefMonitorMode => IsSpanish
-        ? "Modo Monitor (solo contar y registrar sin terminar los procesos)"
-        : "Monitor mode only (count and log tasks without killing them)";
-    public string PrefRealtime => IsSpanish
-        ? "Intercepción en tiempo real de bajo consumo (Eventos WMI + Snapshot rápido)"
-        : "Low-CPU real-time interception (WMI Events + Fast Snapshot)";
+    // Hosts Manager
+    public string HostsViewTitle => IsSpanish ? "Gestor del Archivo Hosts (Admin)" : "Hosts File Manager (Admin)";
+    public string HostsViewSubtitle => IsSpanish
+        ? "Administra C:\\Windows\\System32\\drivers\\etc\\hosts con respaldo, restauración rápida y limpieza DNS."
+        : "Manage C:\\Windows\\System32\\drivers\\etc\\hosts with instant backup, rollback, and DNS cache flush.";
+    public string HostsBackupBtn => IsSpanish ? "📦 Respaldar" : "📦 Backup";
+    public string HostsRevertBtn => IsSpanish ? "↩ Revertir" : "↩ Revert";
+    public string HostsSaveBtn => IsSpanish ? "💾 Guardar Hosts" : "💾 Save Hosts";
+    public string HostsIpLabel => IsSpanish ? "IP Sugerida:" : "Suggested IP:";
+    public string HostsDomainLabel => IsSpanish ? "Dominio:" : "Domain:";
+    public string HostsCommentLabel => IsSpanish ? "Nota (opcional):" : "Comment (optional):";
+    public string HostsAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
+    public string HostsColIp => IsSpanish ? "Dirección IP" : "IP Address";
+    public string HostsColDomain => IsSpanish ? "Dominio / Host" : "Domain / Hostname";
+    public string HostsColComment => IsSpanish ? "Comentario" : "Comment";
+
+    // Preferences (renamed from Preferences & Glass)
+    public string PrefsTitle => IsSpanish ? "Preferencias" : "Preferences";
+    public string PrefsSubtitle => IsSpanish
+        ? "Arranque silencioso, apariencia Cristal Acrílico, alertas de hardware, tasa de refresco y motor de procesos."
+        : "Silent startup, Acrylic Crystal appearance, hardware alerts, poll rate, and process engine settings.";
+    public string GeneralSection => IsSpanish ? "ARRANQUE Y COMPORTAMIENTO GENERAL" : "GENERAL & SILENT STARTUP";
+    public string PrefLaunchStartup => IsSpanish ? "Ejecutar Gamer CP al iniciar Windows" : "Run Gamer CP on Windows startup";
+    public string PrefStartMinimized => IsSpanish ? "Iniciar de manera silenciosa en la bandeja del sistema (System Tray)" : "Start silently minimized to System Tray at Windows boot";
+    public string PrefShowForeground => IsSpanish ? "Mostrar en primer plano al abrir manualmente" : "Show window in foreground when launched manually";
+    public string PrefMinimizeTray => IsSpanish ? "Minimizar al System Tray al cerrar la ventana" : "Minimize to System Tray when closing window";
+    public string EngineSection => IsSpanish ? "MOTOR DE BLOQUEO DE PROCESOS" : "PROCESS BLOCKER ENGINE";
+    public string PrefStartMonitoring => IsSpanish ? "Iniciar automáticamente con el bloqueador activado" : "Auto-enable process blocker on startup";
+    public string PrefShowNotification => IsSpanish ? "Mostrar notificación en bandeja al bloquear un proceso" : "Show tray notification when a process is blocked";
+    public string PrefMonitorMode => IsSpanish ? "Modo Solo Monitor (contar y registrar sin cerrar procesos)" : "Monitor mode only (count & log without terminating)";
+    public string PrefRealtime => IsSpanish ? "Detección instantánea de bajo consumo (WMI + Win32 Snapshot)" : "Low-CPU instant detection (WMI + Fast Win32 Snapshot)";
     public string LogSection => IsSpanish ? "REGISTRO EN ARCHIVO (LOG)" : "FILE LOGGING";
-    public string PrefEnableLog => IsSpanish
-        ? "Guardar historial de bloqueos en archivo (taskblocker.log)"
-        : "Enable logging on file (taskblocker.log)";
-    public string PrefWarnLogSize => IsSpanish
-        ? "Advertir si el archivo supera (MB):"
-        : "Warning if log file size exceeds (MB):";
-    public string DefaultLogEditorLabel => IsSpanish ? "Editor de log:" : "Default log editor:";
+    public string PrefEnableLog => IsSpanish ? "Guardar historial de actividad en archivo (gamercp.log)" : "Enable activity logging on file (gamercp.log)";
     public string OpenLogBtn => IsSpanish ? "Abrir Log" : "Open Log";
     public string SavePrefsBtn => IsSpanish ? "💾 Guardar Preferencias" : "💾 Save Preferences";
 
-    // Crystal Appearance Card
-    public string CrystalTitle => IsSpanish ? "✨ Personalización del Cristal Acrílico" : "✨ Acrylic Crystal Customization";
-    public string CrystalSubtitle => IsSpanish
-        ? "Ajusta la opacidad del cristal y elige el acabado de color (cambia bordes, textos acentuados y fondo automáticamente):"
-        : "Adjust crystal opacity and select your glass finish (automatically updates borders, accent texts, and background):";
+    // PulseMonitor Settings inside Preferences
+    public string MonitorPrefsSection => IsSpanish ? "MONITOR DE HARDWARE Y ALERTAS (PULSE MONITOR)" : "HARDWARE MONITOR & ALERTS (PULSE MONITOR)";
+    public string PollRateLabel => IsSpanish ? "Intervalo de refresco (ms):" : "Poll Refresh Rate (ms):";
+    public string TempAlertLabel => IsSpanish ? "Alerta Temperatura CPU/GPU (°C):" : "CPU/GPU Temp Alert (°C):";
+    public string CpuAlertLabel => IsSpanish ? "Alerta Uso CPU (%):" : "CPU Usage Alert (%):";
+    public string GpuAlertLabel => IsSpanish ? "Alerta Uso GPU (%):" : "GPU Usage Alert (%):";
+    public string RamAlertLabel => IsSpanish ? "Alerta Uso RAM (%):" : "RAM Usage Alert (%):";
+    public string DiskAlertLabel => IsSpanish ? "Alerta Espacio Libre Disco (%):" : "Low Disk Space Alert (%):";
+    public string AlertSoundLabel => IsSpanish ? "Sonido de Alerta:" : "Alert Sound:";
+    public string DashWidgetsSection => IsSpanish ? "WIDGETS VISIBLES EN DASHBOARD" : "DASHBOARD WIDGETS";
+
+    // Crystal Appearance Card inside Preferences
+    public string CrystalTitle => IsSpanish ? "✨ Apariencia Cristal Acrílico" : "✨ Acrylic Crystal Appearance";
     public string CrystalOpacityLabel => IsSpanish ? "Opacidad del Cristal:" : "Crystal Opacity:";
     public string ThemeWindowsBlue => IsSpanish ? "💠 Azul Windows" : "💠 Windows Blue";
     public string ThemePurpleNebula => IsSpanish ? "🔮 Nebulosa Púrpura" : "🔮 Purple Nebula";
@@ -194,82 +252,50 @@ public class LocalizationService : INotifyPropertyChanged
     public string ThemeArcticCyan => IsSpanish ? "❄️ Cian Ártico" : "❄️ Arctic Cyan";
     public string ActivityFeedTitle => IsSpanish ? "Actividad Reciente en Tiempo Real" : "Real-Time Activity Log";
 
-    // Add Task Modal
-    public string ModalTitle => IsSpanish ? "Agregar Proceso a la Lista de Bloqueo" : "Add Process to Blocked Tasks List";
+    // Modals
+    public string ModalTitle => IsSpanish ? "Agregar Aplicación a Tareas Bloqueadas" : "Add Application to Blocked Tasks";
     public string ModalSearchLabel => IsSpanish
-        ? "Nombre del ejecutable o filtro predictivo en procesos activos:"
-        : "Executable name or predictive filter on active processes:";
-    public string BrowseFileBtn => IsSpanish ? "📁 Desde Archivo (.exe)..." : "📁 From File (.exe)...";
-    public string RefreshActiveBtn => IsSpanish ? "🔄 Refrescar Activos" : "🔄 Refresh Active";
+        ? "Nombre del .exe o filtro instantáneo sobre procesos en ejecución:"
+        : "Executable name or instant filter across running processes:";
+    public string BrowseFileBtn => IsSpanish ? "📁 Desde Archivo (.exe)..." : "📁 Browse (.exe)...";
+    public string RefreshActiveBtn => IsSpanish ? "🔄 Refrescar" : "🔄 Refresh";
     public string ColMemory => IsSpanish ? "Memoria" : "Memory";
     public string CancelBtn => IsSpanish ? "Cancelar" : "Cancel";
-    public string ConfirmAddBtn => IsSpanish ? "＋ Agregar a Bloqueados" : "＋ Add to Blocked";
+    public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
-    // View 4B: Hosts File Manager
-    public string HostsViewTitle => IsSpanish ? "Gestor del Archivo Hosts (Admin)" : "Hosts File Manager (Admin)";
-    public string HostsViewSubtitle => IsSpanish
-        ? "Administra C:\\Windows\\System32\\drivers\\etc\\hosts con respaldo y restauración rápida."
-        : "Manage C:\\Windows\\System32\\drivers\\etc\\hosts with instant backup and rollback.";
-    public string HostsInfoTitle => IsSpanish
-        ? "¿Qué es el archivo Hosts y qué efectos tiene modificarlo?"
-        : "What does the Hosts file do & what are the effects of modifying it?";
-    public string HostsInfoBody => IsSpanish
-        ? "El archivo hosts traduce nombres de dominio a direcciones IP localmente antes de consultar un servidor DNS. Redirigir un dominio a 0.0.0.0 (ruta nula segura recomendada) o 127.0.0.1 bloquea conexiones de telemetría, anuncios o servidores no deseados en todo el sistema. Efectos: los cambios aplican de inmediato (se limpia la caché DNS); evita eliminar o alterar 'localhost' (127.0.0.1 / ::1) o dominios críticos para no afectar servicios locales."
-        : "The hosts file maps domain names to IP addresses locally before querying a DNS server. Pointing a domain to 0.0.0.0 (recommended safe null route) or 127.0.0.1 blocks telemetry, ads, or unwanted connections system-wide. Effects: changes take effect immediately (DNS cache is flushed); avoid removing or altering 'localhost' (127.0.0.1 / ::1) or critical domains so local networking stays healthy.";
-    public string HostsBackupBtn => IsSpanish ? "📦 Crear Respaldo" : "📦 Backup";
-    public string HostsRevertBtn => IsSpanish ? "↩ Revertir al Respaldo" : "↩ Revert to Backup";
-    public string HostsSaveBtn => IsSpanish ? "💾 Guardar Hosts" : "💾 Save Hosts";
-    public string HostsIpLabel => IsSpanish ? "IP Segura Sugerida:" : "Suggested Safe IP:";
-    public string HostsDomainLabel => IsSpanish ? "Dominio a bloquear / redirigir:" : "Domain to block / redirect:";
-    public string HostsCommentLabel => IsSpanish ? "Nota / Comentario (opcional):" : "Comment (optional):";
-    public string HostsAddBtn => IsSpanish ? "＋ Agregar Entrada" : "＋ Add Entry";
-    public string HostsColIp => IsSpanish ? "Dirección IP" : "IP Address";
-    public string HostsColDomain => IsSpanish ? "Dominio / Host" : "Domain / Hostname";
-    public string HostsColComment => IsSpanish ? "Comentario" : "Comment";
-
-    // About / Credits Card
-    public string AboutHeaderTitle => "Win Task Blocker v2.0.6 — Process & Startup Guardian";
+    // About / Credits
+    public string AboutHeaderTitle => "Gamer CP v1.0.0 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
-        ? "Optimizado para Windows 10 y Windows 11 (x64)"
-        : "Optimized for Windows 10 & Windows 11 (x64)";
+        ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
+        : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
     public string AboutDescription => IsSpanish
-        ? "Construido sobre un motor nativo de intercepción de procesos de ultrabajo consumo, rediseñado desde cero con reglas de bloqueo condicional, gestor de inicio automático, íconos nativos en vivo y una interfaz de cristal acrílico para Windows 11."
-        : "Built on an ultra-low resource native process interception engine, redesigned from the ground up with conditional dependency rules, Windows startup management, live native icons, and an intuitive Acrylic glass interface for Windows 11.";
+        ? "Gamer CP (Gamer Control Panel) reúne en una sola aplicación ligera y fluida: monitoreo de hardware en vivo con visor flotante de FPS personalizable, bloqueo inteligente de procesos por grupos y reglas condicionales, Firewall Blocker, gestor de inicio automático, editor de Hosts y mods visuales nativos para Windows."
+        : "Gamer CP (Gamer Control Panel) brings together a lightweight, fluid Windows 10/11 suite: real-time hardware monitoring with a customizable floating FPS overlay, grouped & conditional process blocking, Windows Firewall Blocker, full Startup Manager, Hosts Manager, and native zero-injection Windows visual mods.";
+    public string AboutCreditsLine => IsSpanish
+        ? "Inspirado e integrado con ideas de Win Task Blocker (Irving Ngr), PulseMonitor (VaultSoft), FirewallBlocker (prince-jacob) y mods comunitarios de Windhawk."
+        : "Built by Irving Ngr with feature inspiration from Win Task Blocker, PulseMonitor (VaultSoft), FirewallBlocker (prince-jacob), and community Windhawk mods.";
     public string AboutDisclaimer => IsSpanish
-        ? "Aviso legal: Este software se proporciona \"tal cual\", sin garantía de ningún tipo. El desarrollador no se hace responsable por la interrupción de procesos del sistema agregados manualmente por el usuario."
-        : "Disclaimer: This software is provided \"as is\" without warranty. The developer is not responsible for system instability resulting from blocking critical operating system processes.";
+        ? "Aviso legal: Este software se proporciona \"tal cual\", sin garantía. Los mods de Windows funcionan de forma nativa sin inyección de DLL para máxima compatibilidad con anti-cheats."
+        : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
-    public string PoweredBySuffix => IsSpanish
-        ? "• Compatible con config.ini (Task Blocker v1.5) • Control de Versión v2.0.6"
-        : "• Legacy config.ini (Task Blocker v1.5) Compatible • Version Control v2.0.6";
-    public string CardVersionHeader => IsSpanish ? "CONTROL DE VERSIÓN" : "VERSION CONTROL";
-    public string CardVersionTitle => IsSpanish ? "v2.0.6 Estable" : "v2.0.6 Stable";
+    public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
+    public string CardVersionTitle => "v1.0.0";
     public string CardVersionDesc => IsSpanish
-        ? "Motor nativo .NET 8.0 WPF + Arranque Rápido ReadyToRun + Cristal Acrílico"
-        : ".NET 8.0 Native WPF + ReadyToRun Fast Boot + Win32 DWM Acrylic Glass";
-    public string CardAuthorHeader => IsSpanish ? "AUTOR Y DESARROLLADOR" : "DEVELOPER & AUTHOR";
-    public string CardBilingualHeader => IsSpanish ? "SOPORTE BILINGÜE" : "BILINGUAL SUPPORT";
-    public string CardBilingualDesc => IsSpanish
-        ? "Instancia única (Mutex) + Bloqueador condicional en tiempo real"
-        : "Single-Instance Mutex + Real-Time Conditional Blocker";
+        ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
+        : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";
+    public string CardAuthorHeader => IsSpanish ? "DESARROLLADOR" : "DEVELOPER";
+    public string CardAuthorDesc => IsSpanish
+        ? "Apoya el proyecto y futuras actualizaciones en Ko-fi"
+        : "Support ongoing development & new features on Ko-fi";
 
-    // System Tray Menu
-    public string TrayOpenText => IsSpanish ? "Abrir Win Task Blocker" : "Open Win Task Blocker";
-    public string TrayStatusEnabled => IsSpanish ? "Estado: ● Bloqueo Activo" : "Status: ● Block Enabled";
-    public string TrayStatusDisabled => IsSpanish ? "Estado: ● Bloqueo Desactivado" : "Status: ● Block Disabled";
-    public string TrayActionStop => IsSpanish ? "⏹ Detener Bloqueo" : "⏹ Stop Blocking";
-    public string TrayActionStart => IsSpanish ? "▶ Iniciar Bloqueo" : "▶ Start Blocking";
-    public string TrayPauseResumeText => IsSpanish ? "Iniciar / Detener Bloqueo" : "Start / Stop Blocking";
-    public string TrayExitText => IsSpanish ? "Salir completamente" : "Exit Completely";
-
-    // Footer
-    public string FooterStatusRunning => IsSpanish
-        ? "Estado: Bloqueo habilitado (interceptando procesos en tiempo real)."
-        : "Status: Block Enabled (intercepting processes in real time).";
-    public string FooterStatusPaused => IsSpanish
-        ? "Estado: Bloqueo desactivado (Detenido)."
-        : "Status: Block Disabled (Stopped).";
-    public string FooterBlockedTotalPrefix => IsSpanish ? "Tareas Bloqueadas:" : "Blocked Tasks:";
+    // System Tray
+    public string TrayOpenText => IsSpanish ? "Abrir Gamer CP" : "Open Gamer CP";
+    public string TrayExitText => IsSpanish ? "Salir de Gamer CP" : "Exit Gamer CP";
+    public string TrayBlockerToggle => IsSpanish ? "Motor de Bloqueo" : "Process Blocker";
+    public string TrayOverlayToggle => IsSpanish ? "Overlay FPS Flotante" : "Floating FPS Overlay";
+    public string TrayOverlayLock => IsSpanish ? "Bloquear Overlay (Click-Through)" : "Lock Overlay (Click-Through)";
+    public string TrayModsMenu => IsSpanish ? "Mods de Windows" : "Windows Mods";
+    public string TrayNavMenu => IsSpanish ? "Ir a Sección..." : "Quick Jump...";
 
     public event PropertyChangedEventHandler? PropertyChanged;
     protected void OnPropertyChanged([CallerMemberName] string? name = null) =>
