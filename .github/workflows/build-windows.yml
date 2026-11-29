@@ -37,16 +37,16 @@ jobs:
             -p:PublishReadyToRun=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=false `
-            -o publish/GamerCP_v1.1.1_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.1_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.1-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.2_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.2_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.2-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.1-Windows-x64-Portable
+          name: GamerCP-v1.1.2-Windows-x64-Portable
           path: |
-            publish/GamerCP_v1.1.1_Portable/GamerCP.exe
-            publish/GamerCP-v1.1.1-win-x64-Portable.zip
+            publish/GamerCP_v1.1.2_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.2-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,10 +57,13 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 🖥️ **My Rig 64-bit GPU VRAM Fix**: Replaced WMI `Win32_VideoController.AdapterRAM` (capped at 4 GB uint32) with native 64-bit **DXGI** (`IDXGIAdapter1.GetDesc1`) + Registry `HardwareInformation.qwMemorySize` lookup so GPUs like the **RTX 5090 Laptop (24 GB)** display their exact full VRAM.
-            - ✨ **Translucent Windows DWM Re-Apply Fix**: Added delayed WinEvent backdrop & borderless caption stabilization on `EVENT_OBJECT_SHOW` and `EVENT_SYSTEM_FOREGROUND` (for both focused and previous windows) so **Acrylic (Frosted)**, **Mica**, and **Tabbed** persist cleanly on open, unfocus, and refocus.
-            - 🎵 **Independent Media Island Click-Through Lock**: Added a dedicated **Click-through (lock)** checkbox under **Island Media Controls** and an independent **Lock Media Island (Click-Through)** toggle in the System Tray menu.
+            - 🎵 **Quick-Access IMC Button**: Added a one-click **🎵 IMC** toggle button with live status indicator directly in the top title bar to show/hide **Island Media Controls**.
+            - 📊 **FPS Overlay Compact Box (% Only) & Vertical Modes**: Redesigned **Compact Box (% Only)** into a crisp 2-column mini-card displaying only compact numbers/percentages (`FPS`, `CPU %`, `GPU %`, `RAM %`), alongside **Compact Bar (% Only)**, **Vertical (Full)**, and **Horizontal (Full)** — switchable in the UI or via the **System Tray**.
+            - ✨ **Translucent Windows Overhaul (Zero Flicker & Explorer Fix)**:
+              - **Acrylic (Frosted)** on Windows 11 now uses pure native `DWMWA_SYSTEMBACKDROP_TYPE` without conflicting `SetWindowCompositionAttribute` calls (fixing the solid blue/cyan File Explorer background bug).
+              - **Mica & Tabbed** eliminated focus/unfocus blinking by verifying existing DWM attributes before modifying and avoiding redundant frame/accent tear-downs.
+              - **Live Tint / Window Opacity (`20% – 100%`)** now reacts smoothly on **all 4 modes** (`Acrylic`, `Mica`, `Tabbed`, and `Translucent Glass`), including scaling the top window titlebar (`100%` = pure native DWM backdrop).
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.1-win-x64-Portable.zip
-            publish/GamerCP_v1.1.1_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.2-win-x64-Portable.zip
+            publish/GamerCP_v1.1.2_Portable/GamerCP.exe

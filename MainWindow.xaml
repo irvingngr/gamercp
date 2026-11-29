@@ -88,6 +88,19 @@
 
                     <!-- Quick Controls + Language + Caption Buttons -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Island Media Controls (IMC) Quick Toggle -->
+                        <Button x:Name="HeaderIslandToggleBtn"
+                                Click="HeaderIslandToggleBtn_Click"
+                                ToolTip="{Binding IslandHeaderTooltip}"
+                                Margin="0,0,8,0"
+                                Padding="10,5"
+                                Style="{StaticResource GlassButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="HeaderIslandDot" Width="8" Height="8" Fill="#94A3B8" Margin="0,0,6,0"/>
+                                <TextBlock Text="🎵 IMC" FontSize="11.5" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Button>
+
                         <!-- FPS Overlay Quick Toggle -->
                         <Button x:Name="HeaderOverlayToggleBtn"
                                 Click="HeaderOverlayToggleBtn_Click"
@@ -695,9 +708,10 @@
                                             <StackPanel Margin="0,0,10,0">
                                                 <TextBlock Text="{Binding OverlayLayoutLabel}" Foreground="#CBD5E1" FontSize="11.5" Margin="0,0,0,4"/>
                                                 <ComboBox x:Name="OverlayLayoutCombo" SelectionChanged="OverlayComboChanged" Padding="8,5">
-                                                    <ComboBoxItem Content="Horizontal" Tag="Horizontal"/>
-                                                    <ComboBoxItem Content="Vertical" Tag="Vertical"/>
-                                                    <ComboBoxItem Content="Compact" Tag="Compact"/>
+                                                    <ComboBoxItem Content="Horizontal (Full)" Tag="Horizontal"/>
+                                                    <ComboBoxItem Content="Vertical (Full)" Tag="Vertical"/>
+                                                    <ComboBoxItem Content="Compact Box (% Only)" Tag="Compact"/>
+                                                    <ComboBoxItem Content="Compact Bar (% Only)" Tag="CompactHorizontal"/>
                                                 </ComboBox>
                                             </StackPanel>
                                             <StackPanel Margin="5,0">
@@ -1026,10 +1040,10 @@
                                             </StackPanel>
                                             <StackPanel Margin="5,0">
                                                 <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Tint Opacity" Foreground="#94A3B8" FontSize="11"/>
+                                                    <TextBlock Text="Tint / Window Opacity" Foreground="#94A3B8" FontSize="11"/>
                                                     <TextBlock x:Name="ModTranslucentOpacityText" Text="75%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
                                                 </Grid>
-                                                <Slider x:Name="ModTranslucentOpacitySlider" Minimum="20" Maximum="95" Value="75" ValueChanged="ModSliderChanged"/>
+                                                <Slider x:Name="ModTranslucentOpacitySlider" Minimum="20" Maximum="100" Value="75" ValueChanged="ModSliderChanged"/>
                                             </StackPanel>
                                             <CheckBox x:Name="ModTranslucentExcludeFsCheck" Content="Skip fullscreen games" Foreground="White" VerticalAlignment="Bottom" Margin="10,0,0,6" Click="ModSettingChanged"/>
                                         </UniformGrid>
@@ -1528,7 +1542,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.1 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.2 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

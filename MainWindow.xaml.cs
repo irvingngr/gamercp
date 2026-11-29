@@ -245,11 +245,12 @@ public partial class MainWindow : Window
         _isInitializing = false;
         UpdateEngineStatusUi();
         UpdateOverlayStatusUi();
+        UpdateIslandStatusUi();
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.1 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.1 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.2 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.2 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -603,6 +604,34 @@ public partial class MainWindow : Window
                 System.Windows.MessageBox.Show(ex.Message, "Export CSV", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
+    }
+
+    private void HeaderIslandToggleBtn_Click(object sender, RoutedEventArgs e)
+    {
+        bool next = !_state.Preferences.Mods.IslandMediaEnabled;
+        _state.Preferences.Mods.IslandMediaEnabled = next;
+        bool prevInit = _isInitializing;
+        _isInitializing = true;
+        ModIslandMediaSwitch.IsChecked = next;
+        _isInitializing = prevInit;
+
+        if (next)
+            _mediaIsland.StartMod(_state.Preferences.Mods, _state.Preferences.Mods.IslandClickThrough);
+        else
+            _mediaIsland.StopMod();
+
+        UpdateIslandStatusUi();
+        UpdateTrayCheckStates();
+        SaveAllConfig();
+    }
+
+    private void UpdateIslandStatusUi()
+    {
+        if (HeaderIslandDot == null) return;
+        bool on = _state.Preferences.Mods.IslandMediaEnabled;
+        HeaderIslandDot.Fill = new SolidColorBrush(on
+            ? System.Windows.Media.Color.FromRgb(34, 197, 94)
+            : System.Windows.Media.Color.FromRgb(148, 163, 184));
     }
 
     private void HeaderOverlayToggleBtn_Click(object sender, RoutedEventArgs e) => ToggleFpsOverlay();
@@ -1267,7 +1296,7 @@ public partial class MainWindow : Window
 
         ModTranslucentSwitch.IsChecked = m.TranslucentWindowsEnabled;
         SelectComboByTag(ModTranslucentEffectCombo, m.TranslucentEffect);
-        ModTranslucentOpacitySlider.Value = Math.Clamp(m.TranslucentOpacity, 20, 95);
+        ModTranslucentOpacitySlider.Value = Math.Clamp(m.TranslucentOpacity, 20, 100);
         ModTranslucentOpacityText.Text = $"{m.TranslucentOpacity}%";
         ModTranslucentExcludeFsCheck.IsChecked = m.TranslucentExcludeFullscreen;
 
@@ -1295,6 +1324,7 @@ public partial class MainWindow : Window
         ModDockRadiusText.Text = $"{m.DockEffectRadiusPx} px";
 
         _isInitializing = prev;
+        UpdateIslandStatusUi();
     }
 
     private void ApplyAllWindowsModsState()
@@ -1309,6 +1339,7 @@ public partial class MainWindow : Window
         if (m.GamerDockEnabled) _gamerDock.StartMod(m);
         else _gamerDock.StopMod();
 
+        UpdateIslandStatusUi();
         UpdateTrayCheckStates();
     }
 
@@ -1338,6 +1369,7 @@ public partial class MainWindow : Window
             _mediaIsland.StartMod(_state.Preferences.Mods, _state.Preferences.Mods.IslandClickThrough);
         else
             _mediaIsland.StopMod();
+        UpdateIslandStatusUi();
         UpdateTrayCheckStates();
         SaveAllConfig();
     }
@@ -1866,7 +1898,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.1") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.2") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));
@@ -1879,6 +1911,24 @@ public partial class MainWindow : Window
                 UpdateTrayCheckStates();
                 SaveAllConfig();
             }));
+
+            // FPS Overlay Layout Submenu in Tray
+            var overlayLayoutMenu = new Forms.ToolStripMenuItem("FPS Overlay Layout");
+            void SetOverlayLayout(string mode)
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    _state.Preferences.Overlay.LayoutMode = mode;
+                    SyncOverlayControlsFromPrefs();
+                    _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
+                    SaveAllConfig();
+                });
+            }
+            overlayLayoutMenu.DropDownItems.Add("Horizontal (Full)", null, (_, _) => SetOverlayLayout("Horizontal"));
+            overlayLayoutMenu.DropDownItems.Add("Vertical (Full)", null, (_, _) => SetOverlayLayout("Vertical"));
+            overlayLayoutMenu.DropDownItems.Add("Compact Box (% Only)", null, (_, _) => SetOverlayLayout("Compact"));
+            overlayLayoutMenu.DropDownItems.Add("Compact Bar (% Only)", null, (_, _) => SetOverlayLayout("CompactHorizontal"));
+
             _trayLockIslandItem = new Forms.ToolStripMenuItem(_loc.TrayIslandLock, null, (_, _) => Dispatcher.Invoke(() =>
             {
                 _state.Preferences.Mods.IslandClickThrough = !_state.Preferences.Mods.IslandClickThrough;
@@ -1933,6 +1983,7 @@ public partial class MainWindow : Window
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(_trayToggleBlockerItem);
             menu.Items.Add(_trayToggleOverlayItem);
+            menu.Items.Add(overlayLayoutMenu);
             menu.Items.Add(_trayLockOverlayItem);
             menu.Items.Add(_trayLockIslandItem);
             menu.Items.Add(modsMenu);
