@@ -37,16 +37,16 @@ jobs:
             -p:PublishReadyToRun=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=false `
-            -o publish/GamerCP_v1.1.3_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.3_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.3-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.4_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.4_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.4-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.3-Windows-x64-Portable
+          name: GamerCP-v1.1.4-Windows-x64-Portable
           path: |
-            publish/GamerCP_v1.1.3_Portable/GamerCP.exe
-            publish/GamerCP-v1.1.3-win-x64-Portable.zip
+            publish/GamerCP_v1.1.4_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.4-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,11 +57,9 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - ✨ **Translucent Windows Dual-Slider Upgrade (100% Native, Zero Injection)**:
-              - Added **Acrylic Blur (WCA + Tint)** — native port of Windhawk's `EnableBlurBehind` (`DWMSBT_AUTO` + `DwmEnableBlurBehindWindow` + `ACCENT_ENABLE_ACRYLICBLURBEHIND`) alongside **Acrylic System (Win11)**, **Mica (Wallpaper)**, **Tabbed (Mica Alt)**, and **Translucent Glass**.
-              - Split controls into **2 independent sliders**: **`Blur Tint (WCA)` (`0% – 100%`)** for live Acrylic Blur tint density, and **`Window Opacity` (`20% – 100%`, default `100%`)** so native DWM blur stays 100% crisp and untouched unless you intentionally lower window opacity.
-              - Preserved zero-flicker focus/unfocus transitions and clean restoration on disable.
+            - ✨ **Translucent Windows Full-Window Blur Persistence Fix**: Fixed File Explorer & WinUI resetting `DwmExtendFrameIntoClientArea` on unfocus/refocus/tab switch — all 4 DWM modes (**Acrylic Blur WCA**, **Acrylic System**, **Mica**, and **Tabbed**) now preserve their full-window translucent blur across focus changes without tearing down AccentPolicy (zero blink).
+            - 🖱️ **Desktop Icon Drag White-Box Fix**: Tightened `IsWindowEligible` (exact `WS_CAPTION` bit check + excluding `WS_EX_NOACTIVATE`, `WS_EX_TRANSPARENT`, `WS_EX_TOOLWINDOW`, `SysDragImage`, and pre-existing `WS_EX_LAYERED` windows) so dragging desktop icons, tooltips, and popups always renders cleanly.
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.3-win-x64-Portable.zip
-            publish/GamerCP_v1.1.3_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.4-win-x64-Portable.zip
+            publish/GamerCP_v1.1.4_Portable/GamerCP.exe
