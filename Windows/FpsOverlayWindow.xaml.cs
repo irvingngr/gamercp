@@ -1,0 +1,230 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using GamerCP.Models;
+using GamerCP.Services;
+
+namespace GamerCP.Windows;
+
+public partial class FpsOverlayWindow : Window
+{
+    private OverlaySettings _settings = new();
+    private HardwareSnapshot? _lastSnapshot;
+
+    public event Action<double, double>? PositionChanged;
+    public event Action? HiddenByDoubleClick;
+
+    public FpsOverlayWindow()
+    {
+        InitializeComponent();
+        SourceInitialized += (_, _) => ApplyWindowStyles();
+    }
+
+    public void ApplySettings(OverlaySettings settings)
+    {
+        _settings = settings;
+
+        // Percentage transparency (10% .. 100%)
+        double opacity = Math.Clamp(settings.OpacityPercent, 10, 100) / 100.0;
+        Opacity = opacity;
+
+        // Background style
+        switch (settings.BackgroundStyle)
+        {
+            case "Transparent":
+                OverlayRootBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(40, 10, 16, 30));
+                OverlayRootBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(55, 255, 255, 255));
+                break;
+            case "Solid":
+                OverlayRootBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(245, 10, 14, 24));
+                OverlayRootBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(140, 56, 189, 248));
+                break;
+            default: // Glass
+                OverlayRootBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(195, 11, 19, 36));
+                OverlayRootBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(110, 56, 189, 248));
+                break;
+        }
+
+        MetricsPanel.Orientation = string.Equals(settings.LayoutMode, "Vertical", StringComparison.OrdinalIgnoreCase)
+            ? System.Windows.Controls.Orientation.Vertical
+            : System.Windows.Controls.Orientation.Horizontal;
+
+        ApplyWindowStyles();
+        RestorePosition();
+
+        if (_lastSnapshot != null)
+            RenderMetrics(_lastSnapshot);
+    }
+
+    public void RestorePosition()
+    {
+        if (_settings.PosX >= 0 && _settings.PosY >= 0)
+        {
+            Left = _settings.PosX;
+            Top = _settings.PosY;
+        }
+        else
+        {
+            var work = SystemParameters.WorkArea;
+            Left = work.Left + 18;
+            Top = work.Top + 18;
+        }
+    }
+
+    public void ResetPosition()
+    {
+        _settings.PosX = 18;
+        _settings.PosY = 18;
+        Left = 18;
+        Top = 18;
+        PositionChanged?.Invoke(Left, Top);
+    }
+
+    private void ApplyWindowStyles()
+    {
+        AcrylicWindowHelper.SetOverlayWindowStyles(this, clickThrough: _settings.ClickThrough, noActivate: true);
+    }
+
+    public void UpdateMetrics(HardwareSnapshot m)
+    {
+        _lastSnapshot = m;
+        if (!IsVisible) return;
+        RenderMetrics(m);
+    }
+
+    private void RenderMetrics(HardwareSnapshot m)
+    {
+        MetricsPanel.Children.Clear();
+        bool isVertical = MetricsPanel.Orientation == System.Windows.Controls.Orientation.Vertical;
+        bool isCompact = string.Equals(_settings.LayoutMode, "Compact", StringComparison.OrdinalIgnoreCase);
+        double fs = Math.Clamp(_settings.FontSize, 10, 18);
+
+        void AddMetric(string label, string value, System.Windows.Media.Color accentColor, string? secondary = null)
+        {
+            if (MetricsPanel.Children.Count > 0 && !isVertical)
+            {
+                MetricsPanel.Children.Add(new Border
+                {
+                    Width = 1,
+                    Height = fs + 4,
+                    Margin = new Thickness(isCompact ? 6 : 9, 0, isCompact ? 6 : 9, 0),
+                    Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(48, 255, 255, 255)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+            }
+
+            var row = new StackPanel
+            {
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                Margin = isVertical ? new Thickness(0, 2, 0, 2) : new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            row.Children.Add(new TextBlock
+            {
+                Text = label,
+                Foreground = new SolidColorBrush(accentColor),
+                FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),
+                FontSize = Math.Max(9.5, fs - 1.5),
+                FontWeight = FontWeights.Bold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 5, 0),
+                MinWidth = isVertical ? 42 : 0
+            });
+
+            row.Children.Add(new TextBlock
+            {
+                Text = value,
+                Foreground = System.Windows.Media.Brushes.White,
+                FontFamily = new System.Windows.Media.FontFamily("Consolas, Segoe UI"),
+                FontSize = fs,
+                FontWeight = FontWeights.Bold,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+
+            if (!string.IsNullOrWhiteSpace(secondary))
+            {
+                row.Children.Add(new TextBlock
+                {
+                    Text = secondary,
+                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(203, 213, 225)),
+                    FontFamily = new System.Windows.Media.FontFamily("Consolas, Segoe UI"),
+                    FontSize = Math.Max(9.5, fs - 1.5),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(5, 0, 0, 0)
+                });
+            }
+
+            MetricsPanel.Children.Add(row);
+        }
+
+        if (_settings.ShowFps)
+        {
+            string fpsVal = m.Fps >= 1 ? $"{m.Fps:F0}" : "—";
+            string? ft = _settings.ShowFrameTime && m.FrameTimeMs > 0.1 ? $"{m.FrameTimeMs:F1}ms" : null;
+            var fpsColor = m.Fps >= 60 ? System.Windows.Media.Color.FromRgb(34, 197, 94)
+                         : m.Fps >= 30 ? System.Windows.Media.Color.FromRgb(250, 204, 21)
+                         : System.Windows.Media.Color.FromRgb(56, 189, 248);
+            AddMetric("FPS", fpsVal, fpsColor, ft);
+        }
+
+        if (_settings.ShowCpu)
+        {
+            string? temp = _settings.ShowCpuTemp && m.CpuTempC.HasValue ? $"{m.CpuTempC:F0}°C" : null;
+            AddMetric("CPU", $"{m.CpuLoadPercent:F0}%", System.Windows.Media.Color.FromRgb(56, 189, 248), temp);
+        }
+
+        if (_settings.ShowGpu)
+        {
+            string? extra = null;
+            if (_settings.ShowGpuTemp && m.GpuTempC.HasValue)
+                extra = $"{m.GpuTempC:F0}°C";
+            if (_settings.ShowVram && m.GpuVramTotalGb > 0)
+                extra = (extra == null ? "" : extra + " ") + $"{m.GpuVramUsedGb:F1}/{m.GpuVramTotalGb:F0}G";
+            AddMetric("GPU", $"{m.GpuLoadPercent:F0}%", System.Windows.Media.Color.FromRgb(168, 85, 247), extra);
+        }
+
+        if (_settings.ShowRam)
+        {
+            string ramExtra = isCompact ? "" : $"{m.RamUsedGb:F1}G";
+            AddMetric("RAM", $"{m.RamPercent:F0}%", System.Windows.Media.Color.FromRgb(52, 211, 153), string.IsNullOrEmpty(ramExtra) ? null : ramExtra);
+        }
+
+        if (_settings.ShowDisk)
+        {
+            AddMetric("DISK", $"R:{m.DiskReadMbPerSec:F0} W:{m.DiskWriteMbPerSec:F0}", System.Windows.Media.Color.FromRgb(251, 191, 36), "MB/s");
+        }
+
+        if (_settings.ShowClock)
+        {
+            AddMetric("TIME", DateTime.Now.ToString("HH:mm"), System.Windows.Media.Color.FromRgb(148, 163, 184));
+        }
+
+        if (MetricsPanel.Children.Count == 0)
+        {
+            AddMetric("GCP", "HUD", System.Windows.Media.Color.FromRgb(56, 189, 248));
+        }
+    }
+
+    private void Overlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_settings.ClickThrough) return;
+        try { DragMove(); } catch { }
+    }
+
+    private void Overlay_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_settings.ClickThrough) return;
+        _settings.PosX = Left;
+        _settings.PosY = Top;
+        PositionChanged?.Invoke(Left, Top);
+    }
+
+    private void Overlay_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_settings.ClickThrough) return;
+        Hide();
+        HiddenByDoubleClick?.Invoke();
+    }
+}

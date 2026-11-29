@@ -3,12 +3,12 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Interop;
 
-namespace WinTaskBlocker;
+namespace GamerCP;
 
 public partial class App : System.Windows.Application
 {
-    private const string MutexName = @"Global\WinTaskBlocker_SingleInstance_Mutex_v2";
-    private const string ActivateEventName = @"Global\WinTaskBlocker_ActivateWindow_Event_v2";
+    private const string MutexName = @"Global\GamerCP_SingleInstance_Mutex_v1";
+    private const string ActivateEventName = @"Global\GamerCP_ActivateWindow_Event_v1";
 
     private Mutex? _instanceMutex;
     private EventWaitHandle? _activateEvent;
@@ -27,7 +27,6 @@ public partial class App : System.Windows.Application
 
         if (!createdNew)
         {
-            // Another instance is already running -> signal it to come to the front and exit this duplicate
             try
             {
                 using var existingEvent = EventWaitHandle.OpenExisting(ActivateEventName);
@@ -43,7 +42,6 @@ public partial class App : System.Windows.Application
             string.Equals(a, "--startup", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
 
-        // Show instant native splash screen when launched normally (not minimized at Windows boot)
         SplashScreen? splash = null;
         if (!isWindowsStartupLaunch)
         {
@@ -55,14 +53,13 @@ public partial class App : System.Windows.Application
             catch { }
         }
 
-        // First instance: create activation listener thread so any subsequent launch brings this window to foreground
         try
         {
             _activateEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivateEventName);
             var listenerThread = new Thread(WaitForSecondInstanceActivation)
             {
                 IsBackground = true,
-                Name = "WinTaskBlocker_SingleInstanceListener"
+                Name = "GamerCP_SingleInstanceListener"
             };
             listenerThread.Start();
         }

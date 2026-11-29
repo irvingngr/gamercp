@@ -3,9 +3,9 @@ using System.IO;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using WinTaskBlocker.Models;
+using GamerCP.Models;
 
-namespace WinTaskBlocker.Services;
+namespace GamerCP.Services;
 
 /// <summary>
 /// Manages reading, editing, backing up, and restoring the Windows hosts file

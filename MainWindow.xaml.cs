@@ -2,173 +2,273 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
-using WinTaskBlocker.Models;
-using WinTaskBlocker.Services;
+using System.Windows.Threading;
+using GamerCP.Models;
+using GamerCP.Services;
+using GamerCP.Services.Mods;
+using GamerCP.Windows;
 using Forms = System.Windows.Forms;
 
-namespace WinTaskBlocker;
+namespace GamerCP;
 
 public partial class MainWindow : Window
 {
+    private const string KofiUrl = "https://ko-fi.com/irvingngr";
+    private const string GithubRepoUrl = "https://github.com/irvingngr/gamercp";
+
+    // Global Hotkey Win32 (Ctrl+Shift+M -> Toggle FPS Overlay)
+    private const int WM_HOTKEY = 0x0312;
+    private const int HOTKEY_TOGGLE_OVERLAY = 9001;
+    private const uint MOD_CONTROL = 0x0002;
+    private const uint MOD_SHIFT = 0x0004;
+    private const uint VK_M = 0x4D;
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    // Core Services
     private readonly ConfigService _configService = new();
     private readonly StartupManagerService _startupService = new();
     private readonly HostsFileService _hostsService = new();
+    private readonly FirewallService _firewallService = new();
+    private readonly HardwareMonitorService _hwMonitor = new();
     private readonly ProcessBlockerEngine _engine;
     private readonly LocalizationService _loc = LocalizationService.Instance;
+
+    // 4 Native Zero-Injection Windows Mods + Floating FPS Overlay
+    private readonly TranslucentWindowsMod _translucentMod = new();
+    private readonly TaskbarHoverFadeMod _taskbarHoverMod = new();
+    private readonly FpsOverlayWindow _fpsOverlay = new();
+    private readonly MediaIslandWindow _mediaIsland = new();
+    private readonly GamerDockWindow _gamerDock = new();
 
     private readonly bool _isWindowsStartupLaunch;
     private SplashScreen? _splash;
 
-    private readonly ObservableCollection<BlockedTaskItem> _blockedTasks = new();
-    private readonly ObservableCollection<ConditionalRule> _conditionalRules = new();
+    // Observable Data Collections
+    private readonly ObservableCollection<TaskGroup> _taskGroups = new();
+    private readonly ObservableCollection<BlockedTaskItem> _ungroupedTasks = new();
+    private readonly ObservableCollection<FirewallExeItem> _firewallItems = new();
     private readonly ObservableCollection<StartupEntry> _startupEntries = new();
     private readonly ObservableCollection<HostEntryItem> _hostEntries = new();
-    private readonly ObservableCollection<QuickProfileSidebarItem> _quickProfiles = new();
     private List<ActiveProcessInfo> _cachedActiveProcesses = new();
 
-    private ICollectionView? _blockedTasksView;
-    private ICollectionView? _conditionalRulesView;
+    private ICollectionView? _taskGroupsView;
+    private ICollectionView? _ungroupedTasksView;
+    private ICollectionView? _firewallItemsView;
     private ICollectionView? _startupEntriesView;
     private ICollectionView? _hostEntriesView;
 
-    private AppPersistedState _persistedState = new();
-    private string _activeProfileFilter = string.Empty;
+    private AppPersistedState _state = new();
     private bool _isInitializing = true;
-    private bool _isWindowRevealed;
+    private bool _isReallyClosing;
     private byte _pendingAcrylicAlpha = 102;
     private uint _pendingAcrylicTintBgr = 0x56260E;
+    private HwndSource? _hwndSource;
+
+    // Rule Editor modal context
+    private TaskGroup? _editingGroup;
+    private BlockedTaskItem? _editingSingleTask;
+    private string? _modalPreferredGroupId;
+
+    // Expanded System Tray controls
     private Forms.NotifyIcon? _trayIcon;
+    private Forms.ToolStripMenuItem? _trayStatusHeader;
+    private Forms.ToolStripMenuItem? _trayOpenItem;
+    private Forms.ToolStripMenuItem? _trayToggleBlockerItem;
+    private Forms.ToolStripMenuItem? _trayToggleOverlayItem;
+    private Forms.ToolStripMenuItem? _trayLockOverlayItem;
+    private Forms.ToolStripMenuItem? _trayModTranslucentItem;
+    private Forms.ToolStripMenuItem? _trayModTaskbarHoverItem;
+    private Forms.ToolStripMenuItem? _trayModIslandItem;
+    private Forms.ToolStripMenuItem? _trayModDockItem;
+    private Forms.ToolStripMenuItem? _trayExitItem;
 
     public MainWindow(bool isWindowsStartupLaunch = false, SplashScreen? splash = null)
     {
         _isWindowsStartupLaunch = isWindowsStartupLaunch;
         _splash = splash;
 
-        // Keep window completely invisible while initializing, binding, and laying out UI content
-        Opacity = 0;
+        // Pre-load saved state BEFORE InitializeComponent so SourceInitialized applies the exact saved Crystal Opacity on first frame!
+        _state = _configService.LoadState();
+        _loc.CurrentLanguage = _state.Preferences.Language;
 
         InitializeComponent();
+
         _engine = new ProcessBlockerEngine(_configService.LogFilePath);
         _engine.ProcessBlocked += OnProcessBlocked;
         _engine.CountsChanged += OnEngineCountsChanged;
         _loc.LanguageChanged += OnLanguageChanged;
-        ContentRendered += MainWindow_ContentRendered;
 
-        // If launched from Windows Startup and minimized mode is requested, minimize before showing
-        if (_isWindowsStartupLaunch)
+        _hwMonitor.MetricsUpdated += OnHardwareMetricsUpdated;
+        _hwMonitor.AlertTriggered += msg => Dispatcher.InvokeAsync(() =>
+        {
+            LogActivity(msg);
+            if (_state.Preferences.ShowNotificationWhenBlocked)
+                _trayIcon?.ShowBalloonTip(2500, "Gamer CP", msg, Forms.ToolTipIcon.Warning);
+        });
+
+        _fpsOverlay.PositionChanged += (_, _) => SaveAllConfig();
+        _fpsOverlay.HiddenByDoubleClick += () =>
+        {
+            _state.Preferences.Overlay.Enabled = false;
+            SyncOverlayControlsFromPrefs();
+            SaveAllConfig();
+        };
+
+        // Fix for WinTaskBlocker first-launch Crystal Opacity bug:
+        // Apply Acrylic Blur right at SourceInitialized, re-apply on ContentRendered (ApplicationIdle) & IsVisibleChanged!
+        SourceInitialized += MainWindow_SourceInitialized;
+        ContentRendered += MainWindow_ContentRendered;
+        IsVisibleChanged += MainWindow_IsVisibleChanged;
+
+        if (_isWindowsStartupLaunch && _state.Preferences.StartMinimizedOnWindowsStartup)
         {
             ShowInTaskbar = false;
             WindowState = WindowState.Minimized;
         }
+    }
+
+    private void MainWindow_SourceInitialized(object? sender, EventArgs e)
+    {
+        ApplyCrystalThemeAndOpacity(_state.Preferences.AccentTheme, _state.Preferences.GlassOpacity, saveNow: false);
+
+        // Hook WndProc for global Ctrl+Shift+M FPS overlay hotkey
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero)
+        {
+            _hwndSource = HwndSource.FromHwnd(hwnd);
+            _hwndSource?.AddHook(WndProcHook);
+            if (_state.Preferences.Overlay.HotkeyEnabled)
+                RegisterHotKey(hwnd, HOTKEY_TOGGLE_OVERLAY, MOD_CONTROL | MOD_SHIFT, VK_M);
+        }
+    }
+
+    private IntPtr WndProcHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_TOGGLE_OVERLAY)
+        {
+            ToggleFpsOverlay();
+            handled = true;
+        }
+        return IntPtr.Zero;
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         _isInitializing = true;
 
-        // 1. Load persisted configuration (defaults to English "en", 40% WindowsBlue)
-        _persistedState = _configService.LoadExtendedState();
-        _loc.CurrentLanguage = string.IsNullOrWhiteSpace(_persistedState.Preferences.Language)
-            ? "en"
-            : _persistedState.Preferences.Language;
         UpdateFlagVisual();
 
-        // 2. Load tasks and conditional rules (fast non-blocking badge icons first)
-        foreach (var item in _configService.LoadBlockedTasks())
-            _blockedTasks.Add(item);
+        // Populate TaskGroups & UngroupedTasks
+        _taskGroups.Clear();
+        foreach (var g in _state.TaskGroups)
+            _taskGroups.Add(g);
 
-        foreach (var rule in _persistedState.ConditionalRules)
-            _conditionalRules.Add(rule);
+        _ungroupedTasks.Clear();
+        foreach (var t in _state.UngroupedTasks)
+            _ungroupedTasks.Add(t);
 
-        // Resolve native Win32 .exe icons asynchronously in background so cold boot is instant
-        IconExtractorService.ResolveIconsInBackgroundAsync(_blockedTasks, Dispatcher);
+        // Resolve native icons asynchronously for zero cold-boot delay
+        var allTasks = _taskGroups.SelectMany(g => g.Tasks).Concat(_ungroupedTasks);
+        IconExtractorService.ResolveIconsInBackgroundAsync(allTasks, Dispatcher);
 
-        // 3. Setup filterable CollectionViews for all 3 searchable tabs
-        _blockedTasksView = CollectionViewSource.GetDefaultView(_blockedTasks);
-        _blockedTasksView.Filter = FilterBlockedTaskItem;
-        BlockedTasksListBox.ItemsSource = _blockedTasksView;
+        // Setup CollectionViews
+        _taskGroupsView = CollectionViewSource.GetDefaultView(_taskGroups);
+        _taskGroupsView.Filter = FilterTaskGroup;
+        TaskGroupsItemsControl.ItemsSource = _taskGroupsView;
 
-        _conditionalRulesView = CollectionViewSource.GetDefaultView(_conditionalRules);
-        _conditionalRulesView.Filter = FilterConditionalRuleItem;
-        ConditionalRulesListBox.ItemsSource = _conditionalRulesView;
-        if (_conditionalRules.Count > 0)
-            ConditionalRulesListBox.SelectedIndex = 0;
+        _ungroupedTasksView = CollectionViewSource.GetDefaultView(_ungroupedTasks);
+        _ungroupedTasksView.Filter = FilterUngroupedTask;
+        UngroupedTasksItemsControl.ItemsSource = _ungroupedTasksView;
 
-        // Load Windows startup entries and Hosts file entries asynchronously after initial render
+        _firewallItemsView = CollectionViewSource.GetDefaultView(_firewallItems);
+        _firewallItemsView.Filter = FilterFirewallItem;
+        FirewallItemsListBox.ItemsSource = _firewallItemsView;
+
         _startupEntriesView = CollectionViewSource.GetDefaultView(_startupEntries);
-        _startupEntriesView.Filter = FilterStartupEntryItem;
+        _startupEntriesView.Filter = FilterStartupEntry;
         StartupItemsListBox.ItemsSource = _startupEntriesView;
-        _ = Dispatcher.InvokeAsync(RefreshStartupEntriesList, System.Windows.Threading.DispatcherPriority.Background);
+        _ = Dispatcher.InvokeAsync(RefreshStartupEntriesList, DispatcherPriority.Background);
 
         _hostEntriesView = CollectionViewSource.GetDefaultView(_hostEntries);
-        _hostEntriesView.Filter = FilterHostEntryItem;
+        _hostEntriesView.Filter = FilterHostEntry;
         HostsEntriesListBox.ItemsSource = _hostEntriesView;
-        _ = Dispatcher.InvokeAsync(RefreshHostsEntriesList, System.Windows.Threading.DispatcherPriority.Background);
+        _ = Dispatcher.InvokeAsync(RefreshHostsEntriesList, DispatcherPriority.Background);
 
-        // 4. Build dynamic Quick Profiles in sidebar
-        QuickProfilesItemsControl.ItemsSource = _quickProfiles;
-        RebuildQuickProfilesSidebar();
-
-        // 5. Bind preferences & apply saved Crystal Opacity + Crystal Theme (and dynamic accent colors)
+        // Bind Preferences, Overlay, and Mods UI
         BindPreferencesToUi();
-        ApplyCrystalThemeAndOpacity(_persistedState.Preferences.AccentTheme, _persistedState.Preferences.GlassOpacity, saveNow: false);
+        SyncOverlayControlsFromPrefs();
+        SyncModsControlsFromPrefs();
+        ApplyDashboardWidgetVisibility();
+
+        // Apply Crystal Theme & Opacity (ensures slider & DWM blur match immediately on first open)
+        ApplyCrystalThemeAndOpacity(_state.Preferences.AccentTheme, _state.Preferences.GlassOpacity, saveNow: false);
 
         SetupSystemTray();
 
-        // Ensure Windows Startup registration is synced with preferences
-        if (_persistedState.Preferences.LaunchAtWindowsStartup)
-        {
-            StartupManagerService.SetSelfStartup(true, _persistedState.Preferences.StartMinimizedOnWindowsStartup);
-        }
+        if (_state.Preferences.LaunchAtWindowsStartup)
+            StartupManagerService.SetSelfStartup(true, _state.Preferences.StartMinimizedOnWindowsStartup);
 
-        // 6. Start Blocker Engine — Always start blocking on launch (even if previously stopped)
-        _persistedState.Preferences.StartMonitoringOnAppStart = true;
-        PrefStartMonitoring.IsChecked = true;
-        _engine.Configure(_blockedTasks, _conditionalRules, _persistedState.Preferences);
-        _engine.Start();
+        // Start Process Blocker Engine
+        _engine.Configure(_taskGroups, _ungroupedTasks, _state.Preferences);
+        if (_state.Preferences.StartMonitoringOnAppStart)
+            _engine.Start();
+
+        // Start Hardware Monitor + ETW FPS Engine
+        _hwMonitor.Configure(_state.Preferences);
+        _hwMonitor.Start();
+
+        // Restore FPS Overlay & Active Windows Mods
+        _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
+        if (_state.Preferences.Overlay.Enabled)
+            _fpsOverlay.Show();
+
+        ApplyAllWindowsModsState();
+
+        // Pre-warm active processes snapshot in background for instant search popup
+        _ = Task.Run(() => _cachedActiveProcesses = ProcessBlockerEngine.GetActiveProcessesSnapshot());
 
         _isInitializing = false;
         UpdateEngineStatusUi();
-        UpdateCountersUi();
+        UpdateOverlayStatusUi();
+        UpdateTrayCheckStates();
 
-        string initMsg = _loc.IsSpanish
-            ? $"[{DateTime.Now:HH:mm:ss}] Bloqueo activo ({_blockedTasks.Count} tareas, {_conditionalRules.Count} perfiles condicionales)."
-            : $"[{DateTime.Now:HH:mm:ss}] Block enabled ({_blockedTasks.Count} tasks, {_conditionalRules.Count} conditional profiles).";
-        ActivityFeedListBox.Items.Insert(0, initMsg);
+        LogActivity(_loc.IsSpanish
+            ? $"Gamer CP v1.0.0 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.0.0 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
     {
         ContentRendered -= MainWindow_ContentRendered;
 
-        // Handle minimized-to-tray on Windows Startup or user preference
-        bool startMinimized = (_isWindowsStartupLaunch && _persistedState.Preferences.StartMinimizedOnWindowsStartup) ||
-                              (!_persistedState.Preferences.ShowInForegroundOnStart && _isWindowsStartupLaunch);
-
+        bool startMinimized = _isWindowsStartupLaunch && _state.Preferences.StartMinimizedOnWindowsStartup;
         if (startMinimized)
         {
-            Opacity = 0;
             WindowState = WindowState.Minimized;
             ShowInTaskbar = false;
             Hide();
         }
         else
         {
-            // Reveal window FIRST with Opacity = 1, then apply DWM Acrylic Blur on Render pass so transparency works reliably
-            _isWindowRevealed = true;
             ShowInTaskbar = true;
-            Opacity = 1;
+            // Re-commit DWM Acrylic Blur after WPF completes initial layered composition pass (permanently fixes first-launch opacity bug)
             Dispatcher.InvokeAsync(
-                () => AcrylicWindowHelper.EnableAcrylicBlur(this, alphaOpacity: _pendingAcrylicAlpha, tintBgr: _pendingAcrylicTintBgr),
-                System.Windows.Threading.DispatcherPriority.Render);
+                () => AcrylicWindowHelper.EnableAcrylicBlur(this, _pendingAcrylicAlpha, _pendingAcrylicTintBgr),
+                DispatcherPriority.ApplicationIdle);
         }
 
-        // Close splash screen smoothly now that the complete window is visible
         try
         {
             _splash?.Close(TimeSpan.FromMilliseconds(180));
@@ -177,433 +277,462 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private void MainWindow_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (IsVisible)
+        {
+            Dispatcher.InvokeAsync(
+                () => AcrylicWindowHelper.EnableAcrylicBlur(this, _pendingAcrylicAlpha, _pendingAcrylicTintBgr),
+                DispatcherPriority.Render);
+        }
+    }
+
     public void BringToFrontFromSecondInstance()
     {
-        _isWindowRevealed = true;
         ShowInTaskbar = true;
-        Opacity = 1;
         Show();
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
-        Dispatcher.InvokeAsync(
-            () => AcrylicWindowHelper.EnableAcrylicBlur(this, alphaOpacity: _pendingAcrylicAlpha, tintBgr: _pendingAcrylicTintBgr),
-            System.Windows.Threading.DispatcherPriority.Render);
+        AcrylicWindowHelper.EnableAcrylicBlur(this, _pendingAcrylicAlpha, _pendingAcrylicTintBgr);
         Activate();
         Topmost = true;
         Topmost = false;
         Focus();
     }
 
-    // ==================== LANGUAGE SWITCHING (EN / ES) ====================
+    // ==================== NAVIGATION & SEARCH ====================
 
-    private void LanguageFlagBtn_Click(object sender, RoutedEventArgs e)
+    private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        _loc.ToggleLanguage();
-        _persistedState.Preferences.Language = _loc.CurrentLanguage;
-        SaveAllConfig();
-    }
+        if (ViewMonitor == null) return;
 
-    private void OnLanguageChanged(string newLang)
-    {
-        UpdateFlagVisual();
-        if (_trayOpenItem != null) _trayOpenItem.Text = _loc.TrayOpenText;
-        if (_trayExitItem != null) _trayExitItem.Text = _loc.TrayExitText;
-
-        foreach (var item in _blockedTasks)
-            item.RefreshLocalization();
-        foreach (var rule in _conditionalRules)
-            rule.RefreshSummaries();
-        foreach (var entry in _startupEntries)
-            entry.RefreshLocalization();
-
-        RefreshStartupEntriesList();
-        UpdateSearchBarVisibilityAndPlaceholder();
-        UpdateEngineStatusUi();
-        UpdateCountersUi();
-    }
-
-    private void UpdateFlagVisual()
-    {
-        bool es = _loc.IsSpanish;
-        FlagEnglishIcon.Visibility = es ? Visibility.Collapsed : Visibility.Visible;
-        FlagSpanishIcon.Visibility = es ? Visibility.Visible : Visibility.Collapsed;
-        LanguageCodeText.Text = es ? "ES" : "EN";
-    }
-
-    // ==================== DYNAMIC QUICK PROFILES SIDEBAR ====================
-
-    private void RebuildQuickProfilesSidebar()
-    {
-        _quickProfiles.Clear();
-        var addedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        // 1. Add all Conditional Rules / Profiles
-        foreach (var rule in _conditionalRules)
-        {
-            if (string.IsNullOrWhiteSpace(rule.Name)) continue;
-            if (addedKeys.Add(rule.Name))
-            {
-                _quickProfiles.Add(new QuickProfileSidebarItem
-                {
-                    Name = rule.Name,
-                    FilterKey = rule.Name,
-                    DotColor = string.IsNullOrWhiteSpace(rule.BadgeColor) ? "#38BDF8" : rule.BadgeColor
-                });
-            }
-        }
-
-        // 2. Add any additional distinct ProfileGroups from BlockedTasks
-        foreach (var group in _blockedTasks.Select(t => t.ProfileGroup).Where(g => !string.IsNullOrWhiteSpace(g)).Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            if (string.Equals(group, "General", StringComparison.OrdinalIgnoreCase)) continue;
-            if (addedKeys.Add(group))
-            {
-                _quickProfiles.Add(new QuickProfileSidebarItem
-                {
-                    Name = group,
-                    FilterKey = group,
-                    DotColor = GetColorForGroupName(group)
-                });
-            }
-        }
-    }
-
-    private static string GetColorForGroupName(string name)
-    {
-        var lower = name.ToLowerInvariant();
-        if (lower.Contains("adobe")) return "#EF4444";
-        if (lower.Contains("logi")) return "#06B6D4";
-        if (lower.Contains("remote") || lower.Contains("remoto")) return "#F97316";
-        if (lower.Contains("gaming") || lower.Contains("focus")) return "#A855F7";
-        return "#38BDF8";
-    }
-
-    private void QuickFilterAll_Click(object sender, RoutedEventArgs e)
-    {
-        _activeProfileFilter = string.Empty;
-        NavBlockedBtn.IsChecked = true;
-        _blockedTasksView?.Refresh();
-    }
-
-    private void DynamicQuickProfileBtn_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is System.Windows.Controls.Button { Tag: string filterKey })
-        {
-            _activeProfileFilter = filterKey;
-            NavBlockedBtn.IsChecked = true;
-            _blockedTasksView?.Refresh();
-
-            bool es = _loc.IsSpanish;
-            FooterStatusText.Text = es
-                ? $"Filtro de perfil activo: {filterKey}"
-                : $"Active profile filter: {filterKey}";
-        }
-    }
-
-    // ==================== SYSTEM TRAY ====================
-
-    private Forms.ToolStripMenuItem? _trayStatusItem;
-    private Forms.ToolStripMenuItem? _trayOpenItem;
-    private Forms.ToolStripMenuItem? _trayPauseItem;
-    private Forms.ToolStripMenuItem? _trayExitItem;
-
-    private void SetupSystemTray()
-    {
-        try
-        {
-            string icoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "app.ico");
-            var trayIco = File.Exists(icoPath)
-                ? new System.Drawing.Icon(icoPath)
-                : (System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath ?? string.Empty) ?? System.Drawing.SystemIcons.Shield);
-
-            _trayIcon = new Forms.NotifyIcon
-            {
-                Text = "Win Task Blocker",
-                Visible = true,
-                Icon = trayIco
-            };
-            _trayIcon.DoubleClick += (_, _) => BringToFrontFromSecondInstance();
-
-            var menu = new Forms.ContextMenuStrip();
-            _trayStatusItem = new Forms.ToolStripMenuItem(_loc.TrayStatusEnabled)
-            {
-                Enabled = false
-            };
-            _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => BringToFrontFromSecondInstance());
-            _trayPauseItem = new Forms.ToolStripMenuItem(_loc.TrayActionStop, null, (_, _) => ToggleEngine_Click(this, new RoutedEventArgs()));
-            _trayExitItem = new Forms.ToolStripMenuItem(_loc.TrayExitText, null, (_, _) =>
-            {
-                _trayIcon.Visible = false;
-                _engine.Dispose();
-                SaveAllConfig();
-                System.Windows.Application.Current.Shutdown();
-            });
-
-            menu.Items.Add(_trayStatusItem);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(_trayOpenItem);
-            menu.Items.Add(_trayPauseItem);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(_trayExitItem);
-            _trayIcon.ContextMenuStrip = menu;
-
-            UpdateTrayMenuStatus();
-        }
-        catch { }
-    }
-
-    private void UpdateTrayMenuStatus()
-    {
-        bool running = _engine.IsRunning;
-        if (_trayStatusItem != null)
-        {
-            _trayStatusItem.Text = running ? _loc.TrayStatusEnabled : _loc.TrayStatusDisabled;
-            _trayStatusItem.Checked = running;
-        }
-        if (_trayPauseItem != null)
-        {
-            _trayPauseItem.Text = running ? _loc.TrayActionStop : _loc.TrayActionStart;
-        }
-        if (_trayIcon != null)
-        {
-            string statusShort = running ? _loc.ProtectionActive : _loc.EnginePaused;
-            _trayIcon.Text = $"Win Task Blocker — {statusShort}";
-        }
-    }
-
-    private void OnProcessBlocked(BlockEventNotification ev)
-    {
-        Dispatcher.InvokeAsync(() =>
-        {
-            bool es = _loc.IsSpanish;
-            string actionVerb = ev.WasMonitorOnly
-                ? (es ? "Detectado (Monitor)" : "Detected (Monitor)")
-                : (es ? "Bloqueado" : "Blocked");
-            string msg = $"[{ev.Timestamp:HH:mm:ss}] {actionVerb}: {ev.ProcessName} (PID {ev.Pid}) — {ev.Reason}";
-            ActivityFeedListBox.Items.Insert(0, msg);
-            if (ActivityFeedListBox.Items.Count > 150)
-                ActivityFeedListBox.Items.RemoveAt(ActivityFeedListBox.Items.Count - 1);
-
-            FooterStatusText.Text = es
-                ? $"Último bloqueo: {ev.ProcessName} a las {ev.Timestamp:HH:mm:ss} ({ev.Reason})"
-                : $"Last blocked: {ev.ProcessName} at {ev.Timestamp:HH:mm:ss} ({ev.Reason})";
-
-            if (_persistedState.Preferences.ShowNotificationWhenBlocked && _trayIcon != null)
-            {
-                string title = es ? "Proceso Bloqueado" : "Process Blocked";
-                _trayIcon.ShowBalloonTip(1500, title, $"{ev.ProcessName} ({ev.Reason})", Forms.ToolTipIcon.Info);
-            }
-        });
-    }
-
-    private void OnEngineCountsChanged()
-    {
-        Dispatcher.InvokeAsync(() =>
-        {
-            UpdateCountersUi();
-            _configService.SaveBlockedTasks(_blockedTasks);
-        });
-    }
-
-    private void UpdateCountersUi()
-    {
-        int activeCount = _blockedTasks.Count(t => t.IsEnabled) + _conditionalRules.Count(r => r.IsEnabled);
-        int totalBlocked = _blockedTasks.Sum(t => t.BlockedCount) + _conditionalRules.Sum(r => r.TotalBlockedByRule);
-
-        SidebarActiveRulesCount.Text = activeCount.ToString();
-        SidebarTotalBlockedCount.Text = totalBlocked.ToString();
-        FooterBlockedSummaryText.Text = $"{_loc.FooterBlockedTotalPrefix} {totalBlocked}";
-    }
-
-    private void UpdateEngineStatusUi()
-    {
-        if (_engine.IsRunning)
-        {
-            EngineStatusHeaderText.Text = _loc.ProtectionActive;
-            EngineStatusDot.Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(74, 222, 128));
-            HeaderEngineBadge.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(45, 34, 197, 94));
-            HeaderEngineBadge.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(110, 34, 197, 94));
-            StartStopEngineBtn.Content = _loc.PauseEngineBtn;
-            FooterStatusText.Text = _loc.FooterStatusRunning;
-        }
-        else
-        {
-            EngineStatusHeaderText.Text = _loc.EnginePaused;
-            EngineStatusDot.Fill = new SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 191, 36));
-            HeaderEngineBadge.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(45, 245, 158, 11));
-            HeaderEngineBadge.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(110, 245, 158, 11));
-            StartStopEngineBtn.Content = _loc.StartEngineBtn;
-            FooterStatusText.Text = _loc.FooterStatusPaused;
-        }
-
-        UpdateTrayMenuStatus();
-    }
-
-    // ==================== WINDOW CHROME & NAVIGATION ====================
-
-    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (e.ClickCount == 2)
-        {
-            MaximizeWindow_Click(sender, e);
-            return;
-        }
-        if (e.LeftButton == MouseButtonState.Pressed)
-            DragMove();
-    }
-
-    private void MinimizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void MaximizeWindow_Click(object sender, RoutedEventArgs e)
-    {
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-    }
-
-    private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();
-
-    private void Window_Closing(object sender, CancelEventArgs e)
-    {
-        SaveAllConfig();
-        if (_persistedState.Preferences.MinimizeToTrayOnClose && _trayIcon != null && _trayIcon.Visible)
-        {
-            e.Cancel = true;
-            Hide();
-            return;
-        }
-        _trayIcon?.Dispose();
-        _engine.Dispose();
-    }
-
-    private void NavButton_Checked(object sender, RoutedEventArgs e)
-    {
-        if (ViewBlockedTasks == null) return;
-        ViewBlockedTasks.Visibility = NavBlockedBtn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ViewConditionalRules.Visibility = NavConditionalBtn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ViewStartupManager.Visibility = NavStartupBtn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ViewHostsManager.Visibility = NavHostsBtn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ViewPreferences.Visibility = NavPrefsBtn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ViewAboutCredits.Visibility = NavAboutBtn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ViewMonitor.Visibility = NavMonitor.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ViewBlockedTasks.Visibility = NavBlockedTasks.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ViewFirewall.Visibility = NavFirewall.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ViewWindowsMods.Visibility = NavWindowsMods.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ViewStartup.Visibility = NavStartup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ViewHosts.Visibility = NavHosts.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ViewPreferences.Visibility = NavPreferences.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ViewAbout.Visibility = NavAbout.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
 
         UpdateSearchBarVisibilityAndPlaceholder();
+    }
+
+    private void MonSubTab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (SubViewDashboard == null) return;
+        SubViewDashboard.Visibility = MonTabDashboard.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SubViewCpu.Visibility = MonTabCpu.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SubViewMemory.Visibility = MonTabMemory.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SubViewGpu.Visibility = MonTabGpu.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SubViewStorage.Visibility = MonTabStorage.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SubViewOverlay.Visibility = MonTabOverlay.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateSearchBarVisibilityAndPlaceholder()
     {
-        if (GlobalSearchBorder == null || GlobalSearchPlaceholder == null) return;
+        if (GlobalSearchContainer == null) return;
 
-        if (NavBlockedBtn.IsChecked == true)
+        if (NavBlockedTasks.IsChecked == true)
         {
-            GlobalSearchBorder.Visibility = Visibility.Visible;
+            GlobalSearchContainer.Visibility = Visibility.Visible;
             GlobalSearchPlaceholder.Text = _loc.SearchPlaceholderBlocked;
         }
-        else if (NavConditionalBtn.IsChecked == true)
+        else if (NavFirewall.IsChecked == true)
         {
-            GlobalSearchBorder.Visibility = Visibility.Visible;
-            GlobalSearchPlaceholder.Text = _loc.SearchPlaceholderConditional;
+            GlobalSearchContainer.Visibility = Visibility.Visible;
+            GlobalSearchPlaceholder.Text = _loc.SearchPlaceholderFirewall;
         }
-        else if (NavStartupBtn.IsChecked == true)
+        else if (NavStartup.IsChecked == true)
         {
-            GlobalSearchBorder.Visibility = Visibility.Visible;
+            GlobalSearchContainer.Visibility = Visibility.Visible;
             GlobalSearchPlaceholder.Text = _loc.SearchPlaceholderStartup;
         }
-        else if (NavHostsBtn.IsChecked == true)
+        else if (NavHosts.IsChecked == true)
         {
-            GlobalSearchBorder.Visibility = Visibility.Visible;
+            GlobalSearchContainer.Visibility = Visibility.Visible;
             GlobalSearchPlaceholder.Text = _loc.SearchPlaceholderHosts;
         }
         else
         {
-            // Hide top search bar in Preferences & About tabs where it is not applicable
-            GlobalSearchBorder.Visibility = Visibility.Collapsed;
+            GlobalSearchContainer.Visibility = Visibility.Collapsed;
         }
-    }
-
-    // ==================== MULTI-TAB FILTERING & PREDICTIVE SEARCH ====================
-
-    private bool FilterBlockedTaskItem(object obj)
-    {
-        if (obj is not BlockedTaskItem item) return false;
-
-        if (!string.IsNullOrWhiteSpace(_activeProfileFilter))
-        {
-            bool matchesGroup = string.Equals(item.ProfileGroup, _activeProfileFilter, StringComparison.OrdinalIgnoreCase);
-            bool matchesRuleTargets = _conditionalRules.Any(r =>
-                string.Equals(r.Name, _activeProfileFilter, StringComparison.OrdinalIgnoreCase) &&
-                r.TargetProcesses.Any(tp => string.Equals(tp, item.ProcessName, StringComparison.OrdinalIgnoreCase)));
-
-            if (!matchesGroup && !matchesRuleTargets)
-                return false;
-        }
-
-        string query = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(query)) return true;
-
-        return item.ProcessName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               item.Description.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               item.ProfileGroup.Contains(query, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private bool FilterConditionalRuleItem(object obj)
-    {
-        if (obj is not ConditionalRule rule) return false;
-        string query = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(query)) return true;
-
-        return rule.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               rule.Description.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               rule.AnchorProcesses.Any(a => a.Contains(query, StringComparison.OrdinalIgnoreCase)) ||
-               rule.TargetProcesses.Any(t => t.Contains(query, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private bool FilterStartupEntryItem(object obj)
-    {
-        if (obj is not StartupEntry entry) return false;
-        string query = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(query)) return true;
-
-        return entry.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               entry.Command.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               entry.ExecutablePath.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               entry.PackageFamilyName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               entry.SourceLocation.Contains(query, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private bool FilterHostEntryItem(object obj)
-    {
-        if (obj is not HostEntryItem entry) return false;
-        string query = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(query)) return true;
-
-        return entry.IpAddress.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               entry.Domain.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-               entry.Comment.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
     private void GlobalSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         bool hasText = !string.IsNullOrEmpty(GlobalSearchBox.Text);
         GlobalSearchPlaceholder.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
-        ClearSearchBtn.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
+        ClearGlobalSearchBtn.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
 
-        _blockedTasksView?.Refresh();
-        _conditionalRulesView?.Refresh();
+        _taskGroupsView?.Refresh();
+        _ungroupedTasksView?.Refresh();
+        _firewallItemsView?.Refresh();
         _startupEntriesView?.Refresh();
         _hostEntriesView?.Refresh();
     }
 
-    private void ClearSearchBtn_Click(object sender, RoutedEventArgs e)
+    private void ClearGlobalSearchBtn_Click(object sender, RoutedEventArgs e) => GlobalSearchBox.Text = string.Empty;
+
+    private bool FilterTaskGroup(object obj)
     {
-        GlobalSearchBox.Text = string.Empty;
+        if (obj is not TaskGroup g) return false;
+        string q = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(q)) return true;
+        return g.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               g.AnchorProcesses.Any(a => a.Contains(q, StringComparison.OrdinalIgnoreCase)) ||
+               g.Tasks.Any(t => t.ProcessName.Contains(q, StringComparison.OrdinalIgnoreCase) || t.Description.Contains(q, StringComparison.OrdinalIgnoreCase));
     }
 
-    // ==================== QUICK PREDICTIVE ADD BAR ====================
+    private bool FilterUngroupedTask(object obj)
+    {
+        if (obj is not BlockedTaskItem t) return false;
+        string q = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(q)) return true;
+        return t.ProcessName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               t.Description.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               t.AnchorProcessesRaw.Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool FilterFirewallItem(object obj)
+    {
+        if (obj is not FirewallExeItem f) return false;
+        string q = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(q)) return true;
+        return f.FileName.Contains(q, StringComparison.OrdinalIgnoreCase) || f.FullPath.Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool FilterStartupEntry(object obj)
+    {
+        if (obj is not StartupEntry s) return false;
+        string q = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(q)) return true;
+        return s.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               s.Command.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               s.SourceLocation.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               s.PackageFamilyName.Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool FilterHostEntry(object obj)
+    {
+        if (obj is not HostEntryItem h) return false;
+        string q = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(q)) return true;
+        return h.Domain.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               h.IpAddress.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               h.Comment.Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ==================== HARDWARE MONITOR UI & FLOATING FPS OVERLAY ====================
+
+    private void OnHardwareMetricsUpdated(HardwareSnapshot m)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            // Update floating FPS Overlay
+            _fpsOverlay.UpdateMetrics(m);
+
+            // Sidebar & Status Bar live telemetry
+            string fpsShort = m.Fps >= 1 ? $"{m.Fps:F0}" : "—";
+            SideCpuGpuText.Text = $"{m.CpuLoadPercent:F0}% · {m.GpuLoadPercent:F0}%";
+            SideRamFpsText.Text = $"{m.RamPercent:F0}% · {fpsShort} FPS";
+            StatusBarTelemetryText.Text = $"CPU {m.CpuLoadPercent:F0}% · GPU {m.GpuLoadPercent:F0}% · RAM {m.RamPercent:F0}% ({m.RamUsedGb:F1}/{m.RamTotalGb:F0} GB) · FPS {fpsShort}";
+
+            if (_trayStatusHeader != null)
+                _trayStatusHeader.Text = $"CPU {m.CpuLoadPercent:F0}% | GPU {m.GpuLoadPercent:F0}% | RAM {m.RamPercent:F0}% | FPS {fpsShort}";
+
+            // Dashboard KPIs
+            DashCpuPctText.Text = $"{m.CpuLoadPercent:F0}%";
+            DashCpuBar.Value = m.CpuLoadPercent;
+            DashCpuTempText.Text = m.CpuTempC.HasValue ? $"{m.CpuTempC:F0}°C" : "—°C";
+            DashCpuSubText.Text = m.CpuClockMhz > 0 ? $"{m.CpuClockMhz:F0} MHz · {m.CpuName}" : m.CpuName;
+
+            DashGpuPctText.Text = $"{m.GpuLoadPercent:F0}%";
+            DashGpuBar.Value = m.GpuLoadPercent;
+            DashGpuTempText.Text = m.GpuTempC.HasValue ? $"{m.GpuTempC:F0}°C" : "—°C";
+            DashGpuSubText.Text = m.GpuVramTotalGb > 0
+                ? $"VRAM {m.GpuVramUsedGb:F1} / {m.GpuVramTotalGb:F0} GB"
+                : m.GpuName;
+
+            DashRamPctText.Text = $"{m.RamPercent:F0}%";
+            DashRamBar.Value = m.RamPercent;
+            DashRamTotalText.Text = $"{m.RamTotalGb:F0} GB";
+            DashRamSubText.Text = $"{m.RamUsedGb:F1} / {m.RamTotalGb:F1} GB";
+
+            DashFpsText.Text = fpsShort;
+            DashFrameTimeText.Text = m.FrameTimeMs > 0.1 ? $"{m.FrameTimeMs:F1} ms" : "— ms";
+            DashFpsLowText.Text = m.FpsOnePercentLow >= 1 ? $"1% Low: {m.FpsOnePercentLow:F0} FPS" : "1% Low: —";
+            DashFgProcText.Text = string.IsNullOrWhiteSpace(m.ActiveForegroundProcess) ? "ETW Zero-Injection" : m.ActiveForegroundProcess;
+
+            DashUptimeText.Text = $"Uptime: {(int)m.Uptime.TotalHours:D2}:{m.Uptime.Minutes:D2}:{m.Uptime.Seconds:D2}";
+            DashDiskIoText.Text = $"Read: {m.DiskReadMbPerSec:F1} MB/s · Write: {m.DiskWriteMbPerSec:F1} MB/s";
+            DashDrivesList.ItemsSource = m.Drives;
+
+            // Detailed CPU / Memory / GPU / Storage Sub-Views
+            CpuModelText.Text = m.CpuName;
+            CpuSpecsText.Text = $"{m.PhysicalCores} Cores / {m.LogicalCores} Threads · {(m.CpuClockMhz > 0 ? $"{m.CpuClockMhz:F0} MHz" : "Live")}";
+            CpuBigLoadText.Text = $"{m.CpuLoadPercent:F0}%";
+            CpuBigTempText.Text = m.CpuTempC.HasValue ? $"{m.CpuTempC:F0}°C" : "—°C";
+            CpuCoresItemsControl.ItemsSource = m.Cores;
+
+            MemBigSummaryText.Text = $"{m.RamUsedGb:F1} / {m.RamTotalGb:F1} GB ({m.RamPercent:F0}%)";
+            MemBigBar.Value = m.RamPercent;
+            MemUsedCardText.Text = $"{m.RamUsedGb:F1} GB";
+            MemAvailCardText.Text = $"{m.RamAvailableGb:F1} GB";
+            MemTotalCardText.Text = $"{m.RamTotalGb:F1} GB";
+
+            GpuModelText.Text = m.GpuName;
+            GpuDetailLoadText.Text = $"{m.GpuLoadPercent:F0}%";
+            GpuDetailTempText.Text = m.GpuTempC.HasValue ? $"{m.GpuTempC:F0}°C" : "—°C";
+            GpuDetailClockText.Text = m.GpuClockMhz > 0 ? $"{m.GpuClockMhz:F0} MHz" : "—";
+            GpuDetailVramText.Text = m.GpuVramTotalGb > 0 ? $"{m.GpuVramUsedGb:F1} / {m.GpuVramTotalGb:F0} GB" : "N/A";
+            GpuDetailVramBar.Value = m.GpuVramPercent;
+
+            StorageReadText.Text = $"{m.DiskReadMbPerSec:F1} MB/s";
+            StorageWriteText.Text = $"{m.DiskWriteMbPerSec:F1} MB/s";
+            StorageDrivesList.ItemsSource = m.Drives;
+
+            RenderHistoryChart();
+        }, DispatcherPriority.Background);
+    }
+
+    private void DashHistoryCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => RenderHistoryChart();
+
+    private void RenderHistoryChart()
+    {
+        if (DashHistoryCanvas == null || DashHistoryCanvas.ActualWidth < 20 || DashHistoryCanvas.ActualHeight < 20)
+            return;
+
+        double w = DashHistoryCanvas.ActualWidth;
+        double h = DashHistoryCanvas.ActualHeight;
+
+        PointCollection BuildPoints(List<double> values)
+        {
+            var pts = new PointCollection();
+            if (values.Count < 2) return pts;
+            double stepX = w / Math.Max(1, values.Count - 1);
+            for (int i = 0; i < values.Count; i++)
+            {
+                double x = i * stepX;
+                double pct = Math.Clamp(values[i], 0, 100);
+                double y = h - (pct / 100.0) * (h - 10) - 5;
+                pts.Add(new System.Windows.Point(x, y));
+            }
+            return pts;
+        }
+
+        lock (_hwMonitor.CpuHistory)
+        {
+            DashCpuLine.Points = BuildPoints(_hwMonitor.CpuHistory);
+            DashGpuLine.Points = BuildPoints(_hwMonitor.GpuHistory);
+            DashRamLine.Points = BuildPoints(_hwMonitor.RamHistory);
+        }
+    }
+
+    private void ExportMonitorCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"gamercp_stats_{DateTime.Now:yyyyMMdd_HHmmss}.csv",
+            Filter = "CSV Files (*.csv)|*.csv"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            try
+            {
+                HardwareMonitorService.ExportSnapshotToCsv(_hwMonitor.LatestSnapshot, dlg.FileName);
+                SetStatus(_loc.IsSpanish ? $"Estadísticas exportadas a {Path.GetFileName(dlg.FileName)}" : $"Stats exported to {Path.GetFileName(dlg.FileName)}");
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show(ex.Message, "Export CSV", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+    }
+
+    private void HeaderOverlayToggleBtn_Click(object sender, RoutedEventArgs e) => ToggleFpsOverlay();
+
+    private void ToggleFpsOverlay()
+    {
+        var ov = _state.Preferences.Overlay;
+        ov.Enabled = !ov.Enabled;
+        if (ov.Enabled)
+        {
+            _fpsOverlay.ApplySettings(ov);
+            _fpsOverlay.Show();
+            _fpsOverlay.UpdateMetrics(_hwMonitor.LatestSnapshot);
+        }
+        else
+        {
+            _fpsOverlay.Hide();
+        }
+        SyncOverlayControlsFromPrefs();
+        UpdateOverlayStatusUi();
+        UpdateTrayCheckStates();
+        SaveAllConfig();
+    }
+
+    private void SyncOverlayControlsFromPrefs()
+    {
+        bool prevInit = _isInitializing;
+        _isInitializing = true;
+        var ov = _state.Preferences.Overlay;
+
+        OverlayEnableSwitch.IsChecked = ov.Enabled;
+        OverlayOpacitySlider.Value = Math.Clamp(ov.OpacityPercent, 10, 100);
+        OverlayOpacityPctText.Text = $"{ov.OpacityPercent}%";
+        OverlayClickThroughCheck.IsChecked = ov.ClickThrough;
+        OverlayFontSizeSlider.Value = Math.Clamp(ov.FontSize, 10, 18);
+        OverlayFontSizeText.Text = $"{ov.FontSize} pt";
+
+        SelectComboByTag(OverlayLayoutCombo, ov.LayoutMode);
+        SelectComboByTag(OverlayBgCombo, ov.BackgroundStyle);
+
+        OvMetricFps.IsChecked = ov.ShowFps;
+        OvMetricFrameTime.IsChecked = ov.ShowFrameTime;
+        OvMetricCpu.IsChecked = ov.ShowCpu;
+        OvMetricCpuTemp.IsChecked = ov.ShowCpuTemp;
+        OvMetricGpu.IsChecked = ov.ShowGpu;
+        OvMetricGpuTemp.IsChecked = ov.ShowGpuTemp;
+        OvMetricVram.IsChecked = ov.ShowVram;
+        OvMetricRam.IsChecked = ov.ShowRam;
+        OvMetricDisk.IsChecked = ov.ShowDisk;
+        OvMetricClock.IsChecked = ov.ShowClock;
+
+        _isInitializing = prevInit;
+        UpdateOverlayStatusUi();
+    }
+
+    private void UpdateOverlayStatusUi()
+    {
+        bool on = _state.Preferences.Overlay.Enabled;
+        HeaderOverlayDot.Fill = new SolidColorBrush(on
+            ? System.Windows.Media.Color.FromRgb(34, 197, 94)
+            : System.Windows.Media.Color.FromRgb(148, 163, 184));
+    }
+
+    private void OverlayOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (OverlayOpacityPctText == null) return;
+        int pct = (int)Math.Round(e.NewValue);
+        OverlayOpacityPctText.Text = $"{pct}%";
+        if (_isInitializing) return;
+
+        _state.Preferences.Overlay.OpacityPercent = pct;
+        _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
+        SaveAllConfig();
+    }
+
+    private void OverlayFontSizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (OverlayFontSizeText == null) return;
+        int sz = (int)Math.Round(e.NewValue);
+        OverlayFontSizeText.Text = $"{sz} pt";
+        if (_isInitializing) return;
+
+        _state.Preferences.Overlay.FontSize = sz;
+        _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
+        SaveAllConfig();
+    }
+
+    private void OverlayComboChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isInitializing) return;
+        ApplyOverlayUiToPrefsAndSave();
+    }
+
+    private void OverlaySettingChanged(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        ApplyOverlayUiToPrefsAndSave();
+    }
+
+    private void ApplyOverlayUiToPrefsAndSave()
+    {
+        var ov = _state.Preferences.Overlay;
+        ov.Enabled = OverlayEnableSwitch.IsChecked == true;
+        ov.ClickThrough = OverlayClickThroughCheck.IsChecked == true;
+        ov.LayoutMode = GetSelectedComboTag(OverlayLayoutCombo, "Horizontal");
+        ov.BackgroundStyle = GetSelectedComboTag(OverlayBgCombo, "Glass");
+        ov.ShowFps = OvMetricFps.IsChecked == true;
+        ov.ShowFrameTime = OvMetricFrameTime.IsChecked == true;
+        ov.ShowCpu = OvMetricCpu.IsChecked == true;
+        ov.ShowCpuTemp = OvMetricCpuTemp.IsChecked == true;
+        ov.ShowGpu = OvMetricGpu.IsChecked == true;
+        ov.ShowGpuTemp = OvMetricGpuTemp.IsChecked == true;
+        ov.ShowVram = OvMetricVram.IsChecked == true;
+        ov.ShowRam = OvMetricRam.IsChecked == true;
+        ov.ShowDisk = OvMetricDisk.IsChecked == true;
+        ov.ShowClock = OvMetricClock.IsChecked == true;
+
+        _fpsOverlay.ApplySettings(ov);
+        if (ov.Enabled)
+        {
+            _fpsOverlay.Show();
+            _fpsOverlay.UpdateMetrics(_hwMonitor.LatestSnapshot);
+        }
+        else
+        {
+            _fpsOverlay.Hide();
+        }
+
+        UpdateOverlayStatusUi();
+        UpdateTrayCheckStates();
+        SaveAllConfig();
+    }
+
+    private void OverlayResetPos_Click(object sender, RoutedEventArgs e)
+    {
+        _fpsOverlay.ResetPosition();
+        SaveAllConfig();
+    }
+
+    // ==================== BLOCKED TASKS & INTEGRATED APP GROUPS / RULES ====================
+
+    private void ToggleEngine_Click(object sender, RoutedEventArgs e)
+    {
+        if (_engine.IsRunning) _engine.Stop();
+        else _engine.Start();
+        UpdateEngineStatusUi();
+        UpdateTrayCheckStates();
+    }
+
+    private void UpdateEngineStatusUi()
+    {
+        bool active = _engine.IsRunning;
+        EngineStatusDot.Fill = new SolidColorBrush(active
+            ? System.Windows.Media.Color.FromRgb(34, 197, 94)
+            : System.Windows.Media.Color.FromRgb(239, 68, 68));
+        EngineStatusLabel.Text = active ? _loc.ProtectionActive : _loc.EnginePaused;
+        UpdateCountersUi();
+    }
+
+    private void OnProcessBlocked(BlockEventNotification ev)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            string tag = ev.WasMonitorOnly ? "MONITOR" : "BLOCKED";
+            LogActivity($"[{tag}] {ev.ProcessName} (PID {ev.Pid}) — {ev.Reason}");
+            if (_state.Preferences.ShowNotificationWhenBlocked && !ev.WasMonitorOnly)
+                _trayIcon?.ShowBalloonTip(1800, "Gamer CP", $"{ev.ProcessName} blocked ({ev.Reason})", Forms.ToolTipIcon.Info);
+            UpdateCountersUi();
+        });
+    }
+
+    private void OnEngineCountsChanged() => Dispatcher.InvokeAsync(UpdateCountersUi);
+
+    private void UpdateCountersUi()
+    {
+        int totalBlocked = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
+        SideTotalBlockedText.Text = totalBlocked.ToString();
+    }
 
     private void QuickAddProcessBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         string text = QuickAddProcessBox.Text.Trim();
-        QuickAddPlaceholder.Visibility = string.IsNullOrEmpty(text) ? Visibility.Visible : Visibility.Collapsed;
+        QuickAddPlaceholderText.Visibility = string.IsNullOrEmpty(text) ? Visibility.Visible : Visibility.Collapsed;
 
-        if (text.Length < 2)
+        if (string.IsNullOrEmpty(text))
         {
             PredictivePopup.IsOpen = false;
             return;
@@ -615,488 +744,719 @@ public partial class MainWindow : Window
         var matches = _cachedActiveProcesses
             .Where(p => p.ProcessName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
                         p.Description.Contains(text, StringComparison.OrdinalIgnoreCase))
-            .GroupBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First())
-            .Take(8)
+            .DistinctBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase)
+            .Take(10)
             .ToList();
 
-        if (matches.Count > 0)
-        {
-            PredictiveSuggestionsList.ItemsSource = matches;
-            PredictivePopup.IsOpen = true;
-        }
-        else
-        {
-            PredictivePopup.IsOpen = false;
-        }
-    }
-
-    private void PredictiveSuggestionsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (PredictiveSuggestionsList.SelectedItem is ActiveProcessInfo selected)
-        {
-            QuickAddProcessBox.Text = selected.ProcessName;
-            PredictivePopup.IsOpen = false;
-            AddProcessByNameOrPath(selected.ProcessName, selected.ExecutablePath, selected.Description);
-            QuickAddProcessBox.Text = string.Empty;
-        }
+        PredictiveListBox.ItemsSource = matches;
+        PredictivePopup.IsOpen = matches.Count > 0;
     }
 
     private void QuickAddProcessBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
         {
-            QuickAddConfirm_Click(sender, e);
+            PredictivePopup.IsOpen = false;
+            QuickBlockNow_Click(sender, e);
+        }
+        else if (e.Key == Key.Down && PredictivePopup.IsOpen && PredictiveListBox.Items.Count > 0)
+        {
+            PredictiveListBox.SelectedIndex = 0;
+            PredictiveListBox.Focus();
         }
     }
 
-    private void QuickAddConfirm_Click(object sender, RoutedEventArgs e)
+    private void PredictiveListBox_Pick(object sender, MouseButtonEventArgs e)
+    {
+        if (PredictiveListBox.SelectedItem is ActiveProcessInfo info)
+        {
+            AddTaskToTarget(info.ProcessName, info.ExecutablePath, info.Description, targetGroupId: null);
+            QuickAddProcessBox.Text = string.Empty;
+            PredictivePopup.IsOpen = false;
+        }
+    }
+
+    private void PredictiveListBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && PredictiveListBox.SelectedItem is ActiveProcessInfo info)
+        {
+            AddTaskToTarget(info.ProcessName, info.ExecutablePath, info.Description, targetGroupId: null);
+            QuickAddProcessBox.Text = string.Empty;
+            PredictivePopup.IsOpen = false;
+        }
+    }
+
+    private void QuickBlockNow_Click(object sender, RoutedEventArgs e)
     {
         string raw = QuickAddProcessBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(raw)) return;
-        AddProcessByNameOrPath(raw);
+        AddTaskToTarget(raw, string.Empty, string.Empty, targetGroupId: null);
         QuickAddProcessBox.Text = string.Empty;
-        PredictivePopup.IsOpen = false;
     }
 
-    private void AddProcessByNameOrPath(string nameOrPath, string? explicitPath = null, string? description = null)
+    private void AddTaskToTarget(string processName, string exePath, string description, string? targetGroupId)
     {
-        string fileName = Path.GetFileName(nameOrPath.Trim('"'));
-        string exeName = ProcessBlockerEngine.NormalizeExeName(fileName);
+        string norm = ProcessBlockerEngine.NormalizeExeName(processName);
+        if (string.IsNullOrWhiteSpace(norm)) return;
 
-        var existing = _blockedTasks.FirstOrDefault(t => string.Equals(t.ProcessName, exeName, StringComparison.OrdinalIgnoreCase));
-        if (existing != null)
-        {
-            existing.IsEnabled = true;
-            BlockedTasksListBox.SelectedItem = existing;
-            BlockedTasksListBox.ScrollIntoView(existing);
-            return;
-        }
-
-        string resolvedPath = explicitPath ?? (File.Exists(nameOrPath) ? nameOrPath : string.Empty);
         var newItem = new BlockedTaskItem
         {
             IsEnabled = true,
-            ProcessName = exeName,
-            BlockedCount = 0,
-            ExecutablePath = resolvedPath,
-            ProfileGroup = BlockedTaskItem.InferProfileGroup(exeName),
-            Description = !string.IsNullOrWhiteSpace(description) ? description : BlockedTaskItem.InferDefaultDescription(exeName),
-            Icon = !string.IsNullOrWhiteSpace(resolvedPath)
-                ? IconExtractorService.GetIconForProcess(exeName, resolvedPath)
-                : IconExtractorService.GetFastBadgeOrCachedIcon(exeName)
+            ProcessName = norm,
+            ExecutablePath = exePath,
+            Description = string.IsNullOrWhiteSpace(description) ? BlockedTaskItem.InferDefaultDescription(norm) : description,
+            Icon = IconExtractorService.GetFastBadgeOrCachedIcon(norm, exePath)
         };
 
-        _blockedTasks.Insert(0, newItem);
+        if (!string.IsNullOrWhiteSpace(targetGroupId))
+        {
+            var group = _taskGroups.FirstOrDefault(g => g.Id == targetGroupId);
+            if (group != null && !group.Tasks.Any(t => string.Equals(t.ProcessName, norm, StringComparison.OrdinalIgnoreCase)))
+            {
+                newItem.GroupId = group.Id;
+                group.Tasks.Add(newItem);
+                group.RefreshSummaries();
+            }
+        }
+        else if (!_ungroupedTasks.Any(t => string.Equals(t.ProcessName, norm, StringComparison.OrdinalIgnoreCase)))
+        {
+            _ungroupedTasks.Add(newItem);
+        }
+
         IconExtractorService.ResolveIconsInBackgroundAsync(new[] { newItem }, Dispatcher);
-        RebuildQuickProfilesSidebar();
         SaveAllConfig();
-        UpdateCountersUi();
+        _engine.ForceScanNow();
     }
 
-    // ==================== BLOCKED TASKS ACTIONS ====================
-
-    private void ToggleEngine_Click(object sender, RoutedEventArgs e)
+    private void ResetBlockedCounters_Click(object sender, RoutedEventArgs e)
     {
-        if (_engine.IsRunning) _engine.Stop();
-        else _engine.Start();
-        UpdateEngineStatusUi();
-    }
-
-    private void SelectAllCheckBox_Click(object sender, RoutedEventArgs e)
-    {
-        bool enable = SelectAllCheckBox.IsChecked == true;
-        foreach (var item in _blockedTasks)
-            item.IsEnabled = enable;
-        SaveAllConfig();
-        UpdateCountersUi();
-    }
-
-    private void TaskItemCheckBox_Click(object sender, RoutedEventArgs e)
-    {
-        SaveAllConfig();
-        UpdateCountersUi();
-    }
-
-    private void DeleteSingleTaskRow_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is System.Windows.Controls.Button { Tag: BlockedTaskItem item })
+        foreach (var g in _taskGroups)
         {
-            _blockedTasks.Remove(item);
-            RebuildQuickProfilesSidebar();
-            SaveAllConfig();
-            UpdateCountersUi();
+            g.TotalBlockedByGroup = 0;
+            foreach (var t in g.Tasks) t.BlockedCount = 0;
+        }
+        foreach (var t in _ungroupedTasks) t.BlockedCount = 0;
+        UpdateCountersUi();
+        SaveAllConfig();
+    }
+
+    private void GroupToggle_Click(object sender, RoutedEventArgs e)
+    {
+        SaveAllConfig();
+        _engine.ForceScanNow();
+    }
+
+    private void TaskItemChanged_Click(object sender, RoutedEventArgs e)
+    {
+        SaveAllConfig();
+        _engine.ForceScanNow();
+    }
+
+    private void RemoveTaskFromGroup_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: BlockedTaskItem task })
+        {
+            var grp = _taskGroups.FirstOrDefault(g => g.Id == task.GroupId || g.Tasks.Contains(task));
+            if (grp != null)
+            {
+                grp.Tasks.Remove(task);
+                grp.RefreshSummaries();
+                SaveAllConfig();
+            }
         }
     }
 
-    private void RemoveSelectedTask_Click(object sender, RoutedEventArgs e)
+    private void RemoveUngroupedTask_Click(object sender, RoutedEventArgs e)
     {
-        if (BlockedTasksListBox.SelectedItem is BlockedTaskItem selected)
+        if (sender is FrameworkElement { Tag: BlockedTaskItem task })
         {
-            _blockedTasks.Remove(selected);
-            RebuildQuickProfilesSidebar();
+            _ungroupedTasks.Remove(task);
             SaveAllConfig();
-            UpdateCountersUi();
         }
     }
 
-    private void ResetCounters_Click(object sender, RoutedEventArgs e)
+    private void DeleteGroup_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var item in _blockedTasks)
-            item.BlockedCount = 0;
-        foreach (var rule in _conditionalRules)
-            rule.TotalBlockedByRule = 0;
-        SaveAllConfig();
-        UpdateCountersUi();
-    }
-
-    private void ImportExportIni_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new Microsoft.Win32.OpenFileDialog
+        if (sender is FrameworkElement { Tag: TaskGroup grp })
         {
-            Title = _loc.IsSpanish ? "Seleccionar archivo config.ini" : "Select Task Blocker config.ini file",
-            Filter = "Task Blocker Config (config.ini)|*.ini|All files (*.*)|*.*"
-        };
-
-        if (dlg.ShowDialog() == true)
-        {
-            var imported = _configService.LoadBlockedTasks(dlg.FileName);
-            _blockedTasks.Clear();
-            foreach (var item in imported)
-                _blockedTasks.Add(item);
-            IconExtractorService.ResolveIconsInBackgroundAsync(_blockedTasks, Dispatcher);
-            RebuildQuickProfilesSidebar();
+            _taskGroups.Remove(grp);
             SaveAllConfig();
-            UpdateCountersUi();
         }
     }
 
-    // ==================== ADD TASK MODAL ====================
-
-    private void OpenAddTaskDialog_Click(object sender, RoutedEventArgs e)
+    private void AddAppToGroup_Click(object sender, RoutedEventArgs e)
     {
-        ModalProcessInputBox.Text = string.Empty;
-        ActiveProcessesModalList.SelectedItem = null;
-        ClearModalSearchBtn.Visibility = Visibility.Collapsed;
-        AddTaskOverlay.Visibility = Visibility.Visible;
-        RefreshActiveProcessesModal_Click(sender, e);
-        ModalProcessInputBox.Focus();
+        if (sender is FrameworkElement { Tag: TaskGroup grp })
+            OpenAddTaskModal(grp.Id);
     }
 
-    private void CloseAddTaskDialog_Click(object sender, RoutedEventArgs e)
+    private void OpenAddTaskModal_Click(object sender, RoutedEventArgs e) => OpenAddTaskModal(null);
+
+    private void OpenAddTaskModal(string? preferredGroupId)
     {
-        ModalProcessInputBox.Text = string.Empty;
-        AddTaskOverlay.Visibility = Visibility.Collapsed;
+        _modalPreferredGroupId = preferredGroupId;
+        ModalProcessInput.Text = string.Empty;
+
+        // Populate Target Group combo
+        ModalTargetGroupCombo.Items.Clear();
+        var noneItem = new ComboBoxItem { Content = _loc.IsSpanish ? "(Individual — Sin Grupo)" : "(Individual — Ungrouped)", Tag = string.Empty };
+        ModalTargetGroupCombo.Items.Add(noneItem);
+        ComboBoxItem? toSelect = noneItem;
+
+        foreach (var grp in _taskGroups)
+        {
+            var ci = new ComboBoxItem { Content = grp.Name, Tag = grp.Id };
+            ModalTargetGroupCombo.Items.Add(ci);
+            if (!string.IsNullOrEmpty(preferredGroupId) && grp.Id == preferredGroupId)
+                toSelect = ci;
+        }
+        ModalTargetGroupCombo.SelectedItem = toSelect;
+
+        AddTaskModalOverlay.Visibility = Visibility.Visible;
+        ModalRefreshProcessesAsync();
     }
 
-    private void RefreshActiveProcessesModal_Click(object sender, RoutedEventArgs e)
+    private void ModalRefreshProcesses_Click(object sender, RoutedEventArgs e) => ModalRefreshProcessesAsync();
+
+    private void ModalRefreshProcessesAsync()
     {
-        _cachedActiveProcesses = ProcessBlockerEngine.GetActiveProcessesSnapshot();
-        FilterModalActiveProcesses();
+        _ = Task.Run(() =>
+        {
+            var snap = ProcessBlockerEngine.GetActiveProcessesSnapshot();
+            _cachedActiveProcesses = snap;
+            Dispatcher.InvokeAsync(() => FilterModalProcesses());
+        });
     }
 
-    private void ModalProcessInputBox_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (ClearModalSearchBtn != null)
-            ClearModalSearchBtn.Visibility = string.IsNullOrEmpty(ModalProcessInputBox.Text) ? Visibility.Collapsed : Visibility.Visible;
-        FilterModalActiveProcesses();
-    }
+    private void ModalProcessInput_TextChanged(object sender, TextChangedEventArgs e) => FilterModalProcesses();
 
-    private void ClearModalSearchBtn_Click(object sender, RoutedEventArgs e)
+    private void FilterModalProcesses()
     {
-        ModalProcessInputBox.Text = string.Empty;
-        ActiveProcessesModalList.SelectedItem = null;
-        ModalProcessInputBox.Focus();
-    }
-
-    private void FilterModalActiveProcesses()
-    {
-        string q = ModalProcessInputBox?.Text?.Trim() ?? string.Empty;
-        var filtered = string.IsNullOrWhiteSpace(q)
+        string q = ModalProcessInput.Text.Trim();
+        var filtered = string.IsNullOrEmpty(q)
             ? _cachedActiveProcesses
             : _cachedActiveProcesses.Where(p =>
                 p.ProcessName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 p.Description.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-
-        ActiveProcessesModalList.ItemsSource = filtered;
-        ActiveProcessCountLabel.Text = _loc.IsSpanish
-            ? $"Procesos activos mostrados: {filtered.Count}"
-            : $"Active processes shown: {filtered.Count}";
+        ModalActiveProcessesList.ItemsSource = filtered;
     }
 
-    private void ActiveProcessesModalList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void ModalActiveProcessesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ActiveProcessesModalList.SelectedItem is ActiveProcessInfo info)
-        {
-            ModalProcessInputBox.Text = info.ProcessName;
-        }
+        if (ModalActiveProcessesList.SelectedItem is ActiveProcessInfo info)
+            ModalProcessInput.Text = info.ProcessName;
     }
 
-    private void ActiveProcessesModalList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    private void ModalBrowseExe_Click(object sender, RoutedEventArgs e)
     {
-        ConfirmAddTaskFromModal_Click(sender, e);
-    }
-
-    private void BrowseExeFile_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = _loc.IsSpanish ? "Seleccionar ejecutable (.exe)" : "Select Windows executable (.exe)",
-            Filter = "Windows Executables (*.exe)|*.exe|All files (*.*)|*.*"
-        };
-
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Executables (*.exe)|*.exe|All files (*.*)|*.*" };
         if (dlg.ShowDialog() == true)
         {
-            AddProcessByNameOrPath(dlg.FileName, dlg.FileName);
-            ModalProcessInputBox.Text = string.Empty;
-            AddTaskOverlay.Visibility = Visibility.Collapsed;
+            string? targetGroupId = (ModalTargetGroupCombo.SelectedItem as ComboBoxItem)?.Tag as string;
+            AddTaskToTarget(Path.GetFileName(dlg.FileName), dlg.FileName, string.Empty, targetGroupId);
+            AddTaskModalOverlay.Visibility = Visibility.Collapsed;
         }
     }
 
-    private void ConfirmAddTaskFromModal_Click(object sender, RoutedEventArgs e)
+    private void ModalConfirmAdd_Click(object sender, RoutedEventArgs e)
     {
-        if (ActiveProcessesModalList.SelectedItem is ActiveProcessInfo selected)
+        string raw = ModalProcessInput.Text.Trim();
+        if (string.IsNullOrWhiteSpace(raw)) return;
+
+        var picked = ModalActiveProcessesList.SelectedItem as ActiveProcessInfo;
+        string exePath = picked != null && string.Equals(picked.ProcessName, ProcessBlockerEngine.NormalizeExeName(raw), StringComparison.OrdinalIgnoreCase)
+            ? picked.ExecutablePath : string.Empty;
+        string desc = picked?.Description ?? string.Empty;
+        string? targetGroupId = (ModalTargetGroupCombo.SelectedItem as ComboBoxItem)?.Tag as string;
+
+        AddTaskToTarget(raw, exePath, desc, targetGroupId);
+        AddTaskModalOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void ModalCancelAdd_Click(object sender, RoutedEventArgs e) => AddTaskModalOverlay.Visibility = Visibility.Collapsed;
+
+    // Group & Single-App Conditional Rule Editor Modal
+    private void OpenNewGroupModal_Click(object sender, RoutedEventArgs e)
+    {
+        _editingGroup = null;
+        _editingSingleTask = null;
+        RuleModalTitleText.Text = _loc.IsSpanish ? "Crear Nuevo Grupo con Regla" : "Create New App Group & Rule";
+        RuleModalGroupNameRow.Visibility = Visibility.Visible;
+        RuleModalAppsRow.Visibility = Visibility.Visible;
+        RuleNameInput.Text = string.Empty;
+        SelectComboByTag(RuleModeCombo, "BlockWhenParentInactive");
+        RuleAnchorsInput.Text = string.Empty;
+        RuleGroupAppsInput.Text = string.Empty;
+        RuleEditorModalOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void EditGroupRule_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: TaskGroup grp }) return;
+        _editingGroup = grp;
+        _editingSingleTask = null;
+        RuleModalTitleText.Text = (_loc.IsSpanish ? "Editar Regla del Grupo: " : "Edit Group Rule: ") + grp.Name;
+        RuleModalGroupNameRow.Visibility = Visibility.Visible;
+        RuleModalAppsRow.Visibility = Visibility.Visible;
+        RuleNameInput.Text = grp.Name;
+        SelectComboByTag(RuleModeCombo, grp.Mode.ToString());
+        RuleAnchorsInput.Text = string.Join(", ", grp.AnchorProcesses);
+        RuleGroupAppsInput.Text = string.Join(", ", grp.Tasks.Select(t => t.ProcessName));
+        RuleEditorModalOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void EditSingleTaskRule_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: BlockedTaskItem task }) return;
+        _editingGroup = null;
+        _editingSingleTask = task;
+        RuleModalTitleText.Text = (_loc.IsSpanish ? "Regla Individual: " : "Single App Rule: ") + task.ProcessName;
+        RuleModalGroupNameRow.Visibility = Visibility.Collapsed;
+        RuleModalAppsRow.Visibility = Visibility.Collapsed;
+        SelectComboByTag(RuleModeCombo, task.RuleMode.ToString());
+        RuleAnchorsInput.Text = task.AnchorProcessesRaw;
+        RuleEditorModalOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void RuleModalCancel_Click(object sender, RoutedEventArgs e) => RuleEditorModalOverlay.Visibility = Visibility.Collapsed;
+
+    private void RuleModalSave_Click(object sender, RoutedEventArgs e)
+    {
+        string modeTag = GetSelectedComboTag(RuleModeCombo, "AlwaysBlock");
+        TaskRuleMode mode = Enum.TryParse<TaskRuleMode>(modeTag, out var parsed) ? parsed : TaskRuleMode.AlwaysBlock;
+
+        var anchors = RuleAnchorsInput.Text
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(ProcessBlockerEngine.NormalizeExeName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (_editingSingleTask != null)
         {
-            AddProcessByNameOrPath(selected.ProcessName, selected.ExecutablePath, selected.Description);
-            ModalProcessInputBox.Text = string.Empty;
-            AddTaskOverlay.Visibility = Visibility.Collapsed;
+            _editingSingleTask.RuleMode = mode;
+            _editingSingleTask.AnchorProcessesRaw = string.Join(", ", anchors);
+            _editingSingleTask.RefreshLocalization();
+        }
+        else
+        {
+            string name = RuleNameInput.Text.Trim();
+            if (string.IsNullOrWhiteSpace(name))
+                name = _loc.IsSpanish ? "Grupo Personalizado" : "Custom Group";
+
+            var appNames = RuleGroupAppsInput.Text
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(ProcessBlockerEngine.NormalizeExeName)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            TaskGroup grp = _editingGroup ?? new TaskGroup { BadgeColor = "#38BDF8", IsEnabled = true };
+            grp.Name = name;
+            grp.Mode = mode;
+            grp.AnchorProcesses.Clear();
+            foreach (var a in anchors) grp.AnchorProcesses.Add(a);
+
+            // Sync tasks inside group preserving existing block counts
+            var existingMap = grp.Tasks.ToDictionary(t => t.ProcessName, StringComparer.OrdinalIgnoreCase);
+            grp.Tasks.Clear();
+            foreach (var exe in appNames)
+            {
+                if (existingMap.TryGetValue(exe, out var old))
+                    grp.Tasks.Add(old);
+                else
+                    grp.Tasks.Add(new BlockedTaskItem
+                    {
+                        IsEnabled = true,
+                        ProcessName = exe,
+                        GroupId = grp.Id,
+                        Description = BlockedTaskItem.InferDefaultDescription(exe),
+                        Icon = IconExtractorService.GetFastBadgeOrCachedIcon(exe)
+                    });
+            }
+
+            if (_editingGroup == null)
+                _taskGroups.Add(grp);
+
+            grp.RefreshSummaries();
+            IconExtractorService.ResolveIconsInBackgroundAsync(grp.Tasks, Dispatcher);
+        }
+
+        RuleEditorModalOverlay.Visibility = Visibility.Collapsed;
+        SaveAllConfig();
+        _engine.ForceScanNow();
+    }
+
+    // ==================== FIREWALL BLOCKER (PRINCE-JACOB) ====================
+
+    private void FwFolderPathBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (FwFolderPlaceholder != null)
+            FwFolderPlaceholder.Visibility = string.IsNullOrEmpty(FwFolderPathBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void FwBrowseFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new Forms.FolderBrowserDialog
+        {
+            Description = _loc.IsSpanish ? "Selecciona la carpeta a escanear (.exe)" : "Select folder to scan for .exe files"
+        };
+        if (dlg.ShowDialog() == Forms.DialogResult.OK)
+        {
+            FwFolderPathBox.Text = dlg.SelectedPath;
+            FwFolderPlaceholder.Visibility = Visibility.Collapsed;
+            FwScanFolder_Click(sender, e);
+        }
+    }
+
+    private async void FwScanFolder_Click(object sender, RoutedEventArgs e)
+    {
+        string folder = FwFolderPathBox.Text.Trim();
+        FwFolderPlaceholder.Visibility = string.IsNullOrEmpty(folder) ? Visibility.Visible : Visibility.Collapsed;
+
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+        {
+            SetStatus(_loc.IsSpanish ? "Carpeta inválida o no encontrada." : "Invalid folder path or folder does not exist.");
             return;
         }
 
-        string manual = ModalProcessInputBox.Text.Trim();
-        if (!string.IsNullOrWhiteSpace(manual))
+        SetStatus(_loc.IsSpanish ? "Escaneando archivos .exe y reglas de Firewall..." : "Scanning .exe files and Windows Firewall status...");
+        var scanned = await _firewallService.ScanFolderAsync(folder);
+        _firewallItems.Clear();
+        foreach (var item in scanned) _firewallItems.Add(item);
+        FwStatusCountText.Text = $"{_firewallItems.Count} executables";
+        SetStatus(_loc.IsSpanish ? $"Escaneo completo: {_firewallItems.Count} ejecutables encontrados." : $"Scan complete: {_firewallItems.Count} executables found.");
+    }
+
+    private void FwAddSingleExe_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Executables (*.exe)|*.exe" };
+        if (dlg.ShowDialog() == true)
         {
-            AddProcessByNameOrPath(manual);
-            ModalProcessInputBox.Text = string.Empty;
-            AddTaskOverlay.Visibility = Visibility.Collapsed;
+            if (!_firewallItems.Any(i => string.Equals(i.FullPath, dlg.FileName, StringComparison.OrdinalIgnoreCase)))
+            {
+                _firewallItems.Add(new FirewallExeItem
+                {
+                    IsSelected = true,
+                    FileName = Path.GetFileName(dlg.FileName),
+                    FullPath = dlg.FileName,
+                    DirectoryPath = Path.GetDirectoryName(dlg.FileName) ?? string.Empty,
+                    Icon = IconExtractorService.GetIconForProcess(Path.GetFileName(dlg.FileName), dlg.FileName)
+                });
+                FwStatusCountText.Text = $"{_firewallItems.Count} executables";
+            }
         }
     }
 
-    // ==================== CONDITIONAL BLOCKING & PROFILES (SYNCED WITH QUICK PROFILES) ====================
-
-    private void ConditionalRulesListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void FwLoadManaged_Click(object sender, RoutedEventArgs e)
     {
-        if (ConditionalRulesListBox.SelectedItem is not ConditionalRule rule) return;
-
-        RuleNameBox.Text = rule.Name;
-        RuleDescBox.Text = rule.Description;
-        RuleModeCombo.SelectedIndex = rule.Mode switch
-        {
-            ConditionalRuleMode.BlockWhenParentInactive => 0,
-            ConditionalRuleMode.BlockWhenParentActive => 1,
-            ConditionalRuleMode.ProfileAlwaysBlock => 2,
-            _ => 0
-        };
-        RuleKillOnExitCheck.IsChecked = rule.KillOnParentExit;
-        RuleAnchorsBox.Text = string.Join(", ", rule.AnchorProcesses);
-        RuleTargetsBox.Text = string.Join(", ", rule.TargetProcesses);
+        SetStatus(_loc.IsSpanish ? "Consultando reglas bloqueadas en Windows Firewall..." : "Loading managed Windows Firewall blocks...");
+        var blocked = await _firewallService.GetManagedBlockedExecutablesAsync();
+        _firewallItems.Clear();
+        foreach (var item in blocked) _firewallItems.Add(item);
+        FwStatusCountText.Text = $"{_firewallItems.Count} blocked";
+        SetStatus(_loc.IsSpanish ? $"{_firewallItems.Count} ejecutables bloqueados cargados." : $"Loaded {_firewallItems.Count} firewall-blocked executables.");
     }
 
-    private void ConditionalRuleToggle_Click(object sender, RoutedEventArgs e)
+    private void FwSelectAll_Click(object sender, RoutedEventArgs e)
     {
+        bool anyUnchecked = _firewallItems.Any(i => !i.IsSelected);
+        foreach (var i in _firewallItems) i.IsSelected = anyUnchecked;
+    }
+
+    private void FwClearList_Click(object sender, RoutedEventArgs e)
+    {
+        _firewallItems.Clear();
+        FwStatusCountText.Text = "0 executables";
+    }
+
+    private async void FwBlockSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _firewallItems.Where(i => i.IsSelected).ToList();
+        if (selected.Count == 0)
+        {
+            SetStatus(_loc.IsSpanish ? "No hay ejecutables seleccionados." : "No executables selected.");
+            return;
+        }
+
+        int count = await _firewallService.BlockExecutablesAsync(selected);
+        string msg = _loc.IsSpanish
+            ? $"Firewall: {count} ejecutable(s) bloqueados (Entrada y Salida)."
+            : $"Firewall: {count} executable(s) blocked (Inbound & Outbound).";
+        SetStatus(msg);
+        LogActivity(msg);
+    }
+
+    private async void FwRemoveBlock_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _firewallItems.Where(i => i.IsSelected).ToList();
+        if (selected.Count == 0)
+        {
+            SetStatus(_loc.IsSpanish ? "No hay ejecutables seleccionados." : "No executables selected.");
+            return;
+        }
+
+        int count = await _firewallService.RemoveBlocksAsync(selected);
+        string msg = _loc.IsSpanish
+            ? $"Firewall: bloqueo eliminado de {count} ejecutable(s)."
+            : $"Firewall: removed block rules for {count} executable(s).";
+        SetStatus(msg);
+        LogActivity(msg);
+    }
+
+    // ==================== 4 NATIVE WINDOWS MODS ====================
+
+    private void SyncModsControlsFromPrefs()
+    {
+        bool prev = _isInitializing;
+        _isInitializing = true;
+        var m = _state.Preferences.Mods;
+
+        ModTranslucentSwitch.IsChecked = m.TranslucentWindowsEnabled;
+        SelectComboByTag(ModTranslucentEffectCombo, m.TranslucentEffect);
+        ModTranslucentOpacitySlider.Value = Math.Clamp(m.TranslucentOpacity, 20, 95);
+        ModTranslucentOpacityText.Text = $"{m.TranslucentOpacity}%";
+        ModTranslucentExcludeFsCheck.IsChecked = m.TranslucentExcludeFullscreen;
+
+        ModTaskbarHoverSwitch.IsChecked = m.TaskbarHoverFadeEnabled;
+        ModTbHiddenOpacitySlider.Value = Math.Clamp(m.TaskbarHiddenOpacity, 0, 100);
+        ModTbHiddenOpacityText.Text = $"{m.TaskbarHiddenOpacity}%";
+        ModTbHideDelaySlider.Value = Math.Clamp(m.TaskbarHideDelayMs, 0, 2000);
+        ModTbHideDelayText.Text = $"{m.TaskbarHideDelayMs} ms";
+        ModTbFadeDurationSlider.Value = Math.Clamp(m.TaskbarFadeDurationMs, 0, 800);
+        ModTbFadeDurationText.Text = $"{m.TaskbarFadeDurationMs} ms";
+
+        ModIslandMediaSwitch.IsChecked = m.IslandMediaEnabled;
+        SelectComboByTag(ModIslandPosCombo, m.IslandPosition);
+        ModIslandOpacitySlider.Value = Math.Clamp(m.IslandOpacity, 25, 100);
+        ModIslandOpacityText.Text = $"{m.IslandOpacity}%";
+        ModIslandAutoHideCheck.IsChecked = m.IslandAutoHideWhenIdle;
+        ModIslandAlbumArtCheck.IsChecked = m.IslandShowAlbumArt;
+
+        ModDockSwitch.IsChecked = m.GamerDockEnabled;
+        SelectComboByTag(ModDockCurveCombo, m.DockAnimationCurve);
+        ModDockScaleSlider.Value = Math.Clamp(m.DockMaxScalePercent, 110, 180);
+        ModDockScaleText.Text = $"{m.DockMaxScalePercent}%";
+        ModDockRadiusSlider.Value = Math.Clamp(m.DockEffectRadiusPx, 60, 220);
+        ModDockRadiusText.Text = $"{m.DockEffectRadiusPx} px";
+
+        _isInitializing = prev;
+    }
+
+    private void ApplyAllWindowsModsState()
+    {
+        var m = _state.Preferences.Mods;
+        _translucentMod.SetEnabled(m.TranslucentWindowsEnabled, m);
+        _taskbarHoverMod.SetEnabled(m.TaskbarHoverFadeEnabled, m);
+
+        if (m.IslandMediaEnabled) _mediaIsland.StartMod(m);
+        else _mediaIsland.StopMod();
+
+        if (m.GamerDockEnabled) _gamerDock.StartMod(m);
+        else _gamerDock.StopMod();
+
+        UpdateTrayCheckStates();
+    }
+
+    private void ModTranslucentSwitch_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        _state.Preferences.Mods.TranslucentWindowsEnabled = ModTranslucentSwitch.IsChecked == true;
+        _translucentMod.SetEnabled(_state.Preferences.Mods.TranslucentWindowsEnabled, _state.Preferences.Mods);
+        UpdateTrayCheckStates();
         SaveAllConfig();
-        UpdateCountersUi();
-        _engine.ForceScanNow();
     }
 
-    private void CreateNewConditionalRule_Click(object sender, RoutedEventArgs e)
+    private void ModTaskbarHoverSwitch_Click(object sender, RoutedEventArgs e)
     {
-        bool es = _loc.IsSpanish;
-        var newRule = new ConditionalRule
-        {
-            Name = es ? $"Perfil Personalizado {_conditionalRules.Count + 1}" : $"Custom Profile {_conditionalRules.Count + 1}",
-            Description = es
-                ? "Bloquea procesos secundarios cuando el programa principal no está en ejecución."
-                : "Blocks background target processes when the main parent app is not running.",
-            BadgeColor = "#38BDF8",
-            IsEnabled = true,
-            KillOnParentExit = true,
-            Mode = ConditionalRuleMode.BlockWhenParentInactive,
-            AnchorProcesses = new ObservableCollection<string> { "MainApp.exe" },
-            TargetProcesses = new ObservableCollection<string> { "HelperService.exe" }
-        };
-        _conditionalRules.Add(newRule);
-        ConditionalRulesListBox.SelectedItem = newRule;
-        RebuildQuickProfilesSidebar();
+        if (_isInitializing) return;
+        _state.Preferences.Mods.TaskbarHoverFadeEnabled = ModTaskbarHoverSwitch.IsChecked == true;
+        _taskbarHoverMod.SetEnabled(_state.Preferences.Mods.TaskbarHoverFadeEnabled, _state.Preferences.Mods);
+        UpdateTrayCheckStates();
         SaveAllConfig();
-        UpdateCountersUi();
     }
 
-    private void SaveConditionalRuleChanges_Click(object sender, RoutedEventArgs e)
+    private void ModIslandMediaSwitch_Click(object sender, RoutedEventArgs e)
     {
-        if (ConditionalRulesListBox.SelectedItem is not ConditionalRule rule) return;
-
-        rule.Name = string.IsNullOrWhiteSpace(RuleNameBox.Text) ? "Profile" : RuleNameBox.Text.Trim();
-        rule.Description = RuleDescBox.Text.Trim();
-        rule.Mode = RuleModeCombo.SelectedIndex switch
-        {
-            0 => ConditionalRuleMode.BlockWhenParentInactive,
-            1 => ConditionalRuleMode.BlockWhenParentActive,
-            _ => ConditionalRuleMode.ProfileAlwaysBlock
-        };
-        rule.KillOnParentExit = RuleKillOnExitCheck.IsChecked == true;
-
-        rule.AnchorProcesses.Clear();
-        foreach (var part in RuleAnchorsBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            rule.AnchorProcesses.Add(ProcessBlockerEngine.NormalizeExeName(part));
-
-        rule.TargetProcesses.Clear();
-        foreach (var part in RuleTargetsBox.Text.Split([',', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            rule.TargetProcesses.Add(ProcessBlockerEngine.NormalizeExeName(part));
-
-        rule.BadgeColor = GetColorForGroupName(rule.Name);
-        rule.RefreshSummaries();
-        _conditionalRulesView?.Refresh();
-
-        RebuildQuickProfilesSidebar();
+        if (_isInitializing) return;
+        _state.Preferences.Mods.IslandMediaEnabled = ModIslandMediaSwitch.IsChecked == true;
+        if (_state.Preferences.Mods.IslandMediaEnabled) _mediaIsland.StartMod(_state.Preferences.Mods);
+        else _mediaIsland.StopMod();
+        UpdateTrayCheckStates();
         SaveAllConfig();
-        _engine.ForceScanNow();
-
-        FooterStatusText.Text = _loc.IsSpanish
-            ? $"Perfil '{rule.Name}' actualizado en Perfiles Rápidos."
-            : $"Profile '{rule.Name}' saved and updated in Quick Profiles.";
     }
 
-    private void DeleteConditionalRule_Click(object sender, RoutedEventArgs e)
+    private void ModDockSwitch_Click(object sender, RoutedEventArgs e)
     {
-        if (ConditionalRulesListBox.SelectedItem is ConditionalRule rule)
+        if (_isInitializing) return;
+        _state.Preferences.Mods.GamerDockEnabled = ModDockSwitch.IsChecked == true;
+        if (_state.Preferences.Mods.GamerDockEnabled) _gamerDock.StartMod(_state.Preferences.Mods);
+        else _gamerDock.StopMod();
+        UpdateTrayCheckStates();
+        SaveAllConfig();
+    }
+
+    private void ModSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (ModTranslucentOpacityText == null) return;
+        ModTranslucentOpacityText.Text = $"{(int)Math.Round(ModTranslucentOpacitySlider.Value)}%";
+        ModTbHiddenOpacityText.Text = $"{(int)Math.Round(ModTbHiddenOpacitySlider.Value)}%";
+        ModTbHideDelayText.Text = $"{(int)Math.Round(ModTbHideDelaySlider.Value)} ms";
+        ModTbFadeDurationText.Text = $"{(int)Math.Round(ModTbFadeDurationSlider.Value)} ms";
+        ModIslandOpacityText.Text = $"{(int)Math.Round(ModIslandOpacitySlider.Value)}%";
+        ModDockScaleText.Text = $"{(int)Math.Round(ModDockScaleSlider.Value)}%";
+        ModDockRadiusText.Text = $"{(int)Math.Round(ModDockRadiusSlider.Value)} px";
+
+        if (_isInitializing) return;
+        PushModSettingsFromUi();
+    }
+
+    private void ModSettingChanged(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        PushModSettingsFromUi();
+    }
+
+    private void PushModSettingsFromUi()
+    {
+        var m = _state.Preferences.Mods;
+        m.TranslucentEffect = GetSelectedComboTag(ModTranslucentEffectCombo, "Acrylic");
+        m.TranslucentOpacity = (int)Math.Round(ModTranslucentOpacitySlider.Value);
+        m.TranslucentExcludeFullscreen = ModTranslucentExcludeFsCheck.IsChecked == true;
+
+        m.TaskbarHiddenOpacity = (int)Math.Round(ModTbHiddenOpacitySlider.Value);
+        m.TaskbarHideDelayMs = (int)Math.Round(ModTbHideDelaySlider.Value);
+        m.TaskbarFadeDurationMs = (int)Math.Round(ModTbFadeDurationSlider.Value);
+
+        m.IslandPosition = GetSelectedComboTag(ModIslandPosCombo, "TaskbarRight");
+        m.IslandOpacity = (int)Math.Round(ModIslandOpacitySlider.Value);
+        m.IslandAutoHideWhenIdle = ModIslandAutoHideCheck.IsChecked == true;
+        m.IslandShowAlbumArt = ModIslandAlbumArtCheck.IsChecked == true;
+
+        m.DockAnimationCurve = GetSelectedComboTag(ModDockCurveCombo, "Cosine");
+        m.DockMaxScalePercent = (int)Math.Round(ModDockScaleSlider.Value);
+        m.DockEffectRadiusPx = (int)Math.Round(ModDockRadiusSlider.Value);
+
+        _translucentMod.Configure(m);
+        _taskbarHoverMod.Configure(m);
+        _mediaIsland.ApplySettings(m);
+        _gamerDock.ApplySettings(m);
+        SaveAllConfig();
+    }
+
+    private void ModDockPinApp_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Executables (*.exe)|*.exe" };
+        if (dlg.ShowDialog() == true)
         {
-            string deletedName = rule.Name;
-            _conditionalRules.Remove(rule);
-            if (_conditionalRules.Count > 0)
-                ConditionalRulesListBox.SelectedIndex = 0;
-
-            if (string.Equals(_activeProfileFilter, deletedName, StringComparison.OrdinalIgnoreCase))
-                _activeProfileFilter = string.Empty;
-
-            RebuildQuickProfilesSidebar();
-            SaveAllConfig();
-            UpdateCountersUi();
+            if (!_state.Preferences.Mods.DockPinnedApps.Contains(dlg.FileName, StringComparer.OrdinalIgnoreCase))
+            {
+                _state.Preferences.Mods.DockPinnedApps.Add(dlg.FileName);
+                SaveAllConfig();
+                if (_state.Preferences.Mods.GamerDockEnabled)
+                    _gamerDock.StartMod(_state.Preferences.Mods);
+            }
         }
     }
 
-    // ==================== WINDOWS STARTUP MANAGER ====================
+    // ==================== STARTUP MANAGER & HOSTS MANAGER (100% PRESERVED) ====================
+
+    private void RefreshStartup_Click(object sender, RoutedEventArgs e) => RefreshStartupEntriesList();
 
     private void RefreshStartupEntriesList()
     {
-        _startupEntries.Clear();
-        foreach (var entry in _startupService.GetStartupEntries())
-            _startupEntries.Add(entry);
+        _ = Task.Run(() =>
+        {
+            var entries = _startupService.GetStartupEntries();
+            Dispatcher.InvokeAsync(() =>
+            {
+                _startupEntries.Clear();
+                foreach (var entry in entries) _startupEntries.Add(entry);
+            });
+        });
     }
 
-    private void RefreshStartupItems_Click(object sender, RoutedEventArgs e) => RefreshStartupEntriesList();
-
-    private void StartupItemToggle_Click(object sender, RoutedEventArgs e)
+    private void StartupToggle_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.CheckBox { Tag: StartupEntry entry } cb)
+        if (sender is FrameworkElement { DataContext: StartupEntry entry })
         {
-            bool targetState = cb.IsChecked == true;
-            bool ok = _startupService.ToggleStartupEntry(entry, targetState);
+            bool desired = entry.IsEnabled;
+            bool ok = _startupService.ToggleStartupEntry(entry, desired);
             if (!ok)
             {
-                entry.IsEnabled = !targetState;
-                cb.IsChecked = entry.IsEnabled;
-                FooterStatusText.Text = _loc.IsSpanish
-                    ? $"No se pudo cambiar el inicio automático de '{entry.Name}' (permisos insuficientes o bloqueado por directiva)."
-                    : $"Could not change startup state for '{entry.Name}' (insufficient permissions or policy-locked).";
-                return;
+                entry.IsEnabled = !desired;
+                SetStatus(_loc.IsSpanish ? "No se pudo cambiar el estado (protegido por Windows)." : "Could not toggle startup entry (protected by Windows policy).");
             }
-            FooterStatusText.Text = _loc.IsSpanish
-                ? $"Inicio automático de '{entry.Name}': {(targetState ? "Habilitado" : "Deshabilitado")}."
-                : $"Startup entry '{entry.Name}': {(targetState ? "Enabled" : "Disabled")}.";
         }
     }
 
-    private void AddStartupProgram_Click(object sender, RoutedEventArgs e)
+    private void DeleteStartupEntry_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog
+        if (sender is FrameworkElement { Tag: StartupEntry entry })
         {
-            Title = _loc.IsSpanish ? "Seleccionar programa (.exe) para agregar al Inicio" : "Select program (.exe) to add to Windows Startup",
-            Filter = "Windows Executables (*.exe)|*.exe"
-        };
+            if (_startupService.DeleteStartupEntry(entry))
+                _startupEntries.Remove(entry);
+        }
+    }
 
+    private void AddStartupApp_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Executables (*.exe)|*.exe" };
         if (dlg.ShowDialog() == true)
         {
             string name = Path.GetFileNameWithoutExtension(dlg.FileName);
             if (_startupService.AddCurrentUserStartupEntry(name, dlg.FileName))
-            {
                 RefreshStartupEntriesList();
-                FooterStatusText.Text = _loc.IsSpanish
-                    ? $"Se agregó '{name}' al Inicio de Windows."
-                    : $"Added '{name}' to Windows Startup.";
-            }
         }
     }
-
-    private void DeleteStartupItem_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is System.Windows.Controls.Button { Tag: StartupEntry entry })
-        {
-            if (_startupService.DeleteStartupEntry(entry))
-            {
-                _startupEntries.Remove(entry);
-                FooterStatusText.Text = _loc.IsSpanish
-                    ? $"Se eliminó '{entry.Name}' del Inicio de Windows."
-                    : $"Removed '{entry.Name}' from Windows Startup.";
-            }
-        }
-    }
-
-    // ==================== HOSTS FILE MANAGER (ADMIN) ====================
 
     private void RefreshHostsEntriesList()
     {
-        try
+        _ = Task.Run(() =>
         {
-            _hostEntries.Clear();
-            foreach (var entry in _hostsService.LoadEntries())
-                _hostEntries.Add(entry);
-            HostsRevertBtn.IsEnabled = _hostsService.HasBackup;
-        }
-        catch { }
+            var entries = _hostsService.LoadEntries();
+            Dispatcher.InvokeAsync(() =>
+            {
+                _hostEntries.Clear();
+                foreach (var h in entries) _hostEntries.Add(h);
+            });
+        });
     }
 
     private void HostsAddEntry_Click(object sender, RoutedEventArgs e)
     {
-        string ip = HostIpComboBox.Text.Trim();
-        if (string.IsNullOrWhiteSpace(ip)) ip = "0.0.0.0";
+        string ip = HostIpPresetCombo.Text.Trim();
+        string domain = HostDomainInput.Text.Trim();
+        if (string.IsNullOrWhiteSpace(ip) || string.IsNullOrWhiteSpace(domain)) return;
 
-        string domain = HostDomainInputBox.Text.Trim();
-        if (string.IsNullOrWhiteSpace(domain)) return;
-
-        string comment = HostCommentInputBox.Text.Trim();
-        if (string.IsNullOrWhiteSpace(comment))
-            comment = "Blocked by Win Task Blocker";
-
-        _hostEntries.Insert(0, new HostEntryItem
+        _hostEntries.Add(new HostEntryItem
         {
             IsEnabled = true,
             IpAddress = ip,
             Domain = domain,
-            Comment = comment
+            Comment = HostCommentInput.Text.Trim()
         });
-
-        HostDomainInputBox.Text = string.Empty;
-        HostCommentInputBox.Text = string.Empty;
-
-        FooterStatusText.Text = _loc.IsSpanish
-            ? $"Entrada agregada ({ip} -> {domain}). Haz clic en 'Guardar Hosts' para aplicar."
-            : $"Entry added ({ip} -> {domain}). Click 'Save Hosts' to apply changes.";
+        HostDomainInput.Text = string.Empty;
+        HostCommentInput.Text = string.Empty;
     }
 
-    private void DeleteHostEntryRow_Click(object sender, RoutedEventArgs e)
+    private void HostsDeleteEntry_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.Button { Tag: HostEntryItem item })
-        {
+        if (sender is FrameworkElement { Tag: HostEntryItem item })
             _hostEntries.Remove(item);
-        }
     }
 
-    private void HostsSelectAllCheckBox_Click(object sender, RoutedEventArgs e)
+    private void HostsBackup_Click(object sender, RoutedEventArgs e)
     {
-        bool enable = HostsSelectAllCheckBox.IsChecked == true;
-        foreach (var entry in _hostEntries)
-            entry.IsEnabled = enable;
+        _hostsService.CreateBackup();
+        SetStatus(_loc.IsSpanish ? "Respaldo de archivo Hosts creado." : "Hosts file backup created.");
+    }
+
+    private void HostsRevert_Click(object sender, RoutedEventArgs e)
+    {
+        if (_hostsService.RestoreLastBackup())
+        {
+            RefreshHostsEntriesList();
+            SetStatus(_loc.IsSpanish ? "Archivo Hosts restaurado desde el respaldo." : "Hosts file restored from backup.");
+        }
     }
 
     private void HostsSave_Click(object sender, RoutedEventArgs e)
@@ -1104,108 +1464,93 @@ public partial class MainWindow : Window
         try
         {
             _hostsService.SaveEntries(_hostEntries);
-            HostsRevertBtn.IsEnabled = _hostsService.HasBackup;
-            FooterStatusText.Text = _loc.IsSpanish
-                ? "Archivo hosts guardado y caché DNS limpiada correctamente."
-                : "Hosts file saved and DNS cache flushed successfully.";
+            SetStatus(_loc.IsSpanish ? "Archivo Hosts guardado y caché DNS limpiada." : "Hosts file saved and DNS cache flushed.");
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show(
-                _loc.IsSpanish
-                    ? $"No se pudo guardar el archivo hosts (se requieren permisos de administrador):\n{ex.Message}"
-                    : $"Could not save hosts file (Administrator privileges required):\n{ex.Message}",
-                "Win Task Blocker",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show(ex.Message, "Hosts Manager", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
-    private void HostsBackup_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            _hostsService.CreateBackup();
-            HostsRevertBtn.IsEnabled = _hostsService.HasBackup;
-            FooterStatusText.Text = _loc.IsSpanish
-                ? $"Respaldo creado en {_hostsService.BackupFilePath}"
-                : $"Backup created at {_hostsService.BackupFilePath}";
-        }
-        catch (Exception ex)
-        {
-            System.Windows.MessageBox.Show(ex.Message, "Win Task Blocker", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    private void HostsRevert_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            if (_hostsService.RestoreLastBackup())
-            {
-                RefreshHostsEntriesList();
-                FooterStatusText.Text = _loc.IsSpanish
-                    ? "Archivo hosts restaurado al último respaldo y caché DNS limpiada."
-                    : "Hosts file reverted to last backup and DNS cache flushed.";
-            }
-            else
-            {
-                FooterStatusText.Text = _loc.IsSpanish
-                    ? "No se encontró ningún respaldo previo."
-                    : "No previous backup file found.";
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Windows.MessageBox.Show(ex.Message, "Win Task Blocker", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    // ==================== PREFERENCES & CRYSTAL APPEARANCE (PERSISTED AUTOMATICALLY) ====================
+    // ==================== PREFERENCES & CRYSTAL GLASS (OPACITY BUG FIXED) ====================
 
     private void BindPreferencesToUi()
     {
-        var p = _persistedState.Preferences;
+        var p = _state.Preferences;
         PrefLaunchStartup.IsChecked = p.LaunchAtWindowsStartup;
         PrefStartMinimized.IsChecked = p.StartMinimizedOnWindowsStartup;
         PrefShowForeground.IsChecked = p.ShowInForegroundOnStart;
         PrefMinimizeTray.IsChecked = p.MinimizeToTrayOnClose;
         PrefStartMonitoring.IsChecked = p.StartMonitoringOnAppStart;
         PrefShowNotification.IsChecked = p.ShowNotificationWhenBlocked;
-        PrefMonitorModeOnly.IsChecked = p.MonitorModeOnly;
-        PrefFastRealtime.IsChecked = p.FastRealtimeCheck;
+        PrefMonitorMode.IsChecked = p.MonitorModeOnly;
+        PrefRealtime.IsChecked = p.FastRealtimeCheck;
         PrefEnableLog.IsChecked = p.EnableLogOnFile;
-        PrefWarnLogSize.IsChecked = p.WarnIfLogExceedsSize;
-        PrefMaxLogMbBox.Text = p.MaxLogSizeMb.ToString("F1");
-        PrefLogEditorBox.Text = p.DefaultLogEditor;
+
+        PrefPollMsBox.Text = p.MonitorPollMs.ToString();
+        PrefAlertTempBox.Text = p.AlertTempC.ToString();
+        PrefAlertCpuBox.Text = p.AlertCpuPct.ToString();
+        PrefAlertGpuBox.Text = p.AlertGpuPct.ToString();
+        PrefAlertRamBox.Text = p.AlertRamPct.ToString();
+        PrefAlertDiskBox.Text = p.AlertDiskFreePct.ToString();
+        SelectComboByTag(PrefAlertSoundCombo, p.AlertSound);
+
+        PrefDashCpu.IsChecked = p.DashShowCpu;
+        PrefDashGpu.IsChecked = p.DashShowGpu;
+        PrefDashRam.IsChecked = p.DashShowRam;
+        PrefDashFps.IsChecked = p.DashShowFps;
+        PrefDashCharts.IsChecked = p.DashShowCharts;
+        PrefDashDrives.IsChecked = p.DashShowDrives;
+
         GlassOpacitySlider.Value = Math.Clamp(p.GlassOpacity, 0.15, 0.95);
         GlassOpacityPercentText.Text = $"{(int)Math.Round(GlassOpacitySlider.Value * 100)}%";
     }
 
     private void SavePreferences_Click(object sender, RoutedEventArgs e)
     {
-        var p = _persistedState.Preferences;
+        var p = _state.Preferences;
         p.LaunchAtWindowsStartup = PrefLaunchStartup.IsChecked == true;
         p.StartMinimizedOnWindowsStartup = PrefStartMinimized.IsChecked == true;
         p.ShowInForegroundOnStart = PrefShowForeground.IsChecked == true;
         p.MinimizeToTrayOnClose = PrefMinimizeTray.IsChecked == true;
         p.StartMonitoringOnAppStart = PrefStartMonitoring.IsChecked == true;
         p.ShowNotificationWhenBlocked = PrefShowNotification.IsChecked == true;
-        p.MonitorModeOnly = PrefMonitorModeOnly.IsChecked == true;
-        p.FastRealtimeCheck = PrefFastRealtime.IsChecked == true;
+        p.MonitorModeOnly = PrefMonitorMode.IsChecked == true;
+        p.FastRealtimeCheck = PrefRealtime.IsChecked == true;
         p.EnableLogOnFile = PrefEnableLog.IsChecked == true;
-        p.WarnIfLogExceedsSize = PrefWarnLogSize.IsChecked == true;
-        if (double.TryParse(PrefMaxLogMbBox.Text, out double maxMb))
-            p.MaxLogSizeMb = maxMb;
-        p.DefaultLogEditor = PrefLogEditorBox.Text.Trim();
-        p.GlassOpacity = GlassOpacitySlider.Value;
 
+        if (int.TryParse(PrefPollMsBox.Text, out int poll)) p.MonitorPollMs = Math.Clamp(poll, 250, 5000);
+        if (int.TryParse(PrefAlertTempBox.Text, out int temp)) p.AlertTempC = Math.Clamp(temp, 40, 115);
+        if (int.TryParse(PrefAlertCpuBox.Text, out int cpu)) p.AlertCpuPct = Math.Clamp(cpu, 50, 100);
+        if (int.TryParse(PrefAlertGpuBox.Text, out int gpu)) p.AlertGpuPct = Math.Clamp(gpu, 50, 100);
+        if (int.TryParse(PrefAlertRamBox.Text, out int ram)) p.AlertRamPct = Math.Clamp(ram, 50, 100);
+        if (int.TryParse(PrefAlertDiskBox.Text, out int disk)) p.AlertDiskFreePct = Math.Clamp(disk, 1, 50);
+        p.AlertSound = GetSelectedComboTag(PrefAlertSoundCombo, "none");
+
+        p.DashShowCpu = PrefDashCpu.IsChecked == true;
+        p.DashShowGpu = PrefDashGpu.IsChecked == true;
+        p.DashShowRam = PrefDashRam.IsChecked == true;
+        p.DashShowFps = PrefDashFps.IsChecked == true;
+        p.DashShowCharts = PrefDashCharts.IsChecked == true;
+        p.DashShowDrives = PrefDashDrives.IsChecked == true;
+
+        ApplyDashboardWidgetVisibility();
         StartupManagerService.SetSelfStartup(p.LaunchAtWindowsStartup, p.StartMinimizedOnWindowsStartup);
-        _engine.Configure(_blockedTasks, _conditionalRules, p);
+        _hwMonitor.Configure(p);
         SaveAllConfig();
-        FooterStatusText.Text = _loc.IsSpanish
-            ? "Preferencias guardadas correctamente."
-            : "Preferences saved and applied.";
+
+        SetStatus(_loc.IsSpanish ? "Preferencias guardadas correctamente." : "Preferences saved successfully.");
+    }
+
+    private void ApplyDashboardWidgetVisibility()
+    {
+        var p = _state.Preferences;
+        DashCpuCard.Visibility = p.DashShowCpu ? Visibility.Visible : Visibility.Collapsed;
+        DashGpuCard.Visibility = p.DashShowGpu ? Visibility.Visible : Visibility.Collapsed;
+        DashRamCard.Visibility = p.DashShowRam ? Visibility.Visible : Visibility.Collapsed;
+        DashFpsCard.Visibility = p.DashShowFps ? Visibility.Visible : Visibility.Collapsed;
+        DashChartsCard.Visibility = p.DashShowCharts ? Visibility.Visible : Visibility.Collapsed;
+        DashDrivesCard.Visibility = p.DashShowDrives ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OpenLogFile_Click(object sender, RoutedEventArgs e)
@@ -1213,32 +1558,28 @@ public partial class MainWindow : Window
         try
         {
             if (!File.Exists(_configService.LogFilePath))
-                File.WriteAllText(_configService.LogFilePath, $"# Win Task Blocker Log - {DateTime.Now:yyyy-MM-dd HH:mm:ss}{Environment.NewLine}");
-
-            string editor = string.IsNullOrWhiteSpace(PrefLogEditorBox.Text) ? "notepad.exe" : PrefLogEditorBox.Text.Trim();
-            Process.Start(new ProcessStartInfo(editor, $"\"{_configService.LogFilePath}\"") { UseShellExecute = true });
+                File.WriteAllText(_configService.LogFilePath, string.Empty);
+            Process.Start(new ProcessStartInfo { FileName = _configService.LogFilePath, UseShellExecute = true });
         }
         catch { }
     }
 
     private void GlassOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (GradStop1 == null || GradStop2 == null || GradStop3 == null) return;
         if (GlassOpacityPercentText != null)
             GlassOpacityPercentText.Text = $"{(int)Math.Round(e.NewValue * 100)}%";
-
         if (_isInitializing) return;
-        ApplyCrystalThemeAndOpacity(_persistedState.Preferences.AccentTheme, e.NewValue, saveNow: true);
+        ApplyCrystalThemeAndOpacity(_state.Preferences.AccentTheme, e.NewValue, saveNow: true);
     }
+
+    private void ThemeWindowsBlue_Click(object sender, RoutedEventArgs e) =>
+        ApplyCrystalThemeAndOpacity("WindowsBlue", GlassOpacitySlider.Value, saveNow: true);
 
     private void ThemeNebula_Click(object sender, RoutedEventArgs e) =>
         ApplyCrystalThemeAndOpacity("PurpleNebula", GlassOpacitySlider.Value, saveNow: true);
 
-    private void ThemeMidnightDark_Click(object sender, RoutedEventArgs e) =>
+    private void ThemeDark_Click(object sender, RoutedEventArgs e) =>
         ApplyCrystalThemeAndOpacity("MidnightDark", GlassOpacitySlider.Value, saveNow: true);
-
-    private void ThemeWindowsBlue_Click(object sender, RoutedEventArgs e) =>
-        ApplyCrystalThemeAndOpacity("WindowsBlue", GlassOpacitySlider.Value, saveNow: true);
 
     private void ThemeCyan_Click(object sender, RoutedEventArgs e) =>
         ApplyCrystalThemeAndOpacity("ArcticCyan", GlassOpacitySlider.Value, saveNow: true);
@@ -1249,15 +1590,7 @@ public partial class MainWindow : Window
         byte a = (byte)Math.Clamp(opacity * 255, 38, 242);
 
         uint tintBgr;
-        System.Windows.Media.Color primaryAccent;
-        System.Windows.Media.Color strongAccent;
-        System.Windows.Media.Color borderAccent;
-        System.Windows.Media.Color hoverBorderAccent;
-        System.Windows.Media.Color softBgAccent;
-        System.Windows.Media.Color rowSelectBgAccent;
-        System.Windows.Media.Color btnGradStart;
-        System.Windows.Media.Color btnGradEnd;
-        System.Windows.Media.Color modalBg;
+        System.Windows.Media.Color primaryAccent, strongAccent, borderAccent, hoverBorderAccent, softBgAccent, rowSelectBgAccent, btnGradStart, btnGradEnd, modalBg;
 
         switch (themeName)
         {
@@ -1266,15 +1599,14 @@ public partial class MainWindow : Window
                 GradStop2.Color = System.Windows.Media.Color.FromArgb(a, 43, 25, 77);
                 GradStop3.Color = System.Windows.Media.Color.FromArgb(a, 21, 25, 54);
                 tintBgr = 0x36192B;
-
-                primaryAccent = System.Windows.Media.Color.FromRgb(192, 132, 252);     // #C084FC
-                strongAccent = System.Windows.Media.Color.FromRgb(147, 51, 234);       // #9333EA
+                primaryAccent = System.Windows.Media.Color.FromRgb(192, 132, 252);
+                strongAccent = System.Windows.Media.Color.FromRgb(147, 51, 234);
                 borderAccent = System.Windows.Media.Color.FromArgb(115, 192, 132, 252);
                 hoverBorderAccent = System.Windows.Media.Color.FromArgb(205, 216, 180, 254);
                 softBgAccent = System.Windows.Media.Color.FromArgb(56, 168, 85, 247);
                 rowSelectBgAccent = System.Windows.Media.Color.FromArgb(64, 168, 85, 247);
-                btnGradStart = System.Windows.Media.Color.FromRgb(147, 51, 234);       // #9333EA
-                btnGradEnd = System.Windows.Media.Color.FromRgb(79, 70, 229);          // #4F46E5
+                btnGradStart = System.Windows.Media.Color.FromRgb(147, 51, 234);
+                btnGradEnd = System.Windows.Media.Color.FromRgb(79, 70, 229);
                 modalBg = System.Windows.Media.Color.FromArgb(242, 30, 22, 56);
                 break;
 
@@ -1283,15 +1615,14 @@ public partial class MainWindow : Window
                 GradStop2.Color = System.Windows.Media.Color.FromArgb(a, 14, 18, 28);
                 GradStop3.Color = System.Windows.Media.Color.FromArgb(a, 10, 13, 21);
                 tintBgr = 0x1E1410;
-
-                primaryAccent = System.Windows.Media.Color.FromRgb(148, 163, 184);     // #94A3B8 Slate Silver
-                strongAccent = System.Windows.Media.Color.FromRgb(71, 85, 105);        // #475569
+                primaryAccent = System.Windows.Media.Color.FromRgb(148, 163, 184);
+                strongAccent = System.Windows.Media.Color.FromRgb(71, 85, 105);
                 borderAccent = System.Windows.Media.Color.FromArgb(115, 148, 163, 184);
                 hoverBorderAccent = System.Windows.Media.Color.FromArgb(210, 203, 213, 225);
                 softBgAccent = System.Windows.Media.Color.FromArgb(56, 100, 116, 139);
                 rowSelectBgAccent = System.Windows.Media.Color.FromArgb(68, 71, 85, 105);
-                btnGradStart = System.Windows.Media.Color.FromRgb(71, 85, 105);        // #475569
-                btnGradEnd = System.Windows.Media.Color.FromRgb(30, 41, 59);           // #1E293B
+                btnGradStart = System.Windows.Media.Color.FromRgb(71, 85, 105);
+                btnGradEnd = System.Windows.Media.Color.FromRgb(30, 41, 59);
                 modalBg = System.Windows.Media.Color.FromArgb(242, 15, 20, 32);
                 break;
 
@@ -1300,38 +1631,35 @@ public partial class MainWindow : Window
                 GradStop2.Color = System.Windows.Media.Color.FromArgb(a, 15, 40, 64);
                 GradStop3.Color = System.Windows.Media.Color.FromArgb(a, 11, 22, 44);
                 tintBgr = 0x4E3A0E;
-
-                primaryAccent = System.Windows.Media.Color.FromRgb(34, 211, 238);      // #22D3EE Cyan
-                strongAccent = System.Windows.Media.Color.FromRgb(8, 145, 178);        // #0891B2
+                primaryAccent = System.Windows.Media.Color.FromRgb(34, 211, 238);
+                strongAccent = System.Windows.Media.Color.FromRgb(8, 145, 178);
                 borderAccent = System.Windows.Media.Color.FromArgb(115, 34, 211, 238);
                 hoverBorderAccent = System.Windows.Media.Color.FromArgb(210, 103, 232, 249);
                 softBgAccent = System.Windows.Media.Color.FromArgb(56, 6, 182, 212);
                 rowSelectBgAccent = System.Windows.Media.Color.FromArgb(64, 8, 145, 178);
-                btnGradStart = System.Windows.Media.Color.FromRgb(8, 145, 178);        // #0891B2
-                btnGradEnd = System.Windows.Media.Color.FromRgb(15, 118, 110);         // #0F766E
+                btnGradStart = System.Windows.Media.Color.FromRgb(8, 145, 178);
+                btnGradEnd = System.Windows.Media.Color.FromRgb(15, 118, 110);
                 modalBg = System.Windows.Media.Color.FromArgb(242, 11, 31, 46);
                 break;
 
-            default: // "WindowsBlue" (Default 40% Windows Blue Crystal)
+            default:
                 themeName = "WindowsBlue";
                 GradStop1.Color = System.Windows.Media.Color.FromArgb(a, 16, 48, 104);
                 GradStop2.Color = System.Windows.Media.Color.FromArgb(a, 14, 38, 86);
                 GradStop3.Color = System.Windows.Media.Color.FromArgb(a, 11, 25, 58);
                 tintBgr = 0x56260E;
-
-                primaryAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);      // #38BDF8 Windows Sky Blue
-                strongAccent = System.Windows.Media.Color.FromRgb(2, 132, 199);        // #0284C7
+                primaryAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
+                strongAccent = System.Windows.Media.Color.FromRgb(2, 132, 199);
                 borderAccent = System.Windows.Media.Color.FromArgb(115, 56, 189, 248);
                 hoverBorderAccent = System.Windows.Media.Color.FromArgb(215, 125, 211, 252);
                 softBgAccent = System.Windows.Media.Color.FromArgb(56, 56, 189, 248);
                 rowSelectBgAccent = System.Windows.Media.Color.FromArgb(64, 2, 132, 199);
-                btnGradStart = System.Windows.Media.Color.FromRgb(2, 132, 199);        // #0284C7
-                btnGradEnd = System.Windows.Media.Color.FromRgb(29, 78, 216);          // #1D4ED8
+                btnGradStart = System.Windows.Media.Color.FromRgb(2, 132, 199);
+                btnGradEnd = System.Windows.Media.Color.FromRgb(29, 78, 216);
                 modalBg = System.Windows.Media.Color.FromArgb(242, 12, 25, 56);
                 break;
         }
 
-        // Update Application-wide dynamic accent brushes so all buttons, borders, badges & texts match the crystal finish
         var res = System.Windows.Application.Current.Resources;
         res["ThemeAccentPrimaryBrush"] = new SolidColorBrush(primaryAccent);
         res["ThemeAccentStrongBrush"] = new SolidColorBrush(strongAccent);
@@ -1342,7 +1670,6 @@ public partial class MainWindow : Window
         res["ThemeModalBgBrush"] = new SolidColorBrush(modalBg);
         res["ThemeAccentButtonFillBrush"] = new LinearGradientBrush(btnGradStart, btnGradEnd, new System.Windows.Point(0, 0), new System.Windows.Point(1, 1));
 
-        // Highlight active theme button border with the current theme's accent color
         HighlightThemeButton(BtnThemeWindowsBlue, themeName == "WindowsBlue", primaryAccent, borderAccent);
         HighlightThemeButton(BtnThemeNebula, themeName == "PurpleNebula", primaryAccent, borderAccent);
         HighlightThemeButton(BtnThemeDark, themeName == "MidnightDark", primaryAccent, borderAccent);
@@ -1351,19 +1678,12 @@ public partial class MainWindow : Window
         _pendingAcrylicAlpha = a;
         _pendingAcrylicTintBgr = tintBgr;
 
-        // Update native Windows 10/11 DWM Acrylic Blur behind only once the window is revealed
-        if (_isWindowRevealed)
-        {
-            AcrylicWindowHelper.EnableAcrylicBlur(this, alphaOpacity: a, tintBgr: tintBgr);
-        }
+        // Always apply directly whenever HWND exists — no longer gated on _isWindowRevealed!
+        AcrylicWindowHelper.EnableAcrylicBlur(this, a, tintBgr);
 
-        _persistedState.Preferences.AccentTheme = themeName;
-        _persistedState.Preferences.GlassOpacity = opacity;
-
-        if (saveNow)
-        {
-            SaveAllConfig();
-        }
+        _state.Preferences.AccentTheme = themeName;
+        _state.Preferences.GlassOpacity = opacity;
+        if (saveNow) SaveAllConfig();
     }
 
     private static void HighlightThemeButton(
@@ -1373,16 +1693,239 @@ public partial class MainWindow : Window
         System.Windows.Media.Color inactiveBorderColor)
     {
         if (btn == null) return;
-        btn.BorderBrush = isActive
-            ? new SolidColorBrush(activeColor)
-            : new SolidColorBrush(inactiveBorderColor);
+        btn.BorderBrush = new SolidColorBrush(isActive ? activeColor : inactiveBorderColor);
         btn.BorderThickness = isActive ? new Thickness(1.8) : new Thickness(1);
+    }
+
+    // ==================== EXPANDED SYSTEM TRAY ====================
+
+    private void SetupSystemTray()
+    {
+        try
+        {
+            string icoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "app.ico");
+            var icon = File.Exists(icoPath) ? new System.Drawing.Icon(icoPath) : System.Drawing.SystemIcons.Application;
+
+            var menu = new Forms.ContextMenuStrip();
+
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.0.0") { Enabled = false };
+            _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
+
+            _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));
+            _trayToggleOverlayItem = new Forms.ToolStripMenuItem(_loc.TrayOverlayToggle, null, (_, _) => Dispatcher.Invoke(ToggleFpsOverlay));
+            _trayLockOverlayItem = new Forms.ToolStripMenuItem(_loc.TrayOverlayLock, null, (_, _) => Dispatcher.Invoke(() =>
+            {
+                _state.Preferences.Overlay.ClickThrough = !_state.Preferences.Overlay.ClickThrough;
+                SyncOverlayControlsFromPrefs();
+                _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
+                UpdateTrayCheckStates();
+                SaveAllConfig();
+            }));
+
+            // Windows Mods Submenu in Tray
+            var modsMenu = new Forms.ToolStripMenuItem(_loc.TrayModsMenu);
+            _trayModTranslucentItem = new Forms.ToolStripMenuItem("Translucent Windows", null, (_, _) => Dispatcher.Invoke(() =>
+            {
+                ModTranslucentSwitch.IsChecked = !_state.Preferences.Mods.TranslucentWindowsEnabled;
+                ModTranslucentSwitch_Click(this, new RoutedEventArgs());
+            }));
+            _trayModTaskbarHoverItem = new Forms.ToolStripMenuItem("Taskbar Auto-Hide (Show on Hover)", null, (_, _) => Dispatcher.Invoke(() =>
+            {
+                ModTaskbarHoverSwitch.IsChecked = !_state.Preferences.Mods.TaskbarHoverFadeEnabled;
+                ModTaskbarHoverSwitch_Click(this, new RoutedEventArgs());
+            }));
+            _trayModIslandItem = new Forms.ToolStripMenuItem("Island Media Controls", null, (_, _) => Dispatcher.Invoke(() =>
+            {
+                ModIslandMediaSwitch.IsChecked = !_state.Preferences.Mods.IslandMediaEnabled;
+                ModIslandMediaSwitch_Click(this, new RoutedEventArgs());
+            }));
+            _trayModDockItem = new Forms.ToolStripMenuItem("Taskbar Dock Animation (Gamer Dock)", null, (_, _) => Dispatcher.Invoke(() =>
+            {
+                ModDockSwitch.IsChecked = !_state.Preferences.Mods.GamerDockEnabled;
+                ModDockSwitch_Click(this, new RoutedEventArgs());
+            }));
+            modsMenu.DropDownItems.AddRange([_trayModTranslucentItem, _trayModTaskbarHoverItem, _trayModIslandItem, _trayModDockItem]);
+
+            // Quick Navigation Submenu in Tray
+            var navMenu = new Forms.ToolStripMenuItem(_loc.TrayNavMenu);
+            navMenu.DropDownItems.Add("Hardware Monitor", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavMonitor)));
+            navMenu.DropDownItems.Add("Blocked Tasks", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavBlockedTasks)));
+            navMenu.DropDownItems.Add("Firewall Blocker", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavFirewall)));
+            navMenu.DropDownItems.Add("Windows Mods", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavWindowsMods)));
+            navMenu.DropDownItems.Add("Windows Startup", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavStartup)));
+            navMenu.DropDownItems.Add("Hosts Manager", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavHosts)));
+            navMenu.DropDownItems.Add("Preferences", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavPreferences)));
+
+            var kofiItem = new Forms.ToolStripMenuItem("☕ Support me on Ko-fi", null, (_, _) => OpenUrl(KofiUrl));
+            _trayExitItem = new Forms.ToolStripMenuItem(_loc.TrayExitText, null, (_, _) => Dispatcher.Invoke(ExitApplicationCleanly));
+
+            menu.Items.Add(_trayStatusHeader);
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add(_trayOpenItem);
+            menu.Items.Add(navMenu);
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add(_trayToggleBlockerItem);
+            menu.Items.Add(_trayToggleOverlayItem);
+            menu.Items.Add(_trayLockOverlayItem);
+            menu.Items.Add(modsMenu);
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add(kofiItem);
+            menu.Items.Add(_trayExitItem);
+
+            _trayIcon = new Forms.NotifyIcon
+            {
+                Icon = icon,
+                Text = "Gamer CP — Gamer Control Panel",
+                Visible = true,
+                ContextMenuStrip = menu
+            };
+            _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance);
+        }
+        catch { }
+    }
+
+    private void JumpToSection(System.Windows.Controls.RadioButton nav)
+    {
+        nav.IsChecked = true;
+        BringToFrontFromSecondInstance();
+    }
+
+    private void UpdateTrayCheckStates()
+    {
+        if (_trayToggleBlockerItem != null) _trayToggleBlockerItem.Checked = _engine.IsRunning;
+        if (_trayToggleOverlayItem != null) _trayToggleOverlayItem.Checked = _state.Preferences.Overlay.Enabled;
+        if (_trayLockOverlayItem != null) _trayLockOverlayItem.Checked = _state.Preferences.Overlay.ClickThrough;
+        if (_trayModTranslucentItem != null) _trayModTranslucentItem.Checked = _state.Preferences.Mods.TranslucentWindowsEnabled;
+        if (_trayModTaskbarHoverItem != null) _trayModTaskbarHoverItem.Checked = _state.Preferences.Mods.TaskbarHoverFadeEnabled;
+        if (_trayModIslandItem != null) _trayModIslandItem.Checked = _state.Preferences.Mods.IslandMediaEnabled;
+        if (_trayModDockItem != null) _trayModDockItem.Checked = _state.Preferences.Mods.GamerDockEnabled;
+    }
+
+    // ==================== LANGUAGE, WINDOW CHROME & CLEAN EXIT ====================
+
+    private void LanguageFlagBtn_Click(object sender, RoutedEventArgs e)
+    {
+        _loc.ToggleLanguage();
+        _state.Preferences.Language = _loc.CurrentLanguage;
+        SaveAllConfig();
+    }
+
+    private void OnLanguageChanged(string lang)
+    {
+        UpdateFlagVisual();
+        if (_trayOpenItem != null) _trayOpenItem.Text = _loc.TrayOpenText;
+        if (_trayExitItem != null) _trayExitItem.Text = _loc.TrayExitText;
+        if (_trayToggleBlockerItem != null) _trayToggleBlockerItem.Text = _loc.TrayBlockerToggle;
+        if (_trayToggleOverlayItem != null) _trayToggleOverlayItem.Text = _loc.TrayOverlayToggle;
+        if (_trayLockOverlayItem != null) _trayLockOverlayItem.Text = _loc.TrayOverlayLock;
+
+        foreach (var g in _taskGroups) g.RefreshSummaries();
+        foreach (var t in _ungroupedTasks) t.RefreshLocalization();
+        foreach (var f in _firewallItems) f.RefreshLocalization();
+        foreach (var s in _startupEntries) s.RefreshLocalization();
+
+        UpdateSearchBarVisibilityAndPlaceholder();
+        UpdateEngineStatusUi();
+    }
+
+    private void UpdateFlagVisual()
+    {
+        bool es = _loc.IsSpanish;
+        FlagText.Text = es ? "🇪🇸" : "🇺🇸";
+        LanguageCodeText.Text = es ? "ES" : "EN";
+    }
+
+    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2) MaximizeWindow_Click(sender, e);
+        else try { DragMove(); } catch { }
+    }
+
+    private void MinimizeWindow_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void MaximizeWindow_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void CloseWindow_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void Window_Closing(object? sender, CancelEventArgs e)
+    {
+        if (!_isReallyClosing && _state.Preferences.MinimizeToTrayOnClose)
+        {
+            e.Cancel = true;
+            ShowInTaskbar = false;
+            Hide();
+            return;
+        }
+
+        CleanupAllResources();
+    }
+
+    private void ExitApplicationCleanly()
+    {
+        _isReallyClosing = true;
+        CleanupAllResources();
+        System.Windows.Application.Current.Shutdown();
+    }
+
+    private void CleanupAllResources()
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero) UnregisterHotKey(hwnd, HOTKEY_TOGGLE_OVERLAY);
+            _hwndSource?.RemoveHook(WndProcHook);
+        }
+        catch { }
+
+        try { _engine.Dispose(); } catch { }
+        try { _hwMonitor.Dispose(); } catch { }
+        try { _translucentMod.Dispose(); } catch { }
+        try { _taskbarHoverMod.Dispose(); } catch { }
+        try { _mediaIsland.StopMod(); _mediaIsland.Close(); } catch { }
+        try { _gamerDock.StopMod(); _gamerDock.Close(); } catch { }
+        try { _fpsOverlay.Close(); } catch { }
+        try { if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); } } catch { }
+    }
+
+    private void OpenKofi_Click(object sender, RoutedEventArgs e) => OpenUrl(KofiUrl);
+    private void OpenGithub_Click(object sender, RoutedEventArgs e) => OpenUrl(GithubRepoUrl);
+
+    private static void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true }); } catch { }
+    }
+
+    private void SetStatus(string message) => StatusBarMessageText.Text = message;
+
+    private void LogActivity(string message)
+    {
+        string line = $"[{DateTime.Now:HH:mm:ss}] {message}";
+        ActivityFeedListBox.Items.Insert(0, line);
+        while (ActivityFeedListBox.Items.Count > 150)
+            ActivityFeedListBox.Items.RemoveAt(ActivityFeedListBox.Items.Count - 1);
     }
 
     private void SaveAllConfig()
     {
-        _configService.SaveBlockedTasks(_blockedTasks);
-        _persistedState.ConditionalRules = _conditionalRules.ToList();
-        _configService.SaveExtendedState(_persistedState);
+        _state.TaskGroups = _taskGroups.ToList();
+        _state.UngroupedTasks = _ungroupedTasks.ToList();
+        _configService.SaveState(_state);
     }
+
+    private static void SelectComboByTag(System.Windows.Controls.ComboBox combo, string tag)
+    {
+        foreach (var item in combo.Items)
+        {
+            if (item is ComboBoxItem ci && string.Equals(ci.Tag?.ToString(), tag, StringComparison.OrdinalIgnoreCase))
+            {
+                combo.SelectedItem = ci;
+                return;
+            }
+        }
+        if (combo.Items.Count > 0) combo.SelectedIndex = 0;
+    }
+
+    private static string GetSelectedComboTag(System.Windows.Controls.ComboBox combo, string fallback) =>
+        (combo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? fallback;
 }
