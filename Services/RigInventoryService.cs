@@ -1,14 +1,15 @@
 using System.Management;
 using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32;
 using GamerCP.Models;
 
 namespace GamerCP.Services;
 
 /// <summary>
-/// Queries comprehensive system hardware specifications (CPU, active/integrated GPUs,
-/// individual RAM DIMM modules, Motherboard/BIOS, Storage/NVMe/SSD drives, OS, Network, Audio)
-/// via WMI once and formats a shareable rig spec sheet.
+/// Queries comprehensive system hardware specifications (CPU, active/integrated GPUs with true 64-bit VRAM,
+/// individual RAM DIMM modules, Motherboard/BIOS, Storage/NVMe/SSD drives, OS, Network, Audio).
+/// Uses DXGI (IDXGIAdapter1) + Display Class Registry qwMemorySize to bypass Win32_VideoController's 4 GB uint32 cap.
 /// </summary>
 public static class RigInventoryService
 {
@@ -30,10 +31,123 @@ public static class RigInventoryService
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
 
-    public static Task<MyRigInfo> CollectRigInfoAsync()
+    [DllImport("dxgi.dll")]
+    private static extern int CreateDXGIFactory1(ref Guid riid, out IntPtr ppFactory);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DXGI_ADAPTER_DESC1
     {
-        return Task.Run(CollectRigInfo);
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string Description;
+        public uint VendorId;
+        public uint DeviceId;
+        public uint SubSysId;
+        public uint Revision;
+        public UIntPtr DedicatedVideoMemory;
+        public UIntPtr DedicatedSystemMemory;
+        public UIntPtr SharedSystemMemory;
+        public long AdapterLuid;
+        public uint Flags;
     }
+
+    [ComImport]
+    [Guid("770aae78-f26f-4dba-a829-253c83d1b387")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IDXGIFactory1
+    {
+        int SetPrivateData(ref Guid Name, uint DataSize, IntPtr pData);
+        int SetPrivateDataInterface(ref Guid Name, IntPtr pUnknown);
+        int GetPrivateData(ref Guid Name, ref uint pDataSize, IntPtr pData);
+        int GetParent(ref Guid riid, out IntPtr ppParent);
+        int EnumAdapters(uint Adapter, out IntPtr ppAdapter);
+        int MakeWindowAssociation(IntPtr WindowHandle, uint Flags);
+        int GetWindowAssociation(out IntPtr pWindowHandle);
+        int CreateSwapChain(IntPtr pDevice, IntPtr pDesc, out IntPtr ppSwapChain);
+        int CreateSoftwareAdapter(IntPtr Module, out IntPtr ppAdapter);
+        int EnumAdapters1(uint Adapter, out IDXGIAdapter1 ppAdapter);
+        bool IsCurrent();
+    }
+
+    [ComImport]
+    [Guid("29038f61-3839-4626-91fd-086879011a05")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IDXGIAdapter1
+    {
+        int SetPrivateData(ref Guid Name, uint DataSize, IntPtr pData);
+        int SetPrivateDataInterface(ref Guid Name, IntPtr pUnknown);
+        int GetPrivateData(ref Guid Name, ref uint pDataSize, IntPtr pData);
+        int GetParent(ref Guid riid, out IntPtr ppParent);
+        int EnumOutputs(uint Output, out IntPtr ppOutput);
+        int GetDesc(IntPtr pDesc);
+        int CheckInterfaceSupport(ref Guid InterfaceName, out long pUMDVersion);
+        int GetDesc1(out DXGI_ADAPTER_DESC1 pDesc);
+    }
+
+    private static Dictionary<string, ulong> QueryTrueGpuVramMap()
+    {
+        var map = new Dictionary<string, ulong>(StringComparer.OrdinalIgnoreCase);
+
+        // 1. Primary source: DXGI 1.1 DedicatedVideoMemory (exact 64-bit VRAM reported by WDDM)
+        try
+        {
+            Guid factoryGuid = new("770aae78-f26f-4dba-a829-253c83d1b387");
+            if (CreateDXGIFactory1(ref factoryGuid, out IntPtr factoryPtr) == 0 && factoryPtr != IntPtr.Zero)
+            {
+                try
+                {
+                    var factory = (IDXGIFactory1)Marshal.GetObjectForIUnknown(factoryPtr);
+                    uint i = 0;
+                    while (factory.EnumAdapters1(i++, out IDXGIAdapter1 adapter) == 0 && adapter != null)
+                    {
+                        try
+                        {
+                            if (adapter.GetDesc1(out var desc) == 0 && !string.IsNullOrWhiteSpace(desc.Description))
+                            {
+                                ulong vram = desc.DedicatedVideoMemory.ToUInt64();
+                                string name = desc.Description.Trim();
+                                if (!map.TryGetValue(name, out ulong existing) || vram > existing)
+                                    map[name] = vram;
+                            }
+                        }
+                        finally { Marshal.ReleaseComObject(adapter); }
+                    }
+                }
+                finally { Marshal.Release(factoryPtr); }
+            }
+        }
+        catch { }
+
+        // 2. Fallback / Supplement: Display Adapter Registry 64-bit qwMemorySize
+        try
+        {
+            const string displayClassKey = @"SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+            using var classKey = Registry.LocalMachine.OpenSubKey(displayClassKey);
+            if (classKey != null)
+            {
+                foreach (var subName in classKey.GetSubKeyNames())
+                {
+                    if (!subName.All(char.IsDigit)) continue;
+                    using var sub = classKey.OpenSubKey(subName);
+                    if (sub == null) continue;
+
+                    string? driverDesc = sub.GetValue("DriverDesc")?.ToString()?.Trim();
+                    if (string.IsNullOrWhiteSpace(driverDesc)) continue;
+
+                    object? qwObj = sub.GetValue("HardwareInformation.qwMemorySize");
+                    if (qwObj != null && ulong.TryParse(qwObj.ToString(), out ulong qwBytes) && qwBytes > 0)
+                    {
+                        if (!map.TryGetValue(driverDesc, out ulong existing) || qwBytes > existing)
+                            map[driverDesc] = qwBytes;
+                    }
+                }
+            }
+        }
+        catch { }
+
+        return map;
+    }
+
+    public static Task<MyRigInfo> CollectRigInfoAsync() => Task.Run(CollectRigInfo);
 
     public static MyRigInfo CollectRigInfo()
     {
@@ -101,7 +215,8 @@ public static class RigInventoryService
         }
         catch { }
 
-        // 4. GPUs (Discrete & Integrated)
+        // 4. GPUs (Discrete & Integrated) with true 64-bit DXGI/Registry VRAM
+        var trueVramMap = QueryTrueGpuVramMap();
         try
         {
             using var gpuSearcher = new ManagementObjectSearcher("SELECT Name, AdapterCompatibility, AdapterRAM, DriverVersion, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate, Status FROM Win32_VideoController");
@@ -116,11 +231,24 @@ public static class RigInventoryService
                 string h = obj["CurrentVerticalResolution"]?.ToString() ?? "";
                 string hz = obj["CurrentRefreshRate"]?.ToString() ?? "";
 
-                string vramText = "Shared / N/A";
-                if (obj["AdapterRAM"] != null && ulong.TryParse(obj["AdapterRAM"].ToString(), out ulong ramBytes) && ramBytes > 0)
+                ulong vramBytes = 0;
+                if (!trueVramMap.TryGetValue(name, out vramBytes))
                 {
-                    double gb = ramBytes / (1024.0 * 1024.0 * 1024.0);
-                    vramText = gb >= 1.0 ? $"{gb:F1} GB" : $"{ramBytes / (1024.0 * 1024.0):F0} MB";
+                    // Try partial match if WMI vs DXGI naming differs slightly
+                    var match = trueVramMap.FirstOrDefault(kv =>
+                        kv.Key.Contains(name, StringComparison.OrdinalIgnoreCase) ||
+                        name.Contains(kv.Key, StringComparison.OrdinalIgnoreCase));
+                    vramBytes = match.Value;
+                }
+
+                if (vramBytes == 0 && obj["AdapterRAM"] != null && ulong.TryParse(obj["AdapterRAM"].ToString(), out ulong wmiBytes))
+                    vramBytes = wmiBytes;
+
+                string vramText = "Shared / N/A";
+                if (vramBytes > 0)
+                {
+                    double gb = vramBytes / (1024.0 * 1024.0 * 1024.0);
+                    vramText = gb >= 1.0 ? $"{gb:F0} GB" : $"{vramBytes / (1024.0 * 1024.0):F0} MB";
                 }
 
                 bool isDiscrete = name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
@@ -219,7 +347,7 @@ public static class RigInventoryService
         // 7. Network & Audio
         try
         {
-            using var netSearcher = new ManagementObjectSearcher("SELECT Name, NetConnectionStatus FROM Win32_NetworkAdapter WHERE PhysicalAdapter = True");
+            using var netSearcher = new ManagementObjectSearcher("SELECT Name FROM Win32_NetworkAdapter WHERE PhysicalAdapter = True");
             foreach (ManagementObject obj in netSearcher.Get())
             {
                 string name = obj["Name"]?.ToString()?.Trim() ?? "";

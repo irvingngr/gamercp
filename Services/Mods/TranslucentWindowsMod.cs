@@ -8,9 +8,9 @@ namespace GamerCP.Services.Mods;
 
 /// <summary>
 /// Native, zero-injection Translucent Windows mod for Windows 10 &amp; Windows 11.
-/// Provides 4 genuinely distinct, flicker-free visual styles (Acrylic, Mica, Tabbed, Translucent Glass)
-/// that also style the top titlebar/caption area (clearing Windows' opaque caption tint via DWMWA_CAPTION_COLOR
-/// + DwmExtendFrameIntoClientArea) and cleanly restore every modified window when turned OFF.
+/// - Applies immediately on window open (including delayed re-apply for WinUI/Explorer frames)
+/// - Persists cleanly across focus/unfocus transitions (re-applies to both new &amp; previous foreground windows)
+/// - Keeps Translucent Glass (WS_EX_LAYERED), Acrylic, Mica, and Tabbed distinct and flicker-free
 /// </summary>
 public sealed class TranslucentWindowsMod : IDisposable
 {
@@ -20,7 +20,6 @@ public sealed class TranslucentWindowsMod : IDisposable
     private const uint WINEVENT_SKIPOWNPROCESS = 0x0002;
 
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
-    private const int DWMWA_BORDER_COLOR = 34;
     private const int DWMWA_CAPTION_COLOR = 35;
     private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
 
@@ -53,6 +52,7 @@ public sealed class TranslucentWindowsMod : IDisposable
     private WinEventDelegate? _winEventDelegate;
     private IntPtr _hookForeground;
     private IntPtr _hookShow;
+    private IntPtr _lastForegroundHwnd;
     private readonly ConcurrentDictionary<IntPtr, ModifiedState> _modifiedWindows = new();
     private WindowsModsSettings _settings = new();
     private HashSet<string> _exclusions = new(StringComparer.OrdinalIgnoreCase);
@@ -69,7 +69,7 @@ public sealed class TranslucentWindowsMod : IDisposable
             StringComparer.OrdinalIgnoreCase);
 
         if (_isEnabled)
-            ApplyToAllOpenWindows(forceReapply: true);
+            ApplyToAllOpenWindows();
     }
 
     public void SetEnabled(bool enable, WindowsModsSettings settings)
@@ -81,7 +81,7 @@ public sealed class TranslucentWindowsMod : IDisposable
         {
             _isEnabled = true;
             InstallHooks();
-            ApplyToAllOpenWindows(forceReapply: true);
+            ApplyToAllOpenWindows();
         }
         else if (!enable && _isEnabled)
         {
@@ -115,6 +115,7 @@ public sealed class TranslucentWindowsMod : IDisposable
             if (_hookForeground != IntPtr.Zero) { UnhookWinEvent(_hookForeground); _hookForeground = IntPtr.Zero; }
             if (_hookShow != IntPtr.Zero) { UnhookWinEvent(_hookShow); _hookShow = IntPtr.Zero; }
             _winEventDelegate = null;
+            _lastForegroundHwnd = IntPtr.Zero;
         }
         catch { }
     }
@@ -124,32 +125,54 @@ public sealed class TranslucentWindowsMod : IDisposable
     {
         if (!_isEnabled || hwnd == IntPtr.Zero || idObject != 0 || idChild != 0) return;
 
-        // Avoid re-applying to already-styled HWNDs during drag/focus to prevent any flicker
-        if (_modifiedWindows.ContainsKey(hwnd)) return;
+        if (eventType == EVENT_SYSTEM_FOREGROUND)
+        {
+            IntPtr prevHwnd = _lastForegroundHwnd;
+            _lastForegroundHwnd = hwnd;
 
-        TryApplyToWindow(hwnd, forceReapply: false);
+            // Apply immediately to newly focused window AND re-enforce after Explorer/WinUI finishes WM_ACTIVATE
+            TryApplyToWindow(hwnd);
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(80);
+                if (!_isEnabled) return;
+                TryApplyToWindow(hwnd);
+                if (prevHwnd != IntPtr.Zero && prevHwnd != hwnd && IsWindow(prevHwnd))
+                    TryApplyToWindow(prevHwnd);
+            });
+        }
+        else if (eventType == EVENT_OBJECT_SHOW)
+        {
+            // Apply immediately + delayed re-apply so newly opened WinUI/Explorer frames don't override it
+            TryApplyToWindow(hwnd);
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(160);
+                if (_isEnabled && IsWindow(hwnd))
+                    TryApplyToWindow(hwnd);
+            });
+        }
     }
 
-    private void ApplyToAllOpenWindows(bool forceReapply)
+    private void ApplyToAllOpenWindows()
     {
         try
         {
             EnumWindows((hWnd, _) =>
             {
                 if (_isEnabled)
-                    TryApplyToWindow(hWnd, forceReapply);
+                    TryApplyToWindow(hWnd);
                 return true;
             }, IntPtr.Zero);
         }
         catch { }
     }
 
-    private void TryApplyToWindow(IntPtr hwnd, bool forceReapply)
+    private void TryApplyToWindow(IntPtr hwnd)
     {
         try
         {
             if (!IsWindow(hwnd) || !IsWindowVisible(hwnd)) return;
-            if (!forceReapply && _modifiedWindows.ContainsKey(hwnd)) return;
 
             int style = GetWindowLong(hwnd, GWL_STYLE);
             if ((style & WS_CHILD) != 0 || (style & WS_CAPTION) == 0) return;
@@ -172,18 +195,17 @@ public sealed class TranslucentWindowsMod : IDisposable
                 return;
 
             var state = _modifiedWindows.GetOrAdd(hwnd, _ => new ModifiedState());
-            bool isWin11 = Environment.OSVersion.Version.Build >= 22000;
             bool isExplorer = string.Equals(exe, "explorer.exe", StringComparison.OrdinalIgnoreCase) ||
                               className.Contains("CabinetWClass", StringComparison.OrdinalIgnoreCase);
 
-            // Force dark titlebar & strip solid blue/cyan caption accent color so the top bar reflects the backdrop
+            // Force dark titlebar & strip solid blue/cyan caption accent color
             uint dark = 1;
             DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(uint));
 
             uint noColor = DWMWA_COLOR_NONE;
             DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref noColor, sizeof(uint));
 
-            string effect = _settings.TranslucentEffect ?? "Acrylic";
+            string effect = _settings.TranslucentEffect ?? "Glass";
 
             if (string.Equals(effect, "Glass", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(effect, "Blur", StringComparison.OrdinalIgnoreCase))
@@ -191,7 +213,7 @@ public sealed class TranslucentWindowsMod : IDisposable
                 // Uniform flicker-free window translucency (styles entire window + top caption bar)
                 uint noneBackdrop = DWMSBT_NONE;
                 DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref noneBackdrop, sizeof(uint));
-                ApplyAccentPolicy(hwnd, 0, 0); // disable buggy ACCENT_ENABLE_BLURBEHIND
+                ApplyAccentPolicy(hwnd, 0, 0);
 
                 int ex = GetWindowLong(hwnd, GWL_EXSTYLE);
                 if ((ex & WS_EX_LAYERED) == 0)
@@ -200,18 +222,15 @@ public sealed class TranslucentWindowsMod : IDisposable
                     state.AddedLayeredStyle = true;
                 }
 
-                // Map 20..95 slider into readable uniform alpha (140..246)
                 byte lwaAlpha = (byte)Math.Clamp((int)(120 + (_settings.TranslucentOpacity / 100.0) * 130), 125, 248);
                 SetLayeredWindowAttributes(hwnd, 0, lwaAlpha, LWA_ALPHA);
             }
             else
             {
-                // Reset any prior LWA uniform alpha if switching from Glass mode
                 ResetLayeredAlphaIfNeeded(hwnd, state);
 
                 if (string.Equals(effect, "Mica", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Pure Windows 11 Mica (wallpaper-sampled tint — DO NOT overwrite with WCA Acrylic)
                     ApplyAccentPolicy(hwnd, 0, 0);
                     uint mica = DWMSBT_MAINWINDOW;
                     DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref mica, sizeof(uint));
@@ -219,7 +238,6 @@ public sealed class TranslucentWindowsMod : IDisposable
                 }
                 else if (string.Equals(effect, "Tabbed", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Pure Windows 11 Tabbed Mica Alt (deeper high-contrast backdrop — DO NOT overwrite with WCA Acrylic)
                     ApplyAccentPolicy(hwnd, 0, 0);
                     uint tabbed = DWMSBT_TABBEDWINDOW;
                     DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref tabbed, sizeof(uint));
@@ -227,20 +245,13 @@ public sealed class TranslucentWindowsMod : IDisposable
                 }
                 else
                 {
-                    // Frosted Acrylic: DWM Transient Acrylic + subtle frosted gradient on Win10 / Explorer
+                    // Acrylic (Frosted): native DWM transient acrylic + caption tint removal + frosted WCA
                     uint acrylic = DWMSBT_TRANSIENTWINDOW;
                     DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref acrylic, sizeof(uint));
                     ExtendTopOrFullFrame(hwnd, isExplorer, state);
 
                     byte alpha = (byte)Math.Clamp((int)(_settings.TranslucentOpacity * 2.3), 30, 220);
-                    if (!isWin11 || isExplorer)
-                    {
-                        ApplyAccentPolicy(hwnd, 4, ((uint)alpha << 24) | 0x201610u);
-                    }
-                    else
-                    {
-                        ApplyAccentPolicy(hwnd, 0, 0);
-                    }
+                    ApplyAccentPolicy(hwnd, 4, ((uint)alpha << 24) | 0x201610u);
                 }
             }
         }
@@ -251,7 +262,6 @@ public sealed class TranslucentWindowsMod : IDisposable
     {
         try
         {
-            // Extending frame across top caption / full client makes the Explorer top bar translucent too
             var margins = isExplorer
                 ? new MARGINS { cxLeftWidth = -1, cxRightWidth = -1, cyTopHeight = -1, cyBottomHeight = -1 }
                 : new MARGINS { cxLeftWidth = 0, cxRightWidth = 0, cyTopHeight = 48, cyBottomHeight = 0 };

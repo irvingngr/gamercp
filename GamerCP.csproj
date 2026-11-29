@@ -11,9 +11,9 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>GamerCP</AssemblyName>
     <RootNamespace>GamerCP</RootNamespace>
-    <Version>1.1.0</Version>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
-    <FileVersion>1.1.0.0</FileVersion>
+    <Version>1.1.1</Version>
+    <AssemblyVersion>1.1.1.0</AssemblyVersion>
+    <FileVersion>1.1.1.0</FileVersion>
     <Authors>Irving Ngr</Authors>
     <Product>Gamer CP</Product>
     <Description>Gamer CP (Gamer Control Panel) — All-in-one Windows 10/11 gaming suite: Hardware Monitor, customizable FPS Overlay, Process &amp; Group Rules Blocker, Firewall Blocker, Startup Manager, Hosts Manager, and native Windows Visual Mods.</Description>

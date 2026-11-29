@@ -48,6 +48,7 @@ public class WindowsModsSettings
     public int IslandOpacity { get; set; } = 88; // 25..100
     public bool IslandAutoHideWhenIdle { get; set; } = true;
     public bool IslandShowAlbumArt { get; set; } = true;
+    public bool IslandClickThrough { get; set; } = false;
 
     // 4. Taskbar Dock Animation (Safe Native Floating Gamer Dock with Cosine/Linear/Exponential scaling)
     public bool GamerDockEnabled { get; set; } = false;

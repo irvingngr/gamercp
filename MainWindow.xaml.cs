@@ -88,6 +88,7 @@ public partial class MainWindow : Window
     private Forms.ToolStripMenuItem? _trayToggleBlockerItem;
     private Forms.ToolStripMenuItem? _trayToggleOverlayItem;
     private Forms.ToolStripMenuItem? _trayLockOverlayItem;
+    private Forms.ToolStripMenuItem? _trayLockIslandItem;
     private Forms.ToolStripMenuItem? _trayModTranslucentItem;
     private Forms.ToolStripMenuItem? _trayModTaskbarHoverItem;
     private Forms.ToolStripMenuItem? _trayModIslandItem;
@@ -247,8 +248,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.0 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.0 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.1 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.1 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -729,9 +730,6 @@ public partial class MainWindow : Window
         {
             _fpsOverlay.Hide();
         }
-
-        if (_state.Preferences.Mods.IslandMediaEnabled)
-            _mediaIsland.ApplySettings(_state.Preferences.Mods, ov.ClickThrough);
 
         UpdateOverlayStatusUi();
         UpdateTrayCheckStates();
@@ -1287,6 +1285,7 @@ public partial class MainWindow : Window
         ModIslandOpacityText.Text = $"{m.IslandOpacity}%";
         ModIslandAutoHideCheck.IsChecked = m.IslandAutoHideWhenIdle;
         ModIslandAlbumArtCheck.IsChecked = m.IslandShowAlbumArt;
+        ModIslandClickThroughCheck.IsChecked = m.IslandClickThrough;
 
         ModDockSwitch.IsChecked = m.GamerDockEnabled;
         SelectComboByTag(ModDockCurveCombo, m.DockAnimationCurve);
@@ -1301,11 +1300,10 @@ public partial class MainWindow : Window
     private void ApplyAllWindowsModsState()
     {
         var m = _state.Preferences.Mods;
-        bool clickThrough = _state.Preferences.Overlay.ClickThrough;
         _translucentMod.SetEnabled(m.TranslucentWindowsEnabled, m);
         _taskbarHoverMod.SetEnabled(m.TaskbarHoverFadeEnabled, m);
 
-        if (m.IslandMediaEnabled) _mediaIsland.StartMod(m, clickThrough);
+        if (m.IslandMediaEnabled) _mediaIsland.StartMod(m, m.IslandClickThrough);
         else _mediaIsland.StopMod();
 
         if (m.GamerDockEnabled) _gamerDock.StartMod(m);
@@ -1337,7 +1335,7 @@ public partial class MainWindow : Window
         if (_isInitializing) return;
         _state.Preferences.Mods.IslandMediaEnabled = ModIslandMediaSwitch.IsChecked == true;
         if (_state.Preferences.Mods.IslandMediaEnabled)
-            _mediaIsland.StartMod(_state.Preferences.Mods, _state.Preferences.Overlay.ClickThrough);
+            _mediaIsland.StartMod(_state.Preferences.Mods, _state.Preferences.Mods.IslandClickThrough);
         else
             _mediaIsland.StopMod();
         UpdateTrayCheckStates();
@@ -1412,6 +1410,7 @@ public partial class MainWindow : Window
         m.IslandOpacity = (int)Math.Round(ModIslandOpacitySlider.Value);
         m.IslandAutoHideWhenIdle = ModIslandAutoHideCheck.IsChecked == true;
         m.IslandShowAlbumArt = ModIslandAlbumArtCheck.IsChecked == true;
+        m.IslandClickThrough = ModIslandClickThroughCheck.IsChecked == true;
 
         m.DockAnimationCurve = GetSelectedComboTag(ModDockCurveCombo, "Cosine");
         m.DockMaxScalePercent = (int)Math.Round(ModDockScaleSlider.Value);
@@ -1419,8 +1418,9 @@ public partial class MainWindow : Window
 
         _translucentMod.Configure(m);
         _taskbarHoverMod.Configure(m);
-        _mediaIsland.ApplySettings(m, _state.Preferences.Overlay.ClickThrough);
+        _mediaIsland.ApplySettings(m, m.IslandClickThrough);
         _gamerDock.ApplySettings(m);
+        UpdateTrayCheckStates();
         SaveAllConfig();
     }
 
@@ -1866,7 +1866,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.0") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.1") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));
@@ -1876,8 +1876,15 @@ public partial class MainWindow : Window
                 _state.Preferences.Overlay.ClickThrough = !_state.Preferences.Overlay.ClickThrough;
                 SyncOverlayControlsFromPrefs();
                 _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
+                UpdateTrayCheckStates();
+                SaveAllConfig();
+            }));
+            _trayLockIslandItem = new Forms.ToolStripMenuItem(_loc.TrayIslandLock, null, (_, _) => Dispatcher.Invoke(() =>
+            {
+                _state.Preferences.Mods.IslandClickThrough = !_state.Preferences.Mods.IslandClickThrough;
+                ModIslandClickThroughCheck.IsChecked = _state.Preferences.Mods.IslandClickThrough;
                 if (_state.Preferences.Mods.IslandMediaEnabled)
-                    _mediaIsland.ApplySettings(_state.Preferences.Mods, _state.Preferences.Overlay.ClickThrough);
+                    _mediaIsland.ApplySettings(_state.Preferences.Mods, _state.Preferences.Mods.IslandClickThrough);
                 UpdateTrayCheckStates();
                 SaveAllConfig();
             }));
@@ -1927,6 +1934,7 @@ public partial class MainWindow : Window
             menu.Items.Add(_trayToggleBlockerItem);
             menu.Items.Add(_trayToggleOverlayItem);
             menu.Items.Add(_trayLockOverlayItem);
+            menu.Items.Add(_trayLockIslandItem);
             menu.Items.Add(modsMenu);
             menu.Items.Add(new Forms.ToolStripSeparator());
             menu.Items.Add(kofiItem);
@@ -1955,6 +1963,7 @@ public partial class MainWindow : Window
         if (_trayToggleBlockerItem != null) _trayToggleBlockerItem.Checked = _engine.IsRunning;
         if (_trayToggleOverlayItem != null) _trayToggleOverlayItem.Checked = _state.Preferences.Overlay.Enabled;
         if (_trayLockOverlayItem != null) _trayLockOverlayItem.Checked = _state.Preferences.Overlay.ClickThrough;
+        if (_trayLockIslandItem != null) _trayLockIslandItem.Checked = _state.Preferences.Mods.IslandClickThrough;
         if (_trayModTranslucentItem != null) _trayModTranslucentItem.Checked = _state.Preferences.Mods.TranslucentWindowsEnabled;
         if (_trayModTaskbarHoverItem != null) _trayModTaskbarHoverItem.Checked = _state.Preferences.Mods.TaskbarHoverFadeEnabled;
         if (_trayModIslandItem != null) _trayModIslandItem.Checked = _state.Preferences.Mods.IslandMediaEnabled;
@@ -1978,6 +1987,7 @@ public partial class MainWindow : Window
         if (_trayToggleBlockerItem != null) _trayToggleBlockerItem.Text = _loc.TrayBlockerToggle;
         if (_trayToggleOverlayItem != null) _trayToggleOverlayItem.Text = _loc.TrayOverlayToggle;
         if (_trayLockOverlayItem != null) _trayLockOverlayItem.Text = _loc.TrayOverlayLock;
+        if (_trayLockIslandItem != null) _trayLockIslandItem.Text = _loc.TrayIslandLock;
 
         foreach (var g in _taskGroups) g.RefreshSummaries();
         foreach (var t in _ungroupedTasks) t.RefreshLocalization();

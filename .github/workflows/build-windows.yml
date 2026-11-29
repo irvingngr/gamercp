@@ -37,16 +37,16 @@ jobs:
             -p:PublishReadyToRun=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=false `
-            -o publish/GamerCP_v1.1.0_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.0_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.0-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.1_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.1_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.1-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.0-Windows-x64-Portable
+          name: GamerCP-v1.1.1-Windows-x64-Portable
           path: |
-            publish/GamerCP_v1.1.0_Portable/GamerCP.exe
-            publish/GamerCP-v1.1.0-win-x64-Portable.zip
+            publish/GamerCP_v1.1.1_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.1-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,15 +57,10 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 🖥️ **My Rig Inventory Tab**: Inspect your CPU, Active & Integrated GPUs, individual RAM DIMM modules (brand/slot/speed), Motherboard/BIOS, Storage drives (NVMe/SSD/HDD), and OS specs with one-click Copy Rig Specs.
-            - ✨ **Upgraded Windows Mods**:
-              - **Translucent Windows**: Fixed drag flicker (new `Translucent Glass` mode), separated `Acrylic`, `Mica`, and `Tabbed` DWM effects, and cleared solid caption color on window titlebars.
-              - **Taskbar Auto-Hide (Show on Hover)**: Updated defaults to **30%** hidden opacity, **50 ms** hide delay, **200 ms** fade duration.
-              - **Island Media Controls**: Fixed constant compact pill height (no hover resizing), freely draggable with saved screen coordinates, affected by **Lock Overlay (Click-Through)**, plus a **Reset Position** button & screen-bounds recovery.
-            - 🚀 **Windows Startup + Task Scheduler**: Sort items (**Enabled First / Disabled First / Name A-Z**) and natively toggle or remove **Task Scheduler** tasks directly inside Windows Startup.
-            - 🛠 **Windows System Tools (Quick Launch)**: Built-in Basic & Advanced Windows shortcuts (`winver`, `msinfo32`, `dxdiag`, `cleanmgr`, `appwiz.cpl`, `devmgmt.msc`, `diskmgmt.msc`, `msconfig`, `taskschd.msc`, `services.msc`, `ncpa.cpl`, `resmon`, `perfmon /rel`, `mdsched`, `mrt`) inside Preferences.
-            - 📋 **Reordered Navigation & Credits**: Updated sidebar order and added Venezuela flag in Credits.
+            - 🖥️ **My Rig 64-bit GPU VRAM Fix**: Replaced WMI `Win32_VideoController.AdapterRAM` (capped at 4 GB uint32) with native 64-bit **DXGI** (`IDXGIAdapter1.GetDesc1`) + Registry `HardwareInformation.qwMemorySize` lookup so GPUs like the **RTX 5090 Laptop (24 GB)** display their exact full VRAM.
+            - ✨ **Translucent Windows DWM Re-Apply Fix**: Added delayed WinEvent backdrop & borderless caption stabilization on `EVENT_OBJECT_SHOW` and `EVENT_SYSTEM_FOREGROUND` (for both focused and previous windows) so **Acrylic (Frosted)**, **Mica**, and **Tabbed** persist cleanly on open, unfocus, and refocus.
+            - 🎵 **Independent Media Island Click-Through Lock**: Added a dedicated **Click-through (lock)** checkbox under **Island Media Controls** and an independent **Lock Media Island (Click-Through)** toggle in the System Tray menu.
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.0-win-x64-Portable.zip
-            publish/GamerCP_v1.1.0_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.1-win-x64-Portable.zip
+            publish/GamerCP_v1.1.1_Portable/GamerCP.exe
