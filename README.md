@@ -5,13 +5,14 @@
 <h1 align="center">Gamer CP — Gamer Control Panel</h1>
 
 <p align="center">
-  <strong>Lightweight, ultra-fast all-in-one Windows 10 &amp; Windows 11 control panel: real-time Hardware Monitor, customizable FPS Overlay, Grouped Process Blocker, Firewall Blocker, Startup Manager, Hosts Manager, and native zero-injection Windows Visual Mods.</strong>
+  <strong>Lightweight, ultra-fast all-in-one Windows 10 &amp; Windows 11 control panel (~180 MB RAM &amp; ~0.1% CPU for the entire suite): real-time Hardware Monitor, customizable FPS Overlay, Universal Media Controls, Grouped Process Blocker, Firewall Blocker, Startup Manager, Hosts Manager, and native zero-injection Windows Visual Mods.</strong>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Version-1.1.10-38BDF8?style=flat-square" alt="v1.1.10" />
+  <img src="https://img.shields.io/badge/Version-1.1.10-38BDF8?style=flat-square&logo=github" alt="v1.1.10" />
+  <img src="https://img.shields.io/badge/Memory-~180%20MB%20Full%20Suite-22C55E?style=flat-square" alt="~180 MB RAM" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
 </p>
@@ -31,11 +32,11 @@
 ## ✨ Key Features
 
 ### 1. 📊 Hardware Monitor, My Rig & Customizable Floating FPS Overlay *(PulseMonitor Integration)*
-- **Live Telemetry Dashboard**: Monitor **CPU** (overall load, per-core load, clock speed, temperature), **GPU** (NVIDIA / AMD / Intel load, temperature, core clock, VRAM), **RAM**, **Storage** (all drives, capacity, temperatures, live Read/Write MB/s), and **System Uptime** with smooth 60-second history charts.
-- **My Rig Inventory**: Inspect your full PC hardware components (CPU, Active & Integrated GPUs, individual RAM DIMMs with brand/slot/speed, Motherboard/BIOS, Storage NVMe/SSD/HDDs, OS & Network) with one-click **Copy Rig Specs**.
+- **Live Telemetry Dashboard**: Monitor **CPU** (overall load, per-core load, clock speed, temperature), **GPU** (NVIDIA / AMD / Intel load, temperature, core clock, accurate 64-bit DXGI VRAM), **RAM**, **Storage** (all drives, capacity, temperatures, live Read/Write MB/s), and **System Uptime** with smooth 60-second history charts.
+- **My Rig Inventory**: Inspect your full PC hardware components (CPU, Active & Integrated GPUs with true 64-bit VRAM, individual RAM DIMMs with brand/slot/speed, Motherboard/BIOS, Storage NVMe/SSD/HDDs, OS & Network) with one-click **Copy Rig Specs**.
 - **Customizable Floating FPS & Hardware HUD**:
-  - Real-time **FPS, Frame Time (ms), and 1% Low** via zero-injection **Windows ETW DXGI/DWM** tracing (anti-cheat safe!).
-  - **User-adjustable Transparency Slider (`10% – 100%`)**, Horizontal / Vertical / Compact layouts, Glass / Transparent / Solid backgrounds, font size, toggleable metrics, **Click-Through Lock**, drag-to-move, and global hotkey **`Ctrl+Shift+M`**.
+  - Real-time **FPS, Frame Time (ms), and 1% Low** via zero-injection **Windows ETW (DXGI / D3D9 / DxgKrnl)** tracing (anti-cheat safe!) that stays cleanly above the Windows Taskbar.
+  - **4 Flexible Layouts**: **Horizontal (Full)**, **Vertical**, **Compact Box**, and **Compact Bar** — plus **Opacity Slider (`10% – 100%`)**, Glass / Transparent / Solid styles, font size, toggleable metrics, **Click-Through Lock**, drag-to-move with saved position, and global hotkey **`Ctrl+Shift+M`**.
 - **Hardware Alerts & CSV Export**: Configurable temperature/usage/low-disk alerts with optional alert sound, toggleable dashboard widgets, adjustable poll rate (`250ms – 5000ms`), and one-click **Export to CSV**.
 
 ### 2. 🛡 Blocked Tasks with Integrated App Grouping & Conditional Rules
@@ -47,7 +48,7 @@
 
 ### 3. 🌐 Admin Hosts Manager & 🚀 Windows Startup (+ Task Scheduler)
 - **Hosts File Manager (Admin)**: Edit `C:\Windows\System32\drivers\etc\hosts` with safe IP presets (`0.0.0.0`, `127.0.0.1`, `::1`), one-click **Backup / Revert**, and automatic **DNS cache flush**.
-- **Windows Startup & Task Scheduler**: Manage 64-bit Registry (`HKCU`/`HKLM`), 32-bit WOW64 Registry, User & Common Startup folders, UWP/MSIX packaged startup apps, **and Task Scheduler tasks** natively—complete with **Enabled / Disabled sorting**.
+- **Windows Startup & Task Scheduler**: Manage 64-bit Registry (`HKCU`/`HKLM`), 32-bit WOW64 Registry, User & Common Startup folders, UWP/MSIX packaged startup apps, **and Task Scheduler tasks** (visually highlighted with an amber accent border) natively—complete with **Enabled / Disabled sorting**.
 
 ### 4. 🔥 Firewall Blocker *(Windows Firewall Manager)*
 - Browse any software or game folder and recursively scan all `.exe` executables.
@@ -55,38 +56,62 @@
 
 ### 5. ✨ Native Windows Visual Mods *(Zero DLL Injection — Anti-Cheat & Defender Safe)*
 Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** or the **System Tray**:
-1. **Translucent Windows**: Native Windows 10/11 DWM `Acrylic`, `Mica`, `Tabbed`, or flicker-free `Translucent Glass` across windows & titlebars (auto-skips fullscreen games and restores cleanly on disable).
-2. **Taskbar Auto-Hide (Show on Hover)**: Smoothly fades primary and multi-monitor taskbars down to your configured **Hidden Opacity** (default `30%`, `50 ms` delay, `200 ms` fade) when idle and fades back to `100%` on hover.
-3. **Media Controls**: Constant-size compact SMTC *Dynamic Island* media pill with album artwork, progress bar, and playback/seek controls—freely draggable with saved screen position, **Lock Overlay (Click-Through)** support, and **Reset Position**.
-4. **Taskbar Dock Animation (Gamer Dock)**: Safe native macOS-style floating app dock with smooth **Cosine / Linear / Exponential** hover magnification, live running apps, and pinned shortcuts.
+1. **Translucent Windows**: Native Windows 10/11 DWM `Acrylic Blur (WCA + Tint)`, `Acrylic System`, `Mica`, `Tabbed (Mica Alt)`, or flicker-free `Translucent Glass` across windows & titlebars (auto-skips fullscreen games and restores cleanly on disable).
+2. **Taskbar Auto-Hide (Show on Hover)**: Smoothly fades primary and multi-monitor taskbars down to your configured **Hidden Opacity** (default `30%`, `50 ms` delay, `200 ms` fade) when idle and cleanly restores 100% native appearance on hover or disable.
+3. **Media Controls *(Universal — Browser & Desktop Players)***: Ultra-compact taskbar-height (`44px`) floating pill that works seamlessly with **any media player**—both web browsers (**YouTube, Spotify Web, SoundCloud, Twitch** on Chrome/Edge/Brave/Firefox) and installed desktop apps (**Spotify, Apple Music, VLC, Windows Media Player**) via native Windows SMTC. Replaces bloated standalone desktop media widgets with full-surface blurred album art, **optional Dynamic Album Color theming**, an interactive drag-to-seek scrubber, dedicated drag grip, quick Settings gear, and **Click-Through Lock**.
+4. **Taskbar Dock Animation (Gamer Dock)**: Safe native **LiquidGlass2-inspired** floating app dock with **Small / Medium / Large** size presets, smooth 60fps **Cosine / Linear / Exponential** hover magnification, free drag positioning with **Lock position**, live running apps (auto-filtering hidden shell windows), and pinned shortcuts.
 
-### 6. ⚙ Preferences, System Tools & Acrylic Glass UI
+### 6. ⚙ Preferences, System Tools & Ultra-Lightweight Footprint
+- **Lightweight All-in-One Footprint**: Running the **entire Gamer CP suite simultaneously** (Hardware Monitor, Live ETW FPS Overlay, Media Controls, Process Blocker, and Native Windows Mods) uses only **~180 MB RAM** and **~0.1% CPU**, replacing multiple heavy background utilities and desktop widgets with one clean control panel.
 - **Quick System Tools (Win+R Replacements)**: One-click Basic (`winver`, `msinfo32`, `dxdiag`, `cleanmgr`, `appwiz.cpl`, `devmgmt.msc`, `diskmgmt.msc`, `msconfig`, `taskschd.msc`) and Advanced (`services.msc`, `ncpa.cpl`, `resmon`, `perfmon /rel`, `mdsched`, `mrt`) shortcuts with descriptions.
-- **Native Acrylic Glass & System Tray**: 4 crystal themes, live opacity slider, silent Windows startup, and an expanded **System Tray** menu.
+- **Native Acrylic Glass & System Tray**: 4 crystal themes, live opacity slider, right-click header quick-navigation shortcuts, silent Windows startup, and an expanded **System Tray** menu.
 
 ---
 
 ## 📸 Screenshots
 
+### Taskbar Overlays in Action (Live FPS HUD + Universal Media Controls with Dynamic Album Colors)
 <p align="center">
-  <img src="docs/screenshots/01-hardware-monitor-dashboard.png" alt="Gamer CP — Hardware Monitor Dashboard, Live FPS Overlay & Media Controls" width="100%" />
+  <img src="docs/screenshots/11-taskbar-overlays-ruby.png" alt="Windows 11 Taskbar — Live FPS Overlay + Media Controls (Dynamic Ruby Theme)" width="100%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/12-taskbar-overlays-olive.png" alt="Windows 11 Taskbar — Live FPS Overlay + Media Controls (Dynamic Olive/Gold Theme)" width="100%" />
 </p>
 
-| Floating FPS Overlay Customizer | Blocked Tasks & Grouped Conditional Rules |
-| :---: | :---: |
-| <img src="docs/screenshots/02-fps-overlay-customizer.png" alt="Floating FPS Overlay Customizer" width="100%" /> | <img src="docs/screenshots/03-blocked-tasks-groups.png" alt="Blocked Tasks & Grouped Rules" width="100%" /> |
+### Full Suite Resource Footprint (`0.1% CPU · 180.1 MB RAM`)
+<p align="center">
+  <img src="docs/screenshots/16-memory-footprint.png" alt="Gamer CP Full Suite Memory Footprint — 0.1% CPU, 180.1 MB RAM" width="85%" />
+</p>
 
-| Hosts File Manager (Admin) | Windows Startup & Scheduled Tasks |
-| :---: | :---: |
-| <img src="docs/screenshots/04-hosts-manager.png" alt="Hosts File Manager" width="100%" /> | <img src="docs/screenshots/05-windows-startup-tasks.png" alt="Windows Startup & Task Scheduler" width="100%" /> |
+### Floating FPS Overlay Layouts (Vertical, Compact Box & Compact Bar)
+| Vertical Mode | Compact Box | Compact Bar |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/13-overlay-vertical.png" alt="FPS Overlay Vertical Mode" /> | <img src="docs/screenshots/14-overlay-compact-box.png" alt="FPS Overlay Compact Box" /> | <img src="docs/screenshots/15-overlay-compact-bar.png" alt="FPS Overlay Compact Bar" /> |
 
-| Windows Firewall Blocker | Native Windows Mods (Zero-Injection) |
-| :---: | :---: |
-| <img src="docs/screenshots/06-firewall-blocker.png" alt="Windows Firewall Blocker" width="100%" /> | <img src="docs/screenshots/07-windows-mods.png" alt="Native Windows Mods" width="100%" /> |
+### Main Control Panel Views
+<p align="center">
+  <img src="docs/screenshots/01-hardware-monitor-dashboard.png" alt="Gamer CP — Hardware Monitor Dashboard" width="100%" />
+</p>
 
-| Preferences, Crystal Glass & System Tools | About & Credits |
+| My Rig Hardware Inventory | Floating FPS Overlay Customizer |
 | :---: | :---: |
-| <img src="docs/screenshots/08-preferences-system-tools.png" alt="Preferences & System Tools" width="100%" /> | <img src="docs/screenshots/09-about-credits.png" alt="About & Credits" width="100%" /> |
+| <img src="docs/screenshots/10-my-rig-inventory.png" alt="My Rig Hardware Inventory" width="100%" /> | <img src="docs/screenshots/02-fps-overlay-customizer.png" alt="Floating FPS Overlay Customizer" width="100%" /> |
+
+| Blocked Tasks & Grouped Conditional Rules | Hosts File Manager (Admin) |
+| :---: | :---: |
+| <img src="docs/screenshots/03-blocked-tasks-groups.png" alt="Blocked Tasks & Grouped Rules" width="100%" /> | <img src="docs/screenshots/04-hosts-manager.png" alt="Hosts File Manager" width="100%" /> |
+
+| Windows Startup & Scheduled Tasks | Windows Firewall Blocker |
+| :---: | :---: |
+| <img src="docs/screenshots/05-windows-startup-tasks.png" alt="Windows Startup & Task Scheduler" width="100%" /> | <img src="docs/screenshots/06-firewall-blocker.png" alt="Windows Firewall Blocker" width="100%" /> |
+
+| Native Windows Mods (Zero-Injection) | Preferences, Crystal Glass & System Tools |
+| :---: | :---: |
+| <img src="docs/screenshots/07-windows-mods.png" alt="Native Windows Mods" width="100%" /> | <img src="docs/screenshots/08-preferences-system-tools.png" alt="Preferences & System Tools" width="100%" /> |
+
+<p align="center">
+  <img src="docs/screenshots/09-about-credits.png" alt="About & Credits" width="65%" />
+</p>
 
 ---
 
