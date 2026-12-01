@@ -128,6 +128,13 @@ public partial class MainWindow : Window
         };
 
         _mediaIsland.PositionChanged += (_, _) => SaveAllConfig();
+        _mediaIsland.OpenSettingsRequested += () => Dispatcher.Invoke(() =>
+        {
+            BringToFrontFromSecondInstance();
+            NavWindowsMods.IsChecked = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => ModIslandMediaCard?.BringIntoView());
+        });
+        _gamerDock.PositionChanged += (_, _) => SaveAllConfig();
 
         // Apply Acrylic Blur right at SourceInitialized, re-apply on ContentRendered (ApplicationIdle) & IsVisibleChanged
         SourceInitialized += MainWindow_SourceInitialized;
@@ -249,8 +256,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.8 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.8 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.9 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.9 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -1340,14 +1347,17 @@ public partial class MainWindow : Window
         ModIslandOpacityText.Text = $"{m.IslandOpacity}%";
         ModIslandAutoHideCheck.IsChecked = m.IslandAutoHideWhenIdle;
         ModIslandAlbumArtCheck.IsChecked = m.IslandShowAlbumArt;
+        ModIslandDynamicColorCheck.IsChecked = m.IslandDynamicAlbumColor;
         ModIslandClickThroughCheck.IsChecked = m.IslandClickThrough;
 
         ModDockSwitch.IsChecked = m.GamerDockEnabled;
         SelectComboByTag(ModDockCurveCombo, m.DockAnimationCurve);
+        SelectComboByTag(ModDockSizeCombo, m.DockSizePreset);
         ModDockScaleSlider.Value = Math.Clamp(m.DockMaxScalePercent, 110, 180);
         ModDockScaleText.Text = $"{m.DockMaxScalePercent}%";
         ModDockRadiusSlider.Value = Math.Clamp(m.DockEffectRadiusPx, 60, 220);
         ModDockRadiusText.Text = $"{m.DockEffectRadiusPx} px";
+        ModDockLockCheck.IsChecked = m.DockLockPosition;
 
         _isInitializing = prev;
         UpdateIslandStatusUi();
@@ -1465,6 +1475,13 @@ public partial class MainWindow : Window
         SetStatus(_loc.IsSpanish ? "Posición de Island Media Controls restablecida." : "Island Media Controls position reset.");
     }
 
+    private void ModDockResetPos_Click(object sender, RoutedEventArgs e)
+    {
+        _gamerDock.ResetPosition();
+        SaveAllConfig();
+        SetStatus(_loc.IsSpanish ? "Posición de Gamer Dock restablecida." : "Gamer Dock position reset.");
+    }
+
     private void PushModSettingsFromUi()
     {
         var m = _state.Preferences.Mods;
@@ -1482,11 +1499,14 @@ public partial class MainWindow : Window
         m.IslandOpacity = (int)Math.Round(ModIslandOpacitySlider.Value);
         m.IslandAutoHideWhenIdle = ModIslandAutoHideCheck.IsChecked == true;
         m.IslandShowAlbumArt = ModIslandAlbumArtCheck.IsChecked == true;
+        m.IslandDynamicAlbumColor = ModIslandDynamicColorCheck.IsChecked == true;
         m.IslandClickThrough = ModIslandClickThroughCheck.IsChecked == true;
 
         m.DockAnimationCurve = GetSelectedComboTag(ModDockCurveCombo, "Cosine");
+        m.DockSizePreset = GetSelectedComboTag(ModDockSizeCombo, "Large");
         m.DockMaxScalePercent = (int)Math.Round(ModDockScaleSlider.Value);
         m.DockEffectRadiusPx = (int)Math.Round(ModDockRadiusSlider.Value);
+        m.DockLockPosition = ModDockLockCheck.IsChecked == true;
 
         _translucentMod.Configure(m);
         _taskbarHoverMod.Configure(m);
@@ -1938,7 +1958,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.8") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.9") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));

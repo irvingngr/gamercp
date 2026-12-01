@@ -86,7 +86,8 @@
 
             <Grid>
                 <!-- Top Liquid Specular Sheen (curved glass highlight) -->
-                <Border CornerRadius="27,27,18,18"
+                <Border x:Name="DockTopSheen"
+                        CornerRadius="27,27,18,18"
                         Height="28"
                         VerticalAlignment="Top"
                         Margin="1,1,1,0"
@@ -101,7 +102,8 @@
                 </Border>
 
                 <!-- Subtle Bottom Caustic Reflection Line -->
-                <Border CornerRadius="0,0,27,27"
+                <Border x:Name="DockBottomSheen"
+                        CornerRadius="0,0,27,27"
                         Height="10"
                         VerticalAlignment="Bottom"
                         Margin="1,0,1,1"
@@ -114,12 +116,54 @@
                     </Border.Background>
                 </Border>
 
-                <!-- Dock Icons Container -->
-                <StackPanel x:Name="DockIconsPanel"
+                <!-- Inner Dock Strip: Optional Drag Grip + Icons -->
+                <StackPanel x:Name="DockInnerStrip"
                             Orientation="Horizontal"
-                            VerticalAlignment="Bottom"
+                            VerticalAlignment="Center"
                             HorizontalAlignment="Center"
-                            Margin="14,8,14,7"/>
+                            Margin="12,7,14,7">
+
+                    <!-- Dedicated Drag Grip (automatically hidden when DockLockPosition is enabled) -->
+                    <StackPanel x:Name="DockDragHandleContainer"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Margin="0,0,6,0">
+                        <Border x:Name="DockDragHandle"
+                                Width="16" Height="30"
+                                CornerRadius="7"
+                                Background="Transparent"
+                                Cursor="SizeAll"
+                                ToolTip="Drag to move dock"
+                                MouseLeftButtonDown="DockDragHandle_MouseLeftButtonDown"
+                                MouseEnter="DockDragHandle_MouseEnter"
+                                MouseLeave="DockDragHandle_MouseLeave">
+                            <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="8" Height="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Ellipse Grid.Row="0" Grid.Column="0" Width="2.5" Height="2.5" Fill="#99E2E8F0"/>
+                                <Ellipse Grid.Row="0" Grid.Column="1" Width="2.5" Height="2.5" Fill="#99E2E8F0"/>
+                                <Ellipse Grid.Row="1" Grid.Column="0" Width="2.5" Height="2.5" Fill="#99E2E8F0"/>
+                                <Ellipse Grid.Row="1" Grid.Column="1" Width="2.5" Height="2.5" Fill="#99E2E8F0"/>
+                                <Ellipse Grid.Row="2" Grid.Column="0" Width="2.5" Height="2.5" Fill="#99E2E8F0"/>
+                                <Ellipse Grid.Row="2" Grid.Column="1" Width="2.5" Height="2.5" Fill="#99E2E8F0"/>
+                            </Grid>
+                        </Border>
+                        <Border Width="1" Height="22" Background="#2CFFFFFF" VerticalAlignment="Center" Margin="4,0,0,0" IsHitTestVisible="False"/>
+                    </StackPanel>
+
+                    <!-- Dock Icons Container -->
+                    <StackPanel x:Name="DockIconsPanel"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Bottom"
+                                HorizontalAlignment="Center"/>
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

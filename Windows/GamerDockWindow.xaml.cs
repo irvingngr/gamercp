@@ -15,7 +15,8 @@ namespace GamerCP.Windows;
 /// <summary>
 /// Safe, zero-injection LiquidGlass2-inspired Floating App Dock implementing smooth 60fps interpolated
 /// Cosine, Linear, and Exponential hover magnification curves over live windowed apps and pinned shortcuts.
-/// Filters out DWM-cloaked UWP/shell windows such as "Windows Input Experience" (TextInputHost.exe).
+/// Supports Small/Medium/Large size presets, free drag-to-reposition with a collapsible grip handle,
+/// and filters out DWM-cloaked UWP/shell windows such as "Windows Input Experience" (TextInputHost.exe).
 /// </summary>
 public partial class GamerDockWindow : Window
 {
@@ -80,12 +81,33 @@ public partial class GamerDockWindow : Window
         public double TargetHoverAlpha { get; set; } = 0.0;
     }
 
+    private readonly record struct DockMetrics(
+        double IconSize,
+        double CornerRadius,
+        double TopSheenHeight,
+        double PadLeft,
+        double PadTop,
+        double PadRight,
+        double PadBottom,
+        double ItemPadH,
+        double ItemPadV,
+        double ItemMarginH,
+        double DotFgWidth,
+        double DotBgWidth,
+        double DotHeight,
+        double LiftMaxY,
+        double GripHeight);
+
     private WindowsModsSettings _settings = new();
     private readonly List<DockEntry> _entries = new();
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _topmostTimer;
     private string _lastSignature = string.Empty;
+    private string _appliedSizePreset = string.Empty;
     private bool _isRenderingHooked;
+    private bool _hasPositioned;
+
+    public event Action<double, double>? PositionChanged;
 
     public GamerDockWindow()
     {
@@ -122,6 +144,28 @@ public partial class GamerDockWindow : Window
             _refreshTimer.Stop();
             _topmostTimer.Stop();
             DetachRenderingLoop();
+        };
+    }
+
+    private DockMetrics GetMetrics()
+    {
+        return (_settings.DockSizePreset ?? "Large").ToLowerInvariant() switch
+        {
+            "small" => new DockMetrics(
+                IconSize: 24, CornerRadius: 19, TopSheenHeight: 16,
+                PadLeft: 8, PadTop: 4, PadRight: 9, PadBottom: 4,
+                ItemPadH: 4, ItemPadV: 3, ItemMarginH: 2,
+                DotFgWidth: 7, DotBgWidth: 4, DotHeight: 2.8, LiftMaxY: 7.5, GripHeight: 22),
+            "medium" => new DockMetrics(
+                IconSize: 32, CornerRadius: 23, TopSheenHeight: 22,
+                PadLeft: 10, PadTop: 5.5, PadRight: 11, PadBottom: 5.5,
+                ItemPadH: 5, ItemPadV: 4, ItemMarginH: 2.5,
+                DotFgWidth: 8.5, DotBgWidth: 4.5, DotHeight: 3.2, LiftMaxY: 9.5, GripHeight: 26),
+            _ => new DockMetrics(
+                IconSize: 40, CornerRadius: 28, TopSheenHeight: 28,
+                PadLeft: 12, PadTop: 7, PadRight: 14, PadBottom: 7,
+                ItemPadH: 6, ItemPadV: 5, ItemMarginH: 3,
+                DotFgWidth: 10, DotBgWidth: 5, DotHeight: 3.8, LiftMaxY: 11.0, GripHeight: 30)
         };
     }
 
@@ -208,8 +252,32 @@ public partial class GamerDockWindow : Window
     {
         _settings = settings;
         Opacity = Math.Clamp(settings.DockOpacity, 25, 100) / 100.0;
-        Reposition();
+
+        // Show or hide the dot grip handle depending on Lock Position
+        DockDragHandleContainer.Visibility = settings.DockLockPosition ? Visibility.Collapsed : Visibility.Visible;
+
+        var m = GetMetrics();
+        DockRootBorder.CornerRadius = new CornerRadius(m.CornerRadius);
+        DockTopSheen.CornerRadius = new CornerRadius(Math.Max(10, m.CornerRadius - 1), Math.Max(10, m.CornerRadius - 1), 14, 14);
+        DockTopSheen.Height = m.TopSheenHeight;
+        DockBottomSheen.CornerRadius = new CornerRadius(0, 0, Math.Max(10, m.CornerRadius - 1), Math.Max(10, m.CornerRadius - 1));
+        DockDragHandle.Height = m.GripHeight;
+
+        double leftPad = settings.DockLockPosition ? m.PadRight : m.PadLeft;
+        DockInnerStrip.Margin = new Thickness(leftPad, m.PadTop, m.PadRight, m.PadBottom);
+
+        string sizeKey = settings.DockSizePreset ?? "Large";
+        bool sizeChanged = !string.Equals(_appliedSizePreset, sizeKey, StringComparison.OrdinalIgnoreCase);
+        _appliedSizePreset = sizeKey;
+
+        if (sizeChanged && _entries.Count > 0)
+            RebuildVisuals();
+        else if (!_hasPositioned || IsPositionUnset())
+            Reposition();
     }
+
+    private bool IsPositionUnset() =>
+        Math.Abs(_settings.DockPosX + 1.0) < 0.01 && Math.Abs(_settings.DockPosY + 1.0) < 0.01;
 
     private void RefreshRunningApps(bool forceRebuild = false)
     {
@@ -246,6 +314,8 @@ public partial class GamerDockWindow : Window
     {
         DockIconsPanel.Children.Clear();
         var tooltipStyle = TryFindResource("LiquidGlassToolTipStyle") as Style;
+        var m = GetMetrics();
+        double hoverCorner = Math.Max(9, m.CornerRadius * 0.48);
 
         foreach (var entry in _entries)
         {
@@ -258,8 +328,8 @@ public partial class GamerDockWindow : Window
             var img = new System.Windows.Controls.Image
             {
                 Source = entry.Icon ?? IconExtractorService.GetFastBadgeOrCachedIcon(entry.ProcessName, entry.ExePath),
-                Width = 40,
-                Height = 40,
+                Width = m.IconSize,
+                Height = m.IconSize,
                 Stretch = Stretch.Uniform
             };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
@@ -267,10 +337,10 @@ public partial class GamerDockWindow : Window
             // LiquidGlass2 minimalist glowing pill indicator beneath running apps
             var dot = new Border
             {
-                Width = entry.IsForeground ? 10 : 5,
-                Height = 3.8,
-                CornerRadius = new CornerRadius(2),
-                Margin = new Thickness(0, 4, 0, 0),
+                Width = entry.IsForeground ? m.DotFgWidth : m.DotBgWidth,
+                Height = m.DotHeight,
+                CornerRadius = new CornerRadius(m.DotHeight / 2.0),
+                Margin = new Thickness(0, 3.5, 0, 0),
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 Background = entry.IsRunning
                     ? new SolidColorBrush(entry.IsForeground
@@ -282,7 +352,7 @@ public partial class GamerDockWindow : Window
             // Soft LiquidGlass hover halo behind icon
             var hoverBg = new Border
             {
-                CornerRadius = new CornerRadius(14),
+                CornerRadius = new CornerRadius(hoverCorner),
                 BorderThickness = new Thickness(1),
                 Opacity = 0.0,
                 IsHitTestVisible = false,
@@ -297,7 +367,7 @@ public partial class GamerDockWindow : Window
             {
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(6, 5, 6, 3)
+                Margin = new Thickness(m.ItemPadH, m.ItemPadV, m.ItemPadH, 2.5)
             };
             sp.Children.Add(img);
             sp.Children.Add(dot);
@@ -316,8 +386,8 @@ public partial class GamerDockWindow : Window
             var btn = new Border
             {
                 Child = container,
-                Margin = new Thickness(3, 0, 3, 0),
-                CornerRadius = new CornerRadius(14),
+                Margin = new Thickness(m.ItemMarginH, 0, m.ItemMarginH, 0),
+                CornerRadius = new CornerRadius(hoverCorner),
                 Background = System.Windows.Media.Brushes.Transparent,
                 Cursor = System.Windows.Input.Cursors.Hand,
                 ToolTip = tooltip,
@@ -341,13 +411,35 @@ public partial class GamerDockWindow : Window
             {
                 Text = "Gamer CP Liquid Dock",
                 Foreground = new SolidColorBrush(System.Windows.Media.Color.FromArgb(220, 241, 245, 249)),
-                FontSize = 12,
+                FontSize = 11.5,
                 FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(12, 8, 12, 8)
+                Margin = new Thickness(10, 6, 10, 6)
             });
         }
 
         Reposition();
+    }
+
+    private void DockDragHandle_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_settings.DockLockPosition)
+            DockDragHandle.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(44, 255, 255, 255));
+    }
+
+    private void DockDragHandle_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        DockDragHandle.Background = System.Windows.Media.Brushes.Transparent;
+    }
+
+    private void DockDragHandle_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_settings.DockLockPosition) return;
+        e.Handled = true;
+        try { DragMove(); } catch { }
+        _hasPositioned = true;
+        _settings.DockPosX = Left;
+        _settings.DockPosY = Top;
+        PositionChanged?.Invoke(Left, Top);
     }
 
     private void Dock_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
@@ -355,6 +447,7 @@ public partial class GamerDockWindow : Window
         var mousePos = e.GetPosition(DockIconsPanel);
         double maxScale = Math.Clamp(_settings.DockMaxScalePercent, 110, 180) / 100.0;
         double radius = Math.Clamp(_settings.DockEffectRadiusPx, 60, 250);
+        double liftMax = GetMetrics().LiftMaxY;
 
         foreach (var entry in _entries)
         {
@@ -377,7 +470,7 @@ public partial class GamerDockWindow : Window
             }
 
             entry.TargetScale = 1.0 + (maxScale - 1.0) * factor;
-            entry.TargetLiftY = -11.0 * factor;
+            entry.TargetLiftY = -liftMax * factor;
             entry.TargetHoverAlpha = dist < (entry.VisualItem.ActualWidth * 0.55) ? 1.0 : 0.0;
         }
     }
@@ -415,14 +508,36 @@ public partial class GamerDockWindow : Window
     public void Reposition()
     {
         UpdateLayout();
-        var work = SystemParameters.WorkArea;
         double w = ActualWidth > 20 ? ActualWidth : 340;
         double h = ActualHeight > 20 ? ActualHeight : 96;
 
+        if (!IsPositionUnset())
+        {
+            double vLeft = SystemParameters.VirtualScreenLeft;
+            double vTop = SystemParameters.VirtualScreenTop;
+            double vRight = vLeft + SystemParameters.VirtualScreenWidth;
+            double vBottom = vTop + SystemParameters.VirtualScreenHeight;
+
+            Left = Math.Clamp(_settings.DockPosX, vLeft - 24, Math.Max(vLeft - 24, vRight - w + 24));
+            Top = Math.Clamp(_settings.DockPosY, vTop - 32, Math.Max(vTop - 32, vBottom - h + 20));
+            _hasPositioned = true;
+            return;
+        }
+
+        var work = SystemParameters.WorkArea;
         Left = work.Left + (work.Width - w) / 2.0;
         Top = string.Equals(_settings.DockPosition, "Top", StringComparison.OrdinalIgnoreCase)
             ? work.Top - 16
             : work.Bottom - h + 4;
+        _hasPositioned = true;
+    }
+
+    public void ResetPosition()
+    {
+        _settings.DockPosX = -1;
+        _settings.DockPosY = -1;
+        Reposition();
+        PositionChanged?.Invoke(Left, Top);
     }
 
     private static List<DockEntry> EnumerateTaskbarWindows()
@@ -442,9 +557,9 @@ public partial class GamerDockWindow : Window
             bool isAppWindow = (ex & 0x00040000) != 0;    // WS_EX_APPWINDOW
 
             if (isToolWindow || isNoActivate) return true;
-            if (!isAppWindow && GetWindow(hWnd, 4) != IntPtr.Zero) return true; // skip owned helper windows
+            if (!isAppWindow && GetWindow(hWnd, 4) != IntPtr.Zero) return true;
 
-            // Skip DWM-cloaked UWP/shell windows (this eliminates "Windows Input Experience", suspended UWP apps, etc.)
+            // Skip DWM-cloaked UWP/shell windows (eliminates "Windows Input Experience", suspended UWP apps, etc.)
             if (DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
                 return true;
 

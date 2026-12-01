@@ -49,15 +49,20 @@ public class WindowsModsSettings
     public int IslandOpacity { get; set; } = 88; // 25..100
     public bool IslandAutoHideWhenIdle { get; set; } = true;
     public bool IslandShowAlbumArt { get; set; } = true;
+    public bool IslandDynamicAlbumColor { get; set; } = true;
     public bool IslandClickThrough { get; set; } = false;
 
-    // 4. Taskbar Dock Animation (Safe Native Floating Gamer Dock with Cosine/Linear/Exponential scaling)
+    // 4. Taskbar Dock Animation (Safe Native Floating LiquidGlass2 Gamer Dock)
     public bool GamerDockEnabled { get; set; } = false;
     public string DockAnimationCurve { get; set; } = "Cosine"; // Cosine, Linear, Exponential
     public int DockMaxScalePercent { get; set; } = 135; // 110..180
     public int DockEffectRadiusPx { get; set; } = 100;  // 60..220
+    public string DockSizePreset { get; set; } = "Large"; // Small, Medium, Large
+    public bool DockLockPosition { get; set; } = false;
+    public double DockPosX { get; set; } = -1;
+    public double DockPosY { get; set; } = -1;
     public string DockPosition { get; set; } = "Bottom"; // Bottom, Top
-    public int DockOpacity { get; set; } = 85; // 25..100
+    public int DockOpacity { get; set; } = 88; // 25..100
     public List<string> DockPinnedApps { get; set; } = new();
 }
 

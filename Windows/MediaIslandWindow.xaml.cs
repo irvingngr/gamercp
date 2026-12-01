@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using GamerCP.Models;
 using GamerCP.Services;
@@ -19,7 +20,12 @@ public partial class MediaIslandWindow : Window
     private bool _isScrubbing;
     private double _currentRatio;
 
+    private ImageSource? _lastColoredThumb;
+    private System.Windows.Media.Color _cachedAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
+    private System.Windows.Media.Color _cachedBgDark = System.Windows.Media.Color.FromRgb(10, 19, 36);
+
     public event Action<double, double>? PositionChanged;
+    public event Action? OpenSettingsRequested;
 
     public MediaIslandWindow()
     {
@@ -78,17 +84,22 @@ public partial class MediaIslandWindow : Window
         _settings = settings;
         _clickThrough = clickThrough;
         Opacity = Math.Clamp(settings.IslandOpacity, 25, 100) / 100.0;
-        ArtBorder.Visibility = settings.IslandShowAlbumArt ? Visibility.Visible : Visibility.Collapsed;
+        AlbumBackdropContainer.Visibility = settings.IslandShowAlbumArt ? Visibility.Visible : Visibility.Collapsed;
+
+        // Hide drag grip and Settings shortcut when Click-Through is active for an ultra-clean locked pill
+        DragHandleArea.Visibility = clickThrough ? Visibility.Collapsed : Visibility.Visible;
+        SettingsBtn.Visibility = clickThrough ? Visibility.Collapsed : Visibility.Visible;
 
         var dragCursor = clickThrough ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
         DragHandleArea.Cursor = dragCursor;
-        ArtBorder.Cursor = dragCursor;
         TrackInfoDragArea.Cursor = dragCursor;
-        DragHandleArea.Opacity = clickThrough ? 0.25 : 0.90;
         SeekBarHitArea.Cursor = clickThrough ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.Hand;
 
+        ApplyDynamicPalette(_lastSnap.Thumbnail);
         ApplyWindowStyles();
-        if (!_hasPositioned)
+
+        bool isUnset = Math.Abs(_settings.IslandPosX + 1.0) < 0.01 && Math.Abs(_settings.IslandPosY + 1.0) < 0.01;
+        if (!_hasPositioned || isUnset)
             RestoreOrSnapPosition();
 
         if (settings.IslandMediaEnabled)
@@ -129,7 +140,13 @@ public partial class MediaIslandWindow : Window
 
         TrackTitleText.Text = string.IsNullOrWhiteSpace(snap.Title) ? "No media playing" : snap.Title;
         TrackArtistText.Text = string.IsNullOrWhiteSpace(snap.Artist) ? "Windows Media" : snap.Artist;
-        AlbumArtImg.Source = snap.Thumbnail;
+
+        bool hasThumb = snap.Thumbnail != null;
+        AlbumArtBgImg.Source = snap.Thumbnail;
+        AlbumArtBgImg.Visibility = hasThumb ? Visibility.Visible : Visibility.Collapsed;
+        AlbumFallbackNote.Visibility = hasThumb ? Visibility.Collapsed : Visibility.Visible;
+
+        ApplyDynamicPalette(snap.Thumbnail);
 
         PlayIconPath.Visibility = snap.IsPlaying ? Visibility.Collapsed : Visibility.Visible;
         PauseIconPath.Visibility = snap.IsPlaying ? Visibility.Visible : Visibility.Collapsed;
@@ -141,6 +158,195 @@ public partial class MediaIslandWindow : Window
                 : 0.0;
             UpdateSeekBarVisual(ratio, snap.Position, snap.Duration);
         }
+    }
+
+    /// <summary>
+    /// Extracts the dominant vibrant palette from the active album artwork (when IslandDynamicAlbumColor is enabled)
+    /// and smoothly tints the pill background, border, play button, seekbar fill, and thumb glow.
+    /// </summary>
+    private void ApplyDynamicPalette(ImageSource? thumb)
+    {
+        System.Windows.Media.Color accent = System.Windows.Media.Color.FromRgb(56, 189, 248);
+        System.Windows.Media.Color bgDark = System.Windows.Media.Color.FromRgb(10, 19, 36);
+
+        if (_settings.IslandDynamicAlbumColor && thumb is BitmapSource bmp)
+        {
+            if (!ReferenceEquals(thumb, _lastColoredThumb))
+            {
+                (_cachedAccent, _cachedBgDark) = ExtractAlbumPalette(bmp);
+                _lastColoredThumb = thumb;
+            }
+            accent = _cachedAccent;
+            bgDark = _cachedBgDark;
+        }
+
+        var bgMid = System.Windows.Media.Color.FromArgb(
+            0xDE,
+            (byte)Math.Min(255, bgDark.R + 12),
+            (byte)Math.Min(255, bgDark.G + 12),
+            (byte)Math.Min(255, bgDark.B + 14));
+        var bgEdge = System.Windows.Media.Color.FromArgb(0xE6, bgDark.R, bgDark.G, bgDark.B);
+
+        IslandPill.Background = new LinearGradientBrush(bgEdge, bgMid, 0);
+        IslandPill.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x96, accent.R, accent.G, accent.B));
+
+        // Scrim harmonizes with album dark tone so white text stays crisp
+        var scrimBrush = new LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0), EndPoint = new System.Windows.Point(1, 0) };
+        scrimBrush.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(0x92, bgDark.R, bgDark.G, bgDark.B), 0.0));
+        scrimBrush.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(0x4A, bgDark.R, bgDark.G, bgDark.B), 0.45));
+        scrimBrush.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(0x96, bgDark.R, bgDark.G, bgDark.B), 1.0));
+        BackdropScrim.Background = scrimBrush;
+
+        // Play button accent tint
+        var playTop = System.Windows.Media.Color.FromArgb(
+            0xE6,
+            (byte)Math.Min(255, accent.R + 18),
+            (byte)Math.Min(255, accent.G + 18),
+            (byte)Math.Min(255, accent.B + 18));
+        var playBot = System.Windows.Media.Color.FromArgb(
+            0xEB,
+            (byte)(accent.R * 0.72),
+            (byte)(accent.G * 0.72),
+            (byte)(accent.B * 0.72));
+        QuickPlayBtn.Background = new LinearGradientBrush(playTop, playBot, 90);
+        QuickPlayBtn.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xB0, accent.R, accent.G, accent.B));
+
+        // Seekbar fill & thumb accent
+        var accentBrush = new SolidColorBrush(accent);
+        SeekFillBar.Background = accentBrush;
+        SeekThumb.Stroke = accentBrush;
+        SeekThumbGlow.Color = accent;
+    }
+
+    private static (System.Windows.Media.Color Accent, System.Windows.Media.Color BgDark) ExtractAlbumPalette(BitmapSource source)
+    {
+        var defaultAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
+        var defaultBg = System.Windows.Media.Color.FromRgb(10, 19, 36);
+
+        try
+        {
+            BitmapSource bmp = source.Format == PixelFormats.Bgra32
+                ? source
+                : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+
+            int w = bmp.PixelWidth;
+            int h = bmp.PixelHeight;
+            if (w <= 0 || h <= 0) return (defaultAccent, defaultBg);
+
+            int stride = w * 4;
+            byte[] pixels = new byte[stride * h];
+            bmp.CopyPixels(pixels, stride, 0);
+
+            double sumR = 0, sumG = 0, sumB = 0, totalW = 0;
+            int stepY = Math.Max(1, h / 24);
+            int stepX = Math.Max(1, w / 24);
+
+            for (int y = 0; y < h; y += stepY)
+            {
+                int rowOffset = y * stride;
+                for (int x = 0; x < w; x += stepX)
+                {
+                    int idx = rowOffset + x * 4;
+                    byte b = pixels[idx];
+                    byte g = pixels[idx + 1];
+                    byte r = pixels[idx + 2];
+                    byte a = pixels[idx + 3];
+                    if (a < 128) continue;
+
+                    double rf = r / 255.0, gf = g / 255.0, bf = b / 255.0;
+                    double max = Math.Max(rf, Math.Max(gf, bf));
+                    double min = Math.Min(rf, Math.Min(gf, bf));
+                    double sat = max > 0.001 ? (max - min) / max : 0.0;
+
+                    // Favor vivid mid-to-bright hues; down-weight near-black & washed-out near-white
+                    if (max < 0.12) continue;
+                    double weight = 0.18 + (sat * sat * 4.5);
+                    if (max > 0.92 && sat < 0.18) weight *= 0.25;
+
+                    sumR += r * weight;
+                    sumG += g * weight;
+                    sumB += b * weight;
+                    totalW += weight;
+                }
+            }
+
+            if (totalW < 0.01) return (defaultAccent, defaultBg);
+
+            double avgR = sumR / totalW / 255.0;
+            double avgG = sumG / totalW / 255.0;
+            double avgB = sumB / totalW / 255.0;
+
+            RgbToHsl(avgR, avgG, avgB, out double hue, out double s, out double l);
+
+            // Vibrant crisp accent for border, play button & seekbar
+            double accentS = Math.Clamp(s < 0.12 ? 0.45 : s * 1.25, 0.38, 0.92);
+            double accentL = Math.Clamp(l, 0.50, 0.66);
+            var accent = HslToRgb(hue, accentS, accentL);
+
+            // Deep rich tinted background for pill & scrim
+            double bgS = Math.Clamp(s * 0.85, 0.22, 0.65);
+            var bgDark = HslToRgb(hue, bgS, 0.11);
+
+            return (accent, bgDark);
+        }
+        catch
+        {
+            return (defaultAccent, defaultBg);
+        }
+    }
+
+    private static void RgbToHsl(double r, double g, double b, out double h, out double s, out double l)
+    {
+        double max = Math.Max(r, Math.Max(g, b));
+        double min = Math.Min(r, Math.Min(g, b));
+        l = (max + min) / 2.0;
+
+        if (Math.Abs(max - min) < 0.0001)
+        {
+            h = 0.56; // subtle blue fallback for monochrome covers
+            s = 0;
+            return;
+        }
+
+        double d = max - min;
+        s = l > 0.5 ? d / (2.0 - max - min) : d / (max + min);
+
+        if (max == r) h = (g - b) / d + (g < b ? 6.0 : 0.0);
+        else if (max == g) h = (b - r) / d + 2.0;
+        else h = (r - g) / d + 4.0;
+        h /= 6.0;
+    }
+
+    private static System.Windows.Media.Color HslToRgb(double h, double s, double l)
+    {
+        double r, g, b;
+        if (s <= 0.0001)
+        {
+            r = g = b = l;
+        }
+        else
+        {
+            static double Hue2Rgb(double p, double q, double t)
+            {
+                if (t < 0) t += 1;
+                if (t > 1) t -= 1;
+                if (t < 1.0 / 6.0) return p + (q - p) * 6.0 * t;
+                if (t < 1.0 / 2.0) return q;
+                if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+                return p;
+            }
+
+            double q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+            double p = 2.0 * l - q;
+            r = Hue2Rgb(p, q, h + 1.0 / 3.0);
+            g = Hue2Rgb(p, q, h);
+            b = Hue2Rgb(p, q, h - 1.0 / 3.0);
+        }
+
+        return System.Windows.Media.Color.FromRgb(
+            (byte)Math.Clamp((int)Math.Round(r * 255), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(g * 255), 0, 255),
+            (byte)Math.Clamp((int)Math.Round(b * 255), 0, 255));
     }
 
     private void UpdateSeekBarVisual(double ratio, TimeSpan elapsed, TimeSpan duration)
@@ -178,7 +384,6 @@ public partial class MediaIslandWindow : Window
         bool isUnset = Math.Abs(_settings.IslandPosX + 1.0) < 0.01 && Math.Abs(_settings.IslandPosY + 1.0) < 0.01;
         if (!isUnset)
         {
-            // Allow flush-to-edge placement (including drop-shadow overhang) without pushing away from edges
             Left = Math.Clamp(_settings.IslandPosX, vLeft - 12, Math.Max(vLeft - 12, vRight - w + 12));
             Top = Math.Clamp(_settings.IslandPosY, vTop - 12, Math.Max(vTop - 12, vBottom - h + 12));
             _hasPositioned = true;
@@ -210,11 +415,11 @@ public partial class MediaIslandWindow : Window
         {
             case "TaskbarLeft":
                 Left = work.Left + 14;
-                Top = work.Bottom - h - 8;
+                Top = work.Bottom - h - 4;
                 break;
             case "TaskbarCenter":
                 Left = work.Left + (work.Width - w) / 2.0;
-                Top = work.Bottom - h - 8;
+                Top = work.Bottom - h - 4;
                 break;
             case "TopCenter":
                 Left = work.Left + (work.Width - w) / 2.0;
@@ -222,7 +427,7 @@ public partial class MediaIslandWindow : Window
                 break;
             default: // TaskbarRight
                 Left = work.Right - w - 14;
-                Top = work.Bottom - h - 8;
+                Top = work.Bottom - h - 4;
                 break;
         }
     }
@@ -230,7 +435,7 @@ public partial class MediaIslandWindow : Window
     private void DragHandle_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
         if (!_clickThrough)
-            DragHandleArea.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(40, 255, 255, 255));
+            DragHandleArea.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(44, 255, 255, 255));
     }
 
     private void DragHandle_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
@@ -243,11 +448,16 @@ public partial class MediaIslandWindow : Window
         if (_clickThrough) return;
         e.Handled = true;
         try { DragMove(); } catch { }
-        // DragMove() swallows WM_LBUTTONUP, so persist the exact final position immediately after it returns
         _hasPositioned = true;
         _settings.IslandPosX = Left;
         _settings.IslandPosY = Top;
         PositionChanged?.Invoke(Left, Top);
+    }
+
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        OpenSettingsRequested?.Invoke();
     }
 
     private void SeekBar_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -258,8 +468,8 @@ public partial class MediaIslandWindow : Window
     private void SeekBar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
     {
         if (_clickThrough) return;
-        SeekThumbScale.ScaleX = 1.28;
-        SeekThumbScale.ScaleY = 1.28;
+        SeekThumbScale.ScaleX = 1.32;
+        SeekThumbScale.ScaleY = 1.32;
     }
 
     private void SeekBar_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
@@ -278,8 +488,8 @@ public partial class MediaIslandWindow : Window
 
         _isScrubbing = true;
         SeekBarHitArea.CaptureMouse();
-        SeekThumbScale.ScaleX = 1.35;
-        SeekThumbScale.ScaleY = 1.35;
+        SeekThumbScale.ScaleX = 1.40;
+        SeekThumbScale.ScaleY = 1.40;
         PreviewScrubAtPoint(e.GetPosition(SeekBarHitArea).X);
     }
 
@@ -301,8 +511,8 @@ public partial class MediaIslandWindow : Window
             ? Math.Clamp(e.GetPosition(SeekBarHitArea).X / SeekBarHitArea.ActualWidth, 0.0, 1.0)
             : _currentRatio;
 
-        SeekThumbScale.ScaleX = SeekBarHitArea.IsMouseOver ? 1.28 : 1.0;
-        SeekThumbScale.ScaleY = SeekBarHitArea.IsMouseOver ? 1.28 : 1.0;
+        SeekThumbScale.ScaleX = SeekBarHitArea.IsMouseOver ? 1.32 : 1.0;
+        SeekThumbScale.ScaleY = SeekBarHitArea.IsMouseOver ? 1.32 : 1.0;
 
         if (_lastSnap.Duration > TimeSpan.Zero)
         {
