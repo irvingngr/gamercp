@@ -111,6 +111,17 @@ public partial class MediaIslandWindow : Window
         }
     }
 
+    private void PillClipHost_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double w = PillClipHost.ActualWidth;
+        double h = PillClipHost.ActualHeight;
+        if (w <= 0 || h <= 0) return;
+        double r = h / 2.0; // True capsule / pill radius
+        var clip = new RectangleGeometry(new Rect(0, 0, w, h), r, r);
+        clip.Freeze();
+        PillClipHost.Clip = clip;
+    }
+
     private void ApplyWindowStyles()
     {
         AcrylicWindowHelper.SetOverlayWindowStyles(this, clickThrough: _clickThrough, noActivate: true);

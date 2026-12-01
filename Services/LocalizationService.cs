@@ -29,15 +29,15 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.1.9 Panel de Control Gamer" : "v1.1.9 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.10 Panel de Control Gamer" : "v1.1.10 Gamer Control Panel";
     public string ProtectionActive => IsSpanish ? "Bloqueo Activo" : "Blocker On";
     public string EnginePaused => IsSpanish ? "Bloqueo Pausado" : "Blocker Off";
     public string HeaderToggleTooltip => IsSpanish
         ? "Clic izquierdo: Activar/pausar bloqueo · Clic derecho: Ir a Tareas Bloqueadas"
         : "Left-click: Toggle process blocker · Right-click: Open Blocked Tasks";
     public string IslandHeaderTooltip => IsSpanish
-        ? "Clic izquierdo: Activar/desactivar IMC · Clic derecho: Ir a ajustes de Island Media Controls"
-        : "Left-click: Toggle Island Media Controls · Right-click: Open IMC settings";
+        ? "Clic izquierdo: Activar/desactivar Media Controls · Clic derecho: Ir a ajustes de Media Controls"
+        : "Left-click: Toggle Media Controls · Right-click: Open Media Controls settings";
     public string OverlayHeaderBtn => IsSpanish ? "📊 Overlay FPS" : "📊 FPS Overlay";
     public string OverlayHeaderTooltip => IsSpanish
         ? "Clic izquierdo: Mostrar/ocultar Overlay FPS (Ctrl+Shift+M) · Clic derecho: Ir a ajustes del Overlay"
@@ -188,7 +188,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ModTaskbarHoverDesc => IsSpanish
         ? "Atenúa suavemente la barra de tareas hasta la opacidad oculta (30% por defecto) y la muestra al 100% al pasar el cursor."
         : "Smoothly fades the Windows taskbar down to your hidden opacity (default 30%) when idle and reveals it at 100% on mouse hover.";
-    public string ModIslandMediaTitle => IsSpanish ? "Island Media Controls" : "Island Media Controls";
+    public string ModIslandMediaTitle => IsSpanish ? "Media Controls" : "Media Controls";
     public string ModIslandMediaDesc => IsSpanish
         ? "Píldora flotante compacta de tamaño fijo con carátula, progreso y controles multimedia (SMTC). Arrastrable y compatible con Lock Overlay."
         : "Compact fixed-size floating media pill with album artwork, progress bar, and playback controls (Native SMTC). Draggable & respects Lock Overlay.";
@@ -277,7 +277,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
     // About / Credits
-    public string AboutHeaderTitle => "Gamer CP v1.1.9 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.10 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
@@ -292,7 +292,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.1.9";
+    public string CardVersionTitle => "v1.1.10";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";
@@ -307,7 +307,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string TrayBlockerToggle => IsSpanish ? "Motor de Bloqueo" : "Process Blocker";
     public string TrayOverlayToggle => IsSpanish ? "Overlay FPS Flotante" : "Floating FPS Overlay";
     public string TrayOverlayLock => IsSpanish ? "Bloquear Overlay (Click-Through)" : "Lock Overlay (Click-Through)";
-    public string TrayIslandLock => IsSpanish ? "Bloquear Island Media (Click-Through)" : "Lock Media Island (Click-Through)";
+    public string TrayIslandLock => IsSpanish ? "Bloquear Media Controls (Click-Through)" : "Lock Media Controls (Click-Through)";
     public string TrayModsMenu => IsSpanish ? "Mods de Windows" : "Windows Mods";
     public string TrayNavMenu => IsSpanish ? "Ir a Sección..." : "Quick Jump...";
 

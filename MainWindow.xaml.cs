@@ -256,8 +256,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.9 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.9 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.10 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.10 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -1472,7 +1472,7 @@ public partial class MainWindow : Window
     {
         _mediaIsland.ResetPosition();
         SaveAllConfig();
-        SetStatus(_loc.IsSpanish ? "Posición de Island Media Controls restablecida." : "Island Media Controls position reset.");
+        SetStatus(_loc.IsSpanish ? "Posición de Media Controls restablecida." : "Media Controls position reset.");
     }
 
     private void ModDockResetPos_Click(object sender, RoutedEventArgs e)
@@ -1958,7 +1958,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.9") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.10") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));
@@ -2011,7 +2011,7 @@ public partial class MainWindow : Window
                 ModTaskbarHoverSwitch.IsChecked = !_state.Preferences.Mods.TaskbarHoverFadeEnabled;
                 ModTaskbarHoverSwitch_Click(this, new RoutedEventArgs());
             }));
-            _trayModIslandItem = new Forms.ToolStripMenuItem("Island Media Controls", null, (_, _) => Dispatcher.Invoke(() =>
+            _trayModIslandItem = new Forms.ToolStripMenuItem("Media Controls", null, (_, _) => Dispatcher.Invoke(() =>
             {
                 ModIslandMediaSwitch.IsChecked = !_state.Preferences.Mods.IslandMediaEnabled;
                 ModIslandMediaSwitch_Click(this, new RoutedEventArgs());

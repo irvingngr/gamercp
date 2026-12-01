@@ -1,7 +1,7 @@
 <Window x:Class="GamerCP.Windows.MediaIslandWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Gamer CP Island Media Controls"
+        Title="Gamer CP Media Controls"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -14,84 +14,69 @@
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
-    <!-- Ultra-Compact Taskbar-Height Media Pill (44px visible height, fits cleanly inside 48px Win11 taskbar) -->
+    <!-- Ultra-Compact Taskbar-Height Media Pill (44px visible height, pure rounded pill clipping) -->
     <Border x:Name="IslandPill"
-            CornerRadius="21"
+            CornerRadius="22"
             BorderThickness="1"
             BorderBrush="#6638BDF8"
             Background="#DE0A1324"
-            Margin="3"
-            ClipToBounds="True">
+            Margin="3">
         <Border.Effect>
             <DropShadowEffect BlurRadius="12" ShadowDepth="1" Opacity="0.50" Color="#000000"/>
         </Border.Effect>
 
-        <Grid>
-            <!-- Layer 0: Blurred Tilted Album Art (or Stylized Music Note Fallback) Backdrop -->
-            <Border x:Name="AlbumBackdropContainer"
-                    CornerRadius="20"
-                    ClipToBounds="True"
-                    IsHitTestVisible="False">
-                <Grid>
-                    <!-- Stylized tilted blurred music note when no album art is available -->
-                    <Viewbox x:Name="AlbumFallbackNote"
-                             Width="56" Height="56"
-                             HorizontalAlignment="Center"
-                             VerticalAlignment="Center"
-                             Margin="-48,2,0,0"
-                             Opacity="0.20"
-                             RenderTransformOrigin="0.5,0.5">
-                        <Viewbox.RenderTransform>
-                            <RotateTransform Angle="-11"/>
-                        </Viewbox.RenderTransform>
-                        <Viewbox.Effect>
-                            <BlurEffect Radius="1.6"/>
-                        </Viewbox.Effect>
-                        <Path Data="M12,3V13.55C11.41,13.21 10.73,13 10,13A4,4 0 0,0 6,17A4,4 0 0,0 10,21A4,4 0 0,0 14,17V7H18V3H12Z"
-                              Fill="#CBD5E1"/>
-                    </Viewbox>
+        <!-- Exact Pill-Shaped Geometry Clip (prevents square corners on child layers in WPF) -->
+        <Grid x:Name="PillClipHost" SizeChanged="PillClipHost_SizeChanged">
+            <!-- Layer 0: Full-Surface Blurred Album Art (or Music Note Fallback) Backdrop -->
+            <Grid x:Name="AlbumBackdropContainer" IsHitTestVisible="False">
+                <!-- Stylized blurred music note when no album art is available -->
+                <Viewbox x:Name="AlbumFallbackNote"
+                         Width="54" Height="54"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         Margin="-42,2,0,0"
+                         Opacity="0.20"
+                         RenderTransformOrigin="0.5,0.5">
+                    <Viewbox.RenderTransform>
+                        <RotateTransform Angle="-10"/>
+                    </Viewbox.RenderTransform>
+                    <Viewbox.Effect>
+                        <BlurEffect Radius="1.5"/>
+                    </Viewbox.Effect>
+                    <Path Data="M12,3V13.55C11.41,13.21 10.73,13 10,13A4,4 0 0,0 6,17A4,4 0 0,0 10,21A4,4 0 0,0 14,17V7H18V3H12Z"
+                          Fill="#CBD5E1"/>
+                </Viewbox>
 
-                    <!-- Tilted Blurred Album Cover Image -->
-                    <Image x:Name="AlbumArtBgImg"
-                           Stretch="UniformToFill"
-                           Opacity="0.58"
-                           RenderOptions.BitmapScalingMode="HighQuality"
-                           RenderTransformOrigin="0.5,0.5">
-                        <Image.RenderTransform>
-                            <TransformGroup>
-                                <ScaleTransform ScaleX="1.45" ScaleY="1.45"/>
-                                <RotateTransform Angle="-11"/>
-                                <TranslateTransform X="-14" Y="0"/>
-                            </TransformGroup>
-                        </Image.RenderTransform>
-                        <Image.Effect>
-                            <BlurEffect Radius="4.5"/>
-                        </Image.Effect>
-                        <Image.OpacityMask>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="#44000000" Offset="0.0"/>
-                                <GradientStop Color="#F0000000" Offset="0.34"/>
-                                <GradientStop Color="#D0000000" Offset="0.62"/>
-                                <GradientStop Color="#30000000" Offset="1.0"/>
-                            </LinearGradientBrush>
-                        </Image.OpacityMask>
-                    </Image>
+                <!-- Full-Surface Blurred Album Cover (fills 100% of pill background with no diagonal cutoff) -->
+                <Image x:Name="AlbumArtBgImg"
+                       Stretch="UniformToFill"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Opacity="0.62"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       RenderTransformOrigin="0.5,0.5">
+                    <Image.RenderTransform>
+                        <ScaleTransform ScaleX="1.12" ScaleY="1.12"/>
+                    </Image.RenderTransform>
+                    <Image.Effect>
+                        <BlurEffect Radius="6"/>
+                    </Image.Effect>
+                </Image>
 
-                    <!-- Readability Scrim (keeps white title, artist, and timestamps razor-sharp on bright covers) -->
-                    <Border x:Name="BackdropScrim">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="#88070D1A" Offset="0.0"/>
-                                <GradientStop Color="#4C070D1A" Offset="0.45"/>
-                                <GradientStop Color="#8C070D1A" Offset="1.0"/>
-                            </LinearGradientBrush>
-                        </Border.Background>
-                    </Border>
-                </Grid>
-            </Border>
+                <!-- Smooth Readability Scrim (harmonized with dynamic album color so white text stays crisp) -->
+                <Border x:Name="BackdropScrim">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#7C070D1A" Offset="0.0"/>
+                            <GradientStop Color="#44070D1A" Offset="0.45"/>
+                            <GradientStop Color="#7E070D1A" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+            </Grid>
 
             <!-- Layer 1: Compact Foreground Content -->
-            <Grid Margin="9,2.5,9,2.5" VerticalAlignment="Center">
+            <Grid Margin="11,2.5,11,2.5" VerticalAlignment="Center">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -152,17 +137,17 @@
                                    LineHeight="13"
                                    TextTrimming="CharacterEllipsis">
                             <TextBlock.Effect>
-                                <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.7" Color="#000000"/>
+                                <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.75" Color="#000000"/>
                             </TextBlock.Effect>
                         </TextBlock>
                         <TextBlock x:Name="TrackArtistText"
                                    Text="Windows Media"
-                                   Foreground="#CBD5E1"
+                                   Foreground="#D8E2EE"
                                    FontSize="9.5"
                                    Margin="0,-1,0,0"
                                    TextTrimming="CharacterEllipsis">
                             <TextBlock.Effect>
-                                <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.7" Color="#000000"/>
+                                <DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.75" Color="#000000"/>
                             </TextBlock.Effect>
                         </TextBlock>
                     </StackPanel>
@@ -172,7 +157,8 @@
                         <!-- Settings Shortcut Button (hidden when Click-Through is active) -->
                         <Button x:Name="SettingsBtn"
                                 Width="24" Height="23" Padding="0" Margin="0,0,4,0"
-                                ToolTip="Island Media Controls Settings"
+                                ToolTip="Media Controls Settings"
+                                BorderBrush="#40FFFFFF"
                                 Style="{StaticResource GlassButtonStyle}"
                                 Click="Settings_Click">
                             <Viewbox Width="12.5" Height="12.5">
@@ -185,6 +171,7 @@
 
                         <Button Width="24" Height="23" Padding="0" Margin="0,0,3,0"
                                 ToolTip="Previous"
+                                BorderBrush="#40FFFFFF"
                                 Style="{StaticResource GlassButtonStyle}"
                                 Click="Prev_Click">
                             <Viewbox Width="11" Height="11">
@@ -208,6 +195,7 @@
 
                         <Button Width="24" Height="23" Padding="0"
                                 ToolTip="Next"
+                                BorderBrush="#40FFFFFF"
                                 Style="{StaticResource GlassButtonStyle}"
                                 Click="Next_Click">
                             <Viewbox Width="11" Height="11">
