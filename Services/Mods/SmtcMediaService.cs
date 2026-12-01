@@ -182,7 +182,16 @@ public sealed class SmtcMediaService : IDisposable
         try
         {
             var s = _manager?.GetCurrentSession();
-            if (s != null) await s.TryChangePlaybackPositionAsync(position.Ticks);
+            if (s == null) return;
+            var timeline = s.GetTimelineProperties();
+            long startTicks = timeline?.StartTime.Ticks ?? 0;
+            long targetTicks = Math.Max(0, startTicks + position.Ticks);
+            await s.TryChangePlaybackPositionAsync(targetTicks);
+
+            // Push a prompt refresh so the scrubber syncs immediately after seeking
+            await Task.Delay(120);
+            var snap = await ReadCurrentSessionAsync();
+            MediaUpdated?.Invoke(snap);
         }
         catch { }
     }

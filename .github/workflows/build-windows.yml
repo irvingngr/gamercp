@@ -37,16 +37,16 @@ jobs:
             -p:PublishReadyToRun=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=false `
-            -o publish/GamerCP_v1.1.7_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.7_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.7-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.8_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.8_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.8-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.7-Windows-x64-Portable
+          name: GamerCP-v1.1.8-Windows-x64-Portable
           path: |
-            publish/GamerCP_v1.1.7_Portable/GamerCP.exe
-            publish/GamerCP-v1.1.7-win-x64-Portable.zip
+            publish/GamerCP_v1.1.8_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.8-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,10 +57,12 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 🎵 **Media Island High-Contrast Vector Icons**: Replaced blurry Unicode emoji playback controls (`⏮`, `▶`, `⏸`, `⏭`, `🎵`) with sharp, pure-white WPF vector icons inside roomier buttons for crisp legibility at any DPI.
-            - 🖱 **Right-Click Header Quick-Navigation**: Right-clicking the header quick buttons now jumps directly to each feature's settings (`🎵 IMC` → Windows Mods / Island Media Controls, `FPS Overlay` → Hardware Monitor / FPS Overlay tab, `Blocker On` → Blocked Tasks). Tooltips updated accordingly.
-            - 🟡 **Windows Startup Task Scheduler Highlighting**: Entries originating from **Task Scheduler** now stand out with a distinctive amber/gold accent border, subtle row tint, and matching badge color so they are immediately distinguishable from standard Registry/Folder/UWP startup apps.
+            - 📌 **Always Above Windows Taskbar**: Added a flicker-free Z-order keeper (`EnsureAboveTaskbar`) to **FPS Overlay**, **Island Media Controls**, and **Gamer Dock** so overlays stay cleanly above the taskbar even after clicking the taskbar.
+            - 🎯 **Zero Position Shift on Click-Through**: Fixed WPF `DragMove()` swallowing `MouseLeftButtonUp` and removed edge-inset re-clamping so overlays stay locked to the exact pixel (including flush against screen edges or over the taskbar) when toggling Click-Through.
+            - 🎵 **Media Island Dedicated Drag Grip & Interactive Scrubber**: Added a visible `⋮⋮` drag handle on the left and a full-width clickable/draggable bottom seekbar with elapsed/total timestamps, `Hand` hover cursor, and an animated glowing scrubber thumb so seeking forward/backward is effortless.
+            - 🎨 **Custom Blurred Windows Mods Cards**: Added embedded blurred thematic right-side artwork to each Windows Mod card (Translucent Windows, Taskbar Auto-Hide, Island Media Controls, Gamer Dock) with smooth left-to-right glass fade.
+            - 🫧 **LiquidGlass2-Inspired Gamer Dock & Clean App Filter**: Redesigned Gamer Dock as a floating smoked Liquid Glass capsule with vertical specular glass rim gradients, inner dome sheen, 60fps smooth spring-lerp magnification, and pill tooltips; filtered out DWM-cloaked/shell windows including **Windows Input Experience** (`TextInputHost.exe`).
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.7-win-x64-Portable.zip
-            publish/GamerCP_v1.1.7_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.8-win-x64-Portable.zip
+            publish/GamerCP_v1.1.8_Portable/GamerCP.exe

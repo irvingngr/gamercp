@@ -13,11 +13,50 @@ using GamerCP.Services;
 namespace GamerCP.Windows;
 
 /// <summary>
-/// Safe, zero-injection macOS-style Floating App Dock implementing Cosine, Linear, and Exponential
-/// hover magnification curves (MaxScale + EffectRadius) over live running windowed apps and pinned shortcuts.
+/// Safe, zero-injection LiquidGlass2-inspired Floating App Dock implementing smooth 60fps interpolated
+/// Cosine, Linear, and Exponential hover magnification curves over live windowed apps and pinned shortcuts.
+/// Filters out DWM-cloaked UWP/shell windows such as "Windows Input Experience" (TextInputHost.exe).
 /// </summary>
 public partial class GamerDockWindow : Window
 {
+    private static readonly HashSet<string> ExcludedProcessNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "TextInputHost.exe",
+        "ShellExperienceHost.exe",
+        "StartMenuExperienceHost.exe",
+        "SearchHost.exe",
+        "SearchApp.exe",
+        "LockApp.exe",
+        "Widgets.exe",
+        "WidgetService.exe",
+        "CrossDeviceResume.exe",
+        "PhoneExperienceHost.exe",
+        "NVIDIA Overlay.exe",
+        "GameBar.exe"
+    };
+
+    private static readonly HashSet<string> ExcludedWindowClasses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Progman",
+        "WorkerW",
+        "Shell_TrayWnd",
+        "Shell_SecondaryTrayWnd",
+        "Windows.UI.Core.CoreWindow",
+        "DummyDWMListenerWindow",
+        "EdgeUiInputTopWndClass",
+        "MultitaskingViewFrame",
+        "ForegroundStaging"
+    };
+
+    private static readonly HashSet<string> ExcludedWindowTitles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Windows Input Experience",
+        "Program Manager",
+        "Default IME",
+        "MSCTFIME UI",
+        "Microsoft Text Input Application"
+    };
+
     private sealed class DockEntry
     {
         public IntPtr Hwnd { get; set; }
@@ -25,28 +64,126 @@ public partial class GamerDockWindow : Window
         public string ExePath { get; set; } = string.Empty;
         public string ProcessName { get; set; } = string.Empty;
         public bool IsRunning { get; set; }
+        public bool IsForeground { get; set; }
         public ImageSource? Icon { get; set; }
-        public FrameworkElement? VisualItem { get; set; }
+        public Border? VisualItem { get; set; }
+        public Border? HoverBg { get; set; }
         public ScaleTransform? Scale { get; set; }
         public TranslateTransform? Translate { get; set; }
+
+        // Smooth 60fps spring-lerp animation state
+        public double CurrentScale { get; set; } = 1.0;
+        public double TargetScale { get; set; } = 1.0;
+        public double CurrentLiftY { get; set; } = 0.0;
+        public double TargetLiftY { get; set; } = 0.0;
+        public double CurrentHoverAlpha { get; set; } = 0.0;
+        public double TargetHoverAlpha { get; set; } = 0.0;
     }
 
     private WindowsModsSettings _settings = new();
     private readonly List<DockEntry> _entries = new();
     private readonly DispatcherTimer _refreshTimer;
+    private readonly DispatcherTimer _topmostTimer;
     private string _lastSignature = string.Empty;
+    private bool _isRenderingHooked;
 
     public GamerDockWindow()
     {
         InitializeComponent();
-        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _refreshTimer.Tick += (_, _) => RefreshRunningApps();
+
+        _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _topmostTimer.Tick += (_, _) => AcrylicWindowHelper.EnsureAboveTaskbar(this);
 
         SourceInitialized += (_, _) =>
         {
             AcrylicWindowHelper.SetOverlayWindowStyles(this, clickThrough: false, noActivate: true);
             Reposition();
         };
+
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                AcrylicWindowHelper.EnsureAboveTaskbar(this);
+                _topmostTimer.Start();
+                AttachRenderingLoop();
+            }
+            else
+            {
+                _topmostTimer.Stop();
+                DetachRenderingLoop();
+            }
+        };
+
+        Closed += (_, _) =>
+        {
+            _refreshTimer.Stop();
+            _topmostTimer.Stop();
+            DetachRenderingLoop();
+        };
+    }
+
+    private void AttachRenderingLoop()
+    {
+        if (_isRenderingHooked) return;
+        CompositionTarget.Rendering += OnCompositionTargetRendering;
+        _isRenderingHooked = true;
+    }
+
+    private void DetachRenderingLoop()
+    {
+        if (!_isRenderingHooked) return;
+        CompositionTarget.Rendering -= OnCompositionTargetRendering;
+        _isRenderingHooked = false;
+    }
+
+    private void OnCompositionTargetRendering(object? sender, EventArgs e)
+    {
+        const double lerp = 0.22;
+        foreach (var entry in _entries)
+        {
+            if (entry.Scale == null || entry.Translate == null) continue;
+
+            if (Math.Abs(entry.TargetScale - entry.CurrentScale) > 0.001)
+            {
+                entry.CurrentScale += (entry.TargetScale - entry.CurrentScale) * lerp;
+                entry.Scale.ScaleX = entry.CurrentScale;
+                entry.Scale.ScaleY = entry.CurrentScale;
+            }
+            else if (entry.CurrentScale != entry.TargetScale)
+            {
+                entry.CurrentScale = entry.TargetScale;
+                entry.Scale.ScaleX = entry.CurrentScale;
+                entry.Scale.ScaleY = entry.CurrentScale;
+            }
+
+            if (Math.Abs(entry.TargetLiftY - entry.CurrentLiftY) > 0.05)
+            {
+                entry.CurrentLiftY += (entry.TargetLiftY - entry.CurrentLiftY) * lerp;
+                entry.Translate.Y = entry.CurrentLiftY;
+            }
+            else if (entry.CurrentLiftY != entry.TargetLiftY)
+            {
+                entry.CurrentLiftY = entry.TargetLiftY;
+                entry.Translate.Y = entry.CurrentLiftY;
+            }
+
+            if (entry.HoverBg != null)
+            {
+                if (Math.Abs(entry.TargetHoverAlpha - entry.CurrentHoverAlpha) > 0.01)
+                {
+                    entry.CurrentHoverAlpha += (entry.TargetHoverAlpha - entry.CurrentHoverAlpha) * lerp;
+                    entry.HoverBg.Opacity = entry.CurrentHoverAlpha;
+                }
+                else if (entry.CurrentHoverAlpha != entry.TargetHoverAlpha)
+                {
+                    entry.CurrentHoverAlpha = entry.TargetHoverAlpha;
+                    entry.HoverBg.Opacity = entry.CurrentHoverAlpha;
+                }
+            }
+        }
     }
 
     public void StartMod(WindowsModsSettings settings)
@@ -62,6 +199,8 @@ public partial class GamerDockWindow : Window
     public void StopMod()
     {
         _refreshTimer.Stop();
+        _topmostTimer.Stop();
+        DetachRenderingLoop();
         Hide();
     }
 
@@ -94,7 +233,7 @@ public partial class GamerDockWindow : Window
             }
         }
 
-        string sig = string.Join("|", discovered.Select(d => $"{d.Hwnd}:{d.ExePath}"));
+        string sig = string.Join("|", discovered.Select(d => $"{d.Hwnd}:{d.ExePath}:{(d.IsForeground ? 1 : 0)}"));
         if (!forceRebuild && sig == _lastSignature) return;
         _lastSignature = sig;
 
@@ -106,6 +245,7 @@ public partial class GamerDockWindow : Window
     private void RebuildVisuals()
     {
         DockIconsPanel.Children.Clear();
+        var tooltipStyle = TryFindResource("LiquidGlassToolTipStyle") as Style;
 
         foreach (var entry in _entries)
         {
@@ -118,41 +258,69 @@ public partial class GamerDockWindow : Window
             var img = new System.Windows.Controls.Image
             {
                 Source = entry.Icon ?? IconExtractorService.GetFastBadgeOrCachedIcon(entry.ProcessName, entry.ExePath),
-                Width = 34,
-                Height = 34,
+                Width = 40,
+                Height = 40,
                 Stretch = Stretch.Uniform
             };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
 
+            // LiquidGlass2 minimalist glowing pill indicator beneath running apps
             var dot = new Border
             {
-                Width = 5,
-                Height = 5,
-                CornerRadius = new CornerRadius(2.5),
-                Margin = new Thickness(0, 3, 0, 0),
+                Width = entry.IsForeground ? 10 : 5,
+                Height = 3.8,
+                CornerRadius = new CornerRadius(2),
+                Margin = new Thickness(0, 4, 0, 0),
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 Background = entry.IsRunning
-                    ? new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248))
+                    ? new SolidColorBrush(entry.IsForeground
+                        ? System.Windows.Media.Color.FromArgb(245, 255, 255, 255)
+                        : System.Windows.Media.Color.FromArgb(145, 226, 232, 240))
                     : System.Windows.Media.Brushes.Transparent
+            };
+
+            // Soft LiquidGlass hover halo behind icon
+            var hoverBg = new Border
+            {
+                CornerRadius = new CornerRadius(14),
+                BorderThickness = new Thickness(1),
+                Opacity = 0.0,
+                IsHitTestVisible = false,
+                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(42, 255, 255, 255)),
+                BorderBrush = new LinearGradientBrush(
+                    System.Windows.Media.Color.FromArgb(130, 255, 255, 255),
+                    System.Windows.Media.Color.FromArgb(30, 255, 255, 255),
+                    90)
             };
 
             var sp = new StackPanel
             {
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Bottom
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(6, 5, 6, 3)
             };
             sp.Children.Add(img);
             sp.Children.Add(dot);
 
+            var container = new Grid();
+            container.Children.Add(hoverBg);
+            container.Children.Add(sp);
+
+            var tooltip = new System.Windows.Controls.ToolTip
+            {
+                Content = entry.Title
+            };
+            if (tooltipStyle != null)
+                tooltip.Style = tooltipStyle;
+
             var btn = new Border
             {
-                Child = sp,
-                Padding = new Thickness(5, 3, 5, 2),
+                Child = container,
                 Margin = new Thickness(3, 0, 3, 0),
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(14),
                 Background = System.Windows.Media.Brushes.Transparent,
                 Cursor = System.Windows.Input.Cursors.Hand,
-                ToolTip = entry.Title,
+                ToolTip = tooltip,
                 RenderTransformOrigin = new System.Windows.Point(0.5, 1.0),
                 RenderTransform = tg
             };
@@ -161,6 +329,7 @@ public partial class GamerDockWindow : Window
             btn.MouseLeftButtonUp += (_, _) => ActivateOrLaunch(captured);
 
             entry.VisualItem = btn;
+            entry.HoverBg = hoverBg;
             entry.Scale = scale;
             entry.Translate = translate;
             DockIconsPanel.Children.Add(btn);
@@ -170,10 +339,11 @@ public partial class GamerDockWindow : Window
         {
             DockIconsPanel.Children.Add(new TextBlock
             {
-                Text = "Gamer CP Dock",
-                Foreground = System.Windows.Media.Brushes.White,
-                FontSize = 11.5,
-                Margin = new Thickness(8, 4, 8, 4)
+                Text = "Gamer CP Liquid Dock",
+                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromArgb(220, 241, 245, 249)),
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(12, 8, 12, 8)
             });
         }
 
@@ -184,11 +354,11 @@ public partial class GamerDockWindow : Window
     {
         var mousePos = e.GetPosition(DockIconsPanel);
         double maxScale = Math.Clamp(_settings.DockMaxScalePercent, 110, 180) / 100.0;
-        double radius = Math.Clamp(_settings.DockEffectRadiusPx, 50, 250);
+        double radius = Math.Clamp(_settings.DockEffectRadiusPx, 60, 250);
 
         foreach (var entry in _entries)
         {
-            if (entry.VisualItem == null || entry.Scale == null || entry.Translate == null) continue;
+            if (entry.VisualItem == null) continue;
             var center = entry.VisualItem.TranslatePoint(
                 new System.Windows.Point(entry.VisualItem.ActualWidth / 2.0, entry.VisualItem.ActualHeight / 2.0),
                 DockIconsPanel);
@@ -197,7 +367,7 @@ public partial class GamerDockWindow : Window
             double factor = 0.0;
             if (dist < radius)
             {
-                double norm = dist / radius; // 0 at center, 1 at edge
+                double norm = dist / radius;
                 factor = _settings.DockAnimationCurve switch
                 {
                     "Linear" => 1.0 - norm,
@@ -206,10 +376,9 @@ public partial class GamerDockWindow : Window
                 };
             }
 
-            double targetScale = 1.0 + (maxScale - 1.0) * factor;
-            entry.Scale.ScaleX = targetScale;
-            entry.Scale.ScaleY = targetScale;
-            entry.Translate.Y = -12.0 * factor;
+            entry.TargetScale = 1.0 + (maxScale - 1.0) * factor;
+            entry.TargetLiftY = -11.0 * factor;
+            entry.TargetHoverAlpha = dist < (entry.VisualItem.ActualWidth * 0.55) ? 1.0 : 0.0;
         }
     }
 
@@ -217,13 +386,9 @@ public partial class GamerDockWindow : Window
     {
         foreach (var entry in _entries)
         {
-            if (entry.Scale != null)
-            {
-                entry.Scale.ScaleX = 1.0;
-                entry.Scale.ScaleY = 1.0;
-            }
-            if (entry.Translate != null)
-                entry.Translate.Y = 0;
+            entry.TargetScale = 1.0;
+            entry.TargetLiftY = 0.0;
+            entry.TargetHoverAlpha = 0.0;
         }
     }
 
@@ -251,13 +416,13 @@ public partial class GamerDockWindow : Window
     {
         UpdateLayout();
         var work = SystemParameters.WorkArea;
-        double w = ActualWidth > 20 ? ActualWidth : 300;
-        double h = ActualHeight > 20 ? ActualHeight : 76;
+        double w = ActualWidth > 20 ? ActualWidth : 340;
+        double h = ActualHeight > 20 ? ActualHeight : 96;
 
         Left = work.Left + (work.Width - w) / 2.0;
         Top = string.Equals(_settings.DockPosition, "Top", StringComparison.OrdinalIgnoreCase)
-            ? work.Top + 4
-            : work.Bottom - h - 2;
+            ? work.Top - 16
+            : work.Bottom - h + 4;
     }
 
     private static List<DockEntry> EnumerateTaskbarWindows()
@@ -265,18 +430,36 @@ public partial class GamerDockWindow : Window
         var list = new List<DockEntry>();
         var seenPids = new HashSet<uint>();
         int selfPid = Environment.ProcessId;
+        IntPtr foregroundHwnd = GetForegroundWindow();
 
         EnumWindows((hWnd, _) =>
         {
             if (!IsWindowVisible(hWnd)) return true;
+
             int ex = GetWindowLong(hWnd, -20);
-            if ((ex & 0x00000080) != 0) return true; // skip WS_EX_TOOLWINDOW
-            if (GetWindow(hWnd, 4) != IntPtr.Zero) return true; // skip owned windows
+            bool isToolWindow = (ex & 0x00000080) != 0;   // WS_EX_TOOLWINDOW
+            bool isNoActivate = (ex & 0x08000000) != 0;   // WS_EX_NOACTIVATE
+            bool isAppWindow = (ex & 0x00040000) != 0;    // WS_EX_APPWINDOW
+
+            if (isToolWindow || isNoActivate) return true;
+            if (!isAppWindow && GetWindow(hWnd, 4) != IntPtr.Zero) return true; // skip owned helper windows
+
+            // Skip DWM-cloaked UWP/shell windows (this eliminates "Windows Input Experience", suspended UWP apps, etc.)
+            if (DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
+                return true;
+
+            var classSb = new StringBuilder(128);
+            if (GetClassNameW(hWnd, classSb, classSb.Capacity) > 0)
+            {
+                string cls = classSb.ToString();
+                if (ExcludedWindowClasses.Contains(cls))
+                    return true;
+            }
 
             var titleSb = new StringBuilder(128);
             if (GetWindowTextW(hWnd, titleSb, titleSb.Capacity) <= 0) return true;
             string title = titleSb.ToString().Trim();
-            if (string.IsNullOrWhiteSpace(title)) return true;
+            if (string.IsNullOrWhiteSpace(title) || ExcludedWindowTitles.Contains(title)) return true;
 
             GetWindowThreadProcessId(hWnd, out uint pid);
             if (pid <= 4 || pid == selfPid || !seenPids.Add(pid)) return true;
@@ -285,6 +468,8 @@ public partial class GamerDockWindow : Window
             if (string.IsNullOrWhiteSpace(path)) return true;
             string exeName = Path.GetFileName(path);
 
+            if (ExcludedProcessNames.Contains(exeName)) return true;
+
             list.Add(new DockEntry
             {
                 Hwnd = hWnd,
@@ -292,6 +477,7 @@ public partial class GamerDockWindow : Window
                 ExePath = path,
                 ProcessName = exeName,
                 IsRunning = true,
+                IsForeground = hWnd == foregroundHwnd,
                 Icon = IconExtractorService.GetIconForProcess(exeName, path)
             });
 
@@ -303,10 +489,18 @@ public partial class GamerDockWindow : Window
 
     #region Native Win32 Interop
 
+    private const int DWMWA_CLOAKED = 14;
+
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll")]
     private static extern bool IsWindow(IntPtr hWnd);
@@ -334,6 +528,9 @@ public partial class GamerDockWindow : Window
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetWindowTextW(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassNameW(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
     #endregion
 }

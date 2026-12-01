@@ -9,46 +9,78 @@
         ShowInTaskbar="False"
         ShowActivated="False"
         ResizeMode="NoResize"
-        Width="382"
-        Height="58"
+        Width="396"
+        Height="68"
         UseLayoutRounding="True"
-        SnapsToDevicePixels="True"
-        MouseLeftButtonDown="Island_MouseLeftButtonDown"
-        MouseLeftButtonUp="Island_MouseLeftButtonUp">
+        SnapsToDevicePixels="True">
 
     <Border x:Name="IslandPill"
             CornerRadius="18"
             BorderThickness="1"
             BorderBrush="#5538BDF8"
             Background="#DD0D162B"
-            Padding="10,6"
-            Margin="4"
-            Cursor="Hand">
+            Padding="8,6,10,5"
+            Margin="4">
         <Border.Effect>
             <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.50" Color="#000000"/>
         </Border.Effect>
 
         <Grid VerticalAlignment="Center">
             <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
+            <!-- Row 0: Dedicated Drag Grip + Album Art + Track Info + Vector Playback Controls -->
             <Grid Grid.Row="0" VerticalAlignment="Center">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
+                <!-- Dedicated Visible Drag Handle (only this grip & top info area drag the pill) -->
+                <Border x:Name="DragHandleArea"
+                        Grid.Column="0"
+                        Width="16" Height="30"
+                        Margin="0,0,5,0"
+                        CornerRadius="6"
+                        Background="Transparent"
+                        Cursor="SizeAll"
+                        ToolTip="Drag to move"
+                        MouseLeftButtonDown="DragHandle_MouseLeftButtonDown"
+                        MouseEnter="DragHandle_MouseEnter"
+                        MouseLeave="DragHandle_MouseLeave">
+                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Width="8" Height="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Ellipse Grid.Row="0" Grid.Column="0" Width="2.5" Height="2.5" Fill="#99CBD5E1"/>
+                        <Ellipse Grid.Row="0" Grid.Column="1" Width="2.5" Height="2.5" Fill="#99CBD5E1"/>
+                        <Ellipse Grid.Row="1" Grid.Column="0" Width="2.5" Height="2.5" Fill="#99CBD5E1"/>
+                        <Ellipse Grid.Row="1" Grid.Column="1" Width="2.5" Height="2.5" Fill="#99CBD5E1"/>
+                        <Ellipse Grid.Row="2" Grid.Column="0" Width="2.5" Height="2.5" Fill="#99CBD5E1"/>
+                        <Ellipse Grid.Row="2" Grid.Column="1" Width="2.5" Height="2.5" Fill="#99CBD5E1"/>
+                    </Grid>
+                </Border>
+
                 <!-- Album Artwork -->
                 <Border x:Name="ArtBorder"
-                        Grid.Column="0"
+                        Grid.Column="1"
                         Width="30" Height="30"
                         CornerRadius="8"
                         Background="#28FFFFFF"
                         Margin="0,0,9,0"
-                        ClipToBounds="True">
+                        ClipToBounds="True"
+                        Cursor="SizeAll"
+                        MouseLeftButtonDown="DragHandle_MouseLeftButtonDown">
                     <Grid>
                         <Viewbox Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Path Data="M12,3V13.55C11.41,13.21 10.73,13 10,13A4,4 0 0,0 6,17A4,4 0 0,0 10,21A4,4 0 0,0 14,17V7H18V3H12Z"
@@ -58,8 +90,14 @@
                     </Grid>
                 </Border>
 
-                <!-- Track Info -->
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                <!-- Track Info (also acts as convenient top drag strip, safely away from seekbar) -->
+                <StackPanel x:Name="TrackInfoDragArea"
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            Margin="0,0,8,0"
+                            Background="Transparent"
+                            Cursor="SizeAll"
+                            MouseLeftButtonDown="DragHandle_MouseLeftButtonDown">
                     <TextBlock x:Name="TrackTitleText"
                                Text="No media playing"
                                Foreground="White"
@@ -73,8 +111,8 @@
                                TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
 
-                <!-- Inline Compact Playback Controls (High-Contrast Vector Icons, Constant Single-Height Pill) -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Inline Compact Playback Controls (High-Contrast Vector Icons) -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Width="28" Height="28" Padding="0" Margin="0,0,4,0"
                             ToolTip="Previous"
                             Style="{StaticResource GlassButtonStyle}"
@@ -109,16 +147,91 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Slim Inline Progress Bar -->
-            <ProgressBar x:Name="TrackProgressBar"
-                         Grid.Row="1"
-                         Height="2.5"
-                         Margin="2,4,2,0"
-                         Minimum="0" Maximum="100" Value="0"
-                         Foreground="#38BDF8"
-                         Background="#24FFFFFF"
-                         BorderThickness="0"
-                         MouseLeftButtonUp="ProgressBar_Click"/>
+            <!-- Row 1: Dedicated Interactive Scrubber Seekbar with Visible Handle & Hand Cursor -->
+            <Grid Grid.Row="1" Margin="4,3,2,0" Height="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="TrackElapsedText"
+                           Grid.Column="0"
+                           Text="0:00"
+                           Foreground="#CBD5E1"
+                           FontFamily="Consolas, Segoe UI"
+                           FontSize="9.5"
+                           VerticalAlignment="Center"
+                           Margin="0,0,7,0"/>
+
+                <!-- Generous 16px Hit Area with Hand Cursor & Draggable Scrubber Thumb -->
+                <Grid x:Name="SeekBarHitArea"
+                      Grid.Column="1"
+                      Height="16"
+                      Background="Transparent"
+                      Cursor="Hand"
+                      ToolTip="Click or drag to seek"
+                      MouseEnter="SeekBar_MouseEnter"
+                      MouseLeave="SeekBar_MouseLeave"
+                      MouseLeftButtonDown="SeekBar_MouseLeftButtonDown"
+                      MouseMove="SeekBar_MouseMove"
+                      MouseLeftButtonUp="SeekBar_MouseLeftButtonUp"
+                      SizeChanged="SeekBar_SizeChanged">
+
+                    <!-- Track Groove -->
+                    <Border Height="4"
+                            CornerRadius="2"
+                            Background="#2EFFFFFF"
+                            VerticalAlignment="Center"
+                            IsHitTestVisible="False"/>
+
+                    <!-- Active Progress Fill -->
+                    <Border x:Name="SeekFillBar"
+                            Height="4"
+                            Width="0"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            CornerRadius="2"
+                            IsHitTestVisible="False">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#38BDF8" Offset="0"/>
+                                <GradientStop Color="#60A5FA" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+
+                    <!-- Visible Scrubber Handle / Thumb -->
+                    <Ellipse x:Name="SeekThumb"
+                             Width="11" Height="11"
+                             HorizontalAlignment="Left"
+                             VerticalAlignment="Center"
+                             Fill="White"
+                             Stroke="#38BDF8"
+                             StrokeThickness="1.8"
+                             IsHitTestVisible="False"
+                             RenderTransformOrigin="0.5,0.5">
+                        <Ellipse.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="SeekThumbScale" ScaleX="1.0" ScaleY="1.0"/>
+                                <TranslateTransform x:Name="SeekThumbTranslate" X="-5.5" Y="0"/>
+                            </TransformGroup>
+                        </Ellipse.RenderTransform>
+                        <Ellipse.Effect>
+                            <DropShadowEffect BlurRadius="6" ShadowDepth="0" Opacity="0.7" Color="#38BDF8"/>
+                        </Ellipse.Effect>
+                    </Ellipse>
+                </Grid>
+
+                <TextBlock x:Name="TrackDurationText"
+                           Grid.Column="2"
+                           Text="0:00"
+                           Foreground="#94A3B8"
+                           FontFamily="Consolas, Segoe UI"
+                           FontSize="9.5"
+                           VerticalAlignment="Center"
+                           Margin="7,0,0,0"/>
+            </Grid>
         </Grid>
     </Border>
 </Window>

@@ -10,23 +10,117 @@
         ShowActivated="False"
         ResizeMode="NoResize"
         SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
         MouseMove="Dock_MouseMove"
         MouseLeave="Dock_MouseLeave">
 
-    <Border x:Name="DockRootBorder"
-            CornerRadius="18"
-            BorderThickness="1"
-            BorderBrush="#5538BDF8"
-            Background="#CC0B1428"
-            Padding="12,8"
-            Margin="16,22,16,8">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="22" ShadowDepth="4" Opacity="0.55" Color="#000000"/>
-        </Border.Effect>
+    <Window.Resources>
+        <!-- LiquidGlass2-inspired Floating Pill Tooltip -->
+        <Style x:Key="LiquidGlassToolTipStyle" TargetType="ToolTip">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HasDropShadow" Value="False"/>
+            <Setter Property="Placement" Value="Top"/>
+            <Setter Property="VerticalOffset" Value="-10"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <Border CornerRadius="13"
+                                Padding="12,5"
+                                Margin="6"
+                                BorderThickness="1"
+                                Background="#D4101319">
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#99E2E8F0" Offset="0.0"/>
+                                    <GradientStop Color="#44475569" Offset="0.5"/>
+                                    <GradientStop Color="#80CBD5E1" Offset="1.0"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.55" Color="#000000"/>
+                            </Border.Effect>
+                            <ContentPresenter>
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="#F8FAFC"/>
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
-        <StackPanel x:Name="DockIconsPanel"
-                    Orientation="Horizontal"
-                    VerticalAlignment="Bottom"
-                    HorizontalAlignment="Center"/>
-    </Border>
+    <!-- LiquidGlass2 Floating Smoked-Glass Capsule -->
+    <Grid Margin="22,30,22,10">
+        <!-- Outer Glass Pill with LiquidGlass2 Specular Vertical Rim & Soft Depth Shadow -->
+        <Border x:Name="DockRootBorder"
+                CornerRadius="28"
+                BorderThickness="1.25">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#88161A22" Offset="0.0"/>
+                    <GradientStop Color="#6E0B0E14" Offset="0.48"/>
+                    <GradientStop Color="#86131720" Offset="1.0"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#B8EDF2F7" Offset="0.0"/>
+                    <GradientStop Color="#5C6B7280" Offset="0.14"/>
+                    <GradientStop Color="#44252932" Offset="0.50"/>
+                    <GradientStop Color="#5C6B7280" Offset="0.86"/>
+                    <GradientStop Color="#9CD6DCE6" Offset="1.0"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="26" ShadowDepth="5" Opacity="0.65" Color="#000000"/>
+            </Border.Effect>
+
+            <Grid>
+                <!-- Top Liquid Specular Sheen (curved glass highlight) -->
+                <Border CornerRadius="27,27,18,18"
+                        Height="28"
+                        VerticalAlignment="Top"
+                        Margin="1,1,1,0"
+                        IsHitTestVisible="False">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#2CFFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#0AFFFFFF" Offset="0.65"/>
+                            <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+
+                <!-- Subtle Bottom Caustic Reflection Line -->
+                <Border CornerRadius="0,0,27,27"
+                        Height="10"
+                        VerticalAlignment="Bottom"
+                        Margin="1,0,1,1"
+                        IsHitTestVisible="False">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00FFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#16FFFFFF" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+
+                <!-- Dock Icons Container -->
+                <StackPanel x:Name="DockIconsPanel"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Bottom"
+                            HorizontalAlignment="Center"
+                            Margin="14,8,14,7"/>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

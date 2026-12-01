@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using GamerCP.Models;
 using GamerCP.Services;
 
@@ -11,6 +12,8 @@ public partial class FpsOverlayWindow : Window
 {
     private OverlaySettings _settings = new();
     private HardwareSnapshot? _lastSnapshot;
+    private readonly DispatcherTimer _topmostTimer;
+    private bool _hasPositioned;
 
     public event Action<double, double>? PositionChanged;
     public event Action? HiddenByDoubleClick;
@@ -18,7 +21,23 @@ public partial class FpsOverlayWindow : Window
     public FpsOverlayWindow()
     {
         InitializeComponent();
+        _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _topmostTimer.Tick += (_, _) => AcrylicWindowHelper.EnsureAboveTaskbar(this);
+
         SourceInitialized += (_, _) => ApplyWindowStyles();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                AcrylicWindowHelper.EnsureAboveTaskbar(this);
+                _topmostTimer.Start();
+            }
+            else
+            {
+                _topmostTimer.Stop();
+            }
+        };
+        Closed += (_, _) => _topmostTimer.Stop();
     }
 
     public void ApplySettings(OverlaySettings settings)
@@ -61,7 +80,8 @@ public partial class FpsOverlayWindow : Window
             : System.Windows.Controls.Orientation.Horizontal;
 
         ApplyWindowStyles();
-        RestorePosition();
+        if (!_hasPositioned)
+            RestorePosition();
 
         if (_lastSnapshot != null)
             RenderMetrics(_lastSnapshot);
@@ -76,10 +96,12 @@ public partial class FpsOverlayWindow : Window
         double vRight = vLeft + SystemParameters.VirtualScreenWidth;
         double vBottom = vTop + SystemParameters.VirtualScreenHeight;
 
-        if (_settings.PosX >= 0 && _settings.PosY >= 0)
+        bool isUnset = Math.Abs(_settings.PosX + 1.0) < 0.01 && Math.Abs(_settings.PosY + 1.0) < 0.01;
+        if (!isUnset)
         {
-            Left = Math.Clamp(_settings.PosX, vLeft + 4, Math.Max(vLeft + 4, vRight - w - 4));
-            Top = Math.Clamp(_settings.PosY, vTop + 4, Math.Max(vTop + 4, vBottom - h - 4));
+            // Allow flush-to-edge placement (including drop-shadow overhang) without pushing away from edges
+            Left = Math.Clamp(_settings.PosX, vLeft - 12, Math.Max(vLeft - 12, vRight - w + 12));
+            Top = Math.Clamp(_settings.PosY, vTop - 12, Math.Max(vTop - 12, vBottom - h + 12));
         }
         else
         {
@@ -87,6 +109,7 @@ public partial class FpsOverlayWindow : Window
             Left = work.Left + 18;
             Top = work.Top + 18;
         }
+        _hasPositioned = true;
     }
 
     public void ResetPosition()
@@ -95,6 +118,7 @@ public partial class FpsOverlayWindow : Window
         _settings.PosY = 18;
         Left = 18;
         Top = 18;
+        _hasPositioned = true;
         PositionChanged?.Invoke(Left, Top);
     }
 
@@ -272,11 +296,17 @@ public partial class FpsOverlayWindow : Window
     {
         if (_settings.ClickThrough) return;
         try { DragMove(); } catch { }
+        // DragMove() swallows WM_LBUTTONUP, so persist the exact final position immediately after it returns
+        _hasPositioned = true;
+        _settings.PosX = Left;
+        _settings.PosY = Top;
+        PositionChanged?.Invoke(Left, Top);
     }
 
     private void Overlay_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         if (_settings.ClickThrough) return;
+        _hasPositioned = true;
         _settings.PosX = Left;
         _settings.PosY = Top;
         PositionChanged?.Invoke(Left, Top);

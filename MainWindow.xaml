@@ -1022,159 +1022,223 @@
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
                                 <!-- MOD 1: Translucent Windows -->
-                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
-                                    <StackPanel>
-                                        <Grid>
-                                            <StackPanel Margin="0,0,60,0">
-                                                <TextBlock Text="{Binding ModTranslucentTitle}" Foreground="White" FontSize="15" FontWeight="Bold"/>
-                                                <TextBlock Text="{Binding ModTranslucentDesc}" Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                            </StackPanel>
-                                            <CheckBox x:Name="ModTranslucentSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModTranslucentSwitch_Click"/>
-                                        </Grid>
-                                        <UniformGrid Columns="4" Margin="0,12,0,0">
-                                            <StackPanel Margin="0,0,8,0">
-                                                <TextBlock Text="Backdrop Effect" Foreground="#94A3B8" FontSize="11" Margin="0,0,0,4"/>
-                                                <ComboBox x:Name="ModTranslucentEffectCombo" SelectionChanged="ModSettingChanged" Padding="8,4">
-                                                    <ComboBoxItem Content="Acrylic Blur (WCA + Tint)" Tag="AcrylicBlur"/>
-                                                    <ComboBoxItem Content="Acrylic System (Win11)" Tag="Acrylic"/>
-                                                    <ComboBoxItem Content="Mica (Wallpaper)" Tag="Mica"/>
-                                                    <ComboBoxItem Content="Tabbed (Mica Alt)" Tag="Tabbed"/>
-                                                    <ComboBoxItem Content="Translucent Glass" Tag="Glass"/>
-                                                </ComboBox>
-                                            </StackPanel>
-                                            <StackPanel x:Name="ModTranslucentBlurTintPanel" Margin="4,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Blur Tint (WCA)" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModTranslucentBlurTintText" Text="55%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                                </Grid>
-                                                <Slider x:Name="ModTranslucentBlurTintSlider" Minimum="0" Maximum="100" Value="55" ValueChanged="ModSliderChanged"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="4,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Window Opacity" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModTranslucentOpacityText" Text="100%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                                </Grid>
-                                                <Slider x:Name="ModTranslucentOpacitySlider" Minimum="20" Maximum="100" Value="100" ValueChanged="ModSliderChanged"/>
-                                            </StackPanel>
-                                            <CheckBox x:Name="ModTranslucentExcludeFsCheck" Content="Skip fullscreen games" Foreground="White" VerticalAlignment="Bottom" Margin="8,0,0,6" Click="ModSettingChanged"/>
-                                        </UniformGrid>
-                                        <TextBlock Text="{Binding ModTranslucentHint}" Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                                    </StackPanel>
+                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12" ClipToBounds="True">
+                                    <Grid>
+                                        <!-- Blurred Thematic Mod Backdrop (Right-Side Fade) -->
+                                        <Border CornerRadius="11" IsHitTestVisible="False" Opacity="0.58">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="pack://application:,,,/Assets/Mods/mod_translucent.jpg" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Center"/>
+                                            </Border.Background>
+                                            <Border.OpacityMask>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#00000000" Offset="0.0"/>
+                                                    <GradientStop Color="#14000000" Offset="0.32"/>
+                                                    <GradientStop Color="#B8000000" Offset="0.68"/>
+                                                    <GradientStop Color="#E8000000" Offset="1.0"/>
+                                                </LinearGradientBrush>
+                                            </Border.OpacityMask>
+                                        </Border>
+                                        <StackPanel Margin="16">
+                                            <Grid>
+                                                <StackPanel Margin="0,0,60,0">
+                                                    <TextBlock Text="{Binding ModTranslucentTitle}" Foreground="White" FontSize="15" FontWeight="Bold"/>
+                                                    <TextBlock Text="{Binding ModTranslucentDesc}" Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <CheckBox x:Name="ModTranslucentSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModTranslucentSwitch_Click"/>
+                                            </Grid>
+                                            <UniformGrid Columns="4" Margin="0,12,0,0">
+                                                <StackPanel Margin="0,0,8,0">
+                                                    <TextBlock Text="Backdrop Effect" Foreground="#CBD5E1" FontSize="11" Margin="0,0,0,4"/>
+                                                    <ComboBox x:Name="ModTranslucentEffectCombo" SelectionChanged="ModSettingChanged" Padding="8,4">
+                                                        <ComboBoxItem Content="Acrylic Blur (WCA + Tint)" Tag="AcrylicBlur"/>
+                                                        <ComboBoxItem Content="Acrylic System (Win11)" Tag="Acrylic"/>
+                                                        <ComboBoxItem Content="Mica (Wallpaper)" Tag="Mica"/>
+                                                        <ComboBoxItem Content="Tabbed (Mica Alt)" Tag="Tabbed"/>
+                                                        <ComboBoxItem Content="Translucent Glass" Tag="Glass"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel x:Name="ModTranslucentBlurTintPanel" Margin="4,0">
+                                                    <Grid Margin="0,0,0,4">
+                                                        <TextBlock Text="Blur Tint (WCA)" Foreground="#CBD5E1" FontSize="11"/>
+                                                        <TextBlock x:Name="ModTranslucentBlurTintText" Text="55%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <Slider x:Name="ModTranslucentBlurTintSlider" Minimum="0" Maximum="100" Value="55" ValueChanged="ModSliderChanged"/>
+                                                </StackPanel>
+                                                <StackPanel Margin="4,0">
+                                                    <Grid Margin="0,0,0,4">
+                                                        <TextBlock Text="Window Opacity" Foreground="#CBD5E1" FontSize="11"/>
+                                                        <TextBlock x:Name="ModTranslucentOpacityText" Text="100%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <Slider x:Name="ModTranslucentOpacitySlider" Minimum="20" Maximum="100" Value="100" ValueChanged="ModSliderChanged"/>
+                                                </StackPanel>
+                                                <CheckBox x:Name="ModTranslucentExcludeFsCheck" Content="Skip fullscreen games" Foreground="White" VerticalAlignment="Bottom" Margin="8,0,0,6" Click="ModSettingChanged"/>
+                                            </UniformGrid>
+                                            <TextBlock Text="{Binding ModTranslucentHint}" Foreground="#CBD5E1" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Border>
 
                                 <!-- MOD 2: Taskbar Auto-Hide (Show on Hover) -->
-                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
-                                    <StackPanel>
-                                        <Grid>
-                                            <StackPanel Margin="0,0,60,0">
-                                                <TextBlock Text="{Binding ModTaskbarHoverTitle}" Foreground="White" FontSize="15" FontWeight="Bold"/>
-                                                <TextBlock Text="{Binding ModTaskbarHoverDesc}" Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                            </StackPanel>
-                                            <CheckBox x:Name="ModTaskbarHoverSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModTaskbarHoverSwitch_Click"/>
-                                        </Grid>
-                                        <UniformGrid Columns="3" Margin="0,12,0,0">
-                                            <StackPanel Margin="0,0,10,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Hidden Opacity" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModTbHiddenOpacityText" Text="30%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                                </Grid>
-                                                <Slider x:Name="ModTbHiddenOpacitySlider" Minimum="0" Maximum="100" Value="30" ValueChanged="ModSliderChanged"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="5,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Hide Delay (ms)" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModTbHideDelayText" Text="50 ms" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                                </Grid>
-                                                <Slider x:Name="ModTbHideDelaySlider" Minimum="0" Maximum="2000" Value="50" TickFrequency="25" IsSnapToTickEnabled="True" ValueChanged="ModSliderChanged"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="10,0,0,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Fade Duration (ms)" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModTbFadeDurationText" Text="200 ms" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                                </Grid>
-                                                <Slider x:Name="ModTbFadeDurationSlider" Minimum="0" Maximum="800" Value="200" TickFrequency="25" IsSnapToTickEnabled="True" ValueChanged="ModSliderChanged"/>
-                                            </StackPanel>
-                                        </UniformGrid>
-                                    </StackPanel>
+                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12" ClipToBounds="True">
+                                    <Grid>
+                                        <!-- Blurred Thematic Mod Backdrop (Right-Side Fade) -->
+                                        <Border CornerRadius="11" IsHitTestVisible="False" Opacity="0.58">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="pack://application:,,,/Assets/Mods/mod_taskbar.jpg" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Center"/>
+                                            </Border.Background>
+                                            <Border.OpacityMask>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#00000000" Offset="0.0"/>
+                                                    <GradientStop Color="#14000000" Offset="0.32"/>
+                                                    <GradientStop Color="#B8000000" Offset="0.68"/>
+                                                    <GradientStop Color="#E8000000" Offset="1.0"/>
+                                                </LinearGradientBrush>
+                                            </Border.OpacityMask>
+                                        </Border>
+                                        <StackPanel Margin="16">
+                                            <Grid>
+                                                <StackPanel Margin="0,0,60,0">
+                                                    <TextBlock Text="{Binding ModTaskbarHoverTitle}" Foreground="White" FontSize="15" FontWeight="Bold"/>
+                                                    <TextBlock Text="{Binding ModTaskbarHoverDesc}" Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <CheckBox x:Name="ModTaskbarHoverSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModTaskbarHoverSwitch_Click"/>
+                                            </Grid>
+                                            <UniformGrid Columns="3" Margin="0,12,0,0">
+                                                <StackPanel Margin="0,0,10,0">
+                                                    <Grid Margin="0,0,0,4">
+                                                        <TextBlock Text="Hidden Opacity" Foreground="#CBD5E1" FontSize="11"/>
+                                                        <TextBlock x:Name="ModTbHiddenOpacityText" Text="30%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <Slider x:Name="ModTbHiddenOpacitySlider" Minimum="0" Maximum="100" Value="30" ValueChanged="ModSliderChanged"/>
+                                                </StackPanel>
+                                                <StackPanel Margin="5,0">
+                                                    <Grid Margin="0,0,0,4">
+                                                        <TextBlock Text="Hide Delay (ms)" Foreground="#CBD5E1" FontSize="11"/>
+                                                        <TextBlock x:Name="ModTbHideDelayText" Text="50 ms" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <Slider x:Name="ModTbHideDelaySlider" Minimum="0" Maximum="2000" Value="50" TickFrequency="25" IsSnapToTickEnabled="True" ValueChanged="ModSliderChanged"/>
+                                                </StackPanel>
+                                                <StackPanel Margin="10,0,0,0">
+                                                    <Grid Margin="0,0,0,4">
+                                                        <TextBlock Text="Fade Duration (ms)" Foreground="#CBD5E1" FontSize="11"/>
+                                                        <TextBlock x:Name="ModTbFadeDurationText" Text="200 ms" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <Slider x:Name="ModTbFadeDurationSlider" Minimum="0" Maximum="800" Value="200" TickFrequency="25" IsSnapToTickEnabled="True" ValueChanged="ModSliderChanged"/>
+                                                </StackPanel>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </Grid>
                                 </Border>
 
                                 <!-- MOD 3: Island Media Controls -->
-                                <Border x:Name="ModIslandMediaCard" Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
-                                    <StackPanel>
-                                        <Grid>
-                                            <StackPanel Margin="0,0,60,0">
-                                                <TextBlock Text="{Binding ModIslandMediaTitle}" Foreground="White" FontSize="15" FontWeight="Bold"/>
-                                                <TextBlock Text="{Binding ModIslandMediaDesc}" Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                            </StackPanel>
-                                            <CheckBox x:Name="ModIslandMediaSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModIslandMediaSwitch_Click"/>
-                                        </Grid>
-                                        <UniformGrid Columns="4" Margin="0,12,0,0">
-                                            <StackPanel Margin="0,0,8,0">
-                                                <TextBlock Text="Preset Position" Foreground="#94A3B8" FontSize="11" Margin="0,0,0,4"/>
-                                                <ComboBox x:Name="ModIslandPosCombo" SelectionChanged="ModIslandPosCombo_Changed" Padding="8,4">
-                                                    <ComboBoxItem Content="Taskbar Right" Tag="TaskbarRight"/>
-                                                    <ComboBoxItem Content="Taskbar Center" Tag="TaskbarCenter"/>
-                                                    <ComboBoxItem Content="Taskbar Left" Tag="TaskbarLeft"/>
-                                                    <ComboBoxItem Content="Top Center" Tag="TopCenter"/>
-                                                </ComboBox>
-                                            </StackPanel>
-                                            <StackPanel Margin="4,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Island Opacity" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModIslandOpacityText" Text="88%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                                </Grid>
-                                                <Slider x:Name="ModIslandOpacitySlider" Minimum="25" Maximum="100" Value="88" ValueChanged="ModSliderChanged"/>
-                                            </StackPanel>
-                                            <StackPanel VerticalAlignment="Bottom" Margin="8,0,4,2">
-                                                <CheckBox x:Name="ModIslandAutoHideCheck" Content="Auto-hide when idle" Foreground="White" Margin="0,0,0,3" Click="ModSettingChanged"/>
-                                                <CheckBox x:Name="ModIslandAlbumArtCheck" Content="Show album artwork" Foreground="White" Margin="0,0,0,3" Click="ModSettingChanged"/>
-                                                <CheckBox x:Name="ModIslandClickThroughCheck" Content="Click-through (lock)" Foreground="White" Click="ModSettingChanged"/>
-                                            </StackPanel>
-                                            <StackPanel VerticalAlignment="Bottom" Margin="4,0,0,0">
-                                                <Button Content="{Binding OverlayResetPosBtn}" Style="{StaticResource GlassButtonStyle}" Click="ModIslandResetPos_Click"/>
-                                            </StackPanel>
-                                        </UniformGrid>
-                                    </StackPanel>
+                                <Border x:Name="ModIslandMediaCard" Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12" ClipToBounds="True">
+                                    <Grid>
+                                        <!-- Blurred Thematic Mod Backdrop (Right-Side Fade) -->
+                                        <Border CornerRadius="11" IsHitTestVisible="False" Opacity="0.56">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="pack://application:,,,/Assets/Mods/mod_media.jpg" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Center"/>
+                                            </Border.Background>
+                                            <Border.OpacityMask>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#00000000" Offset="0.0"/>
+                                                    <GradientStop Color="#14000000" Offset="0.30"/>
+                                                    <GradientStop Color="#B8000000" Offset="0.66"/>
+                                                    <GradientStop Color="#EC000000" Offset="1.0"/>
+                                                </LinearGradientBrush>
+                                            </Border.OpacityMask>
+                                        </Border>
+                                        <StackPanel Margin="16">
+                                            <Grid>
+                                                <StackPanel Margin="0,0,60,0">
+                                                    <TextBlock Text="{Binding ModIslandMediaTitle}" Foreground="White" FontSize="15" FontWeight="Bold"/>
+                                                    <TextBlock Text="{Binding ModIslandMediaDesc}" Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <CheckBox x:Name="ModIslandMediaSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModIslandMediaSwitch_Click"/>
+                                            </Grid>
+                                            <UniformGrid Columns="4" Margin="0,12,0,0">
+                                                <StackPanel Margin="0,0,8,0">
+                                                    <TextBlock Text="Preset Position" Foreground="#CBD5E1" FontSize="11" Margin="0,0,0,4"/>
+                                                    <ComboBox x:Name="ModIslandPosCombo" SelectionChanged="ModIslandPosCombo_Changed" Padding="8,4">
+                                                        <ComboBoxItem Content="Taskbar Right" Tag="TaskbarRight"/>
+                                                        <ComboBoxItem Content="Taskbar Center" Tag="TaskbarCenter"/>
+                                                        <ComboBoxItem Content="Taskbar Left" Tag="TaskbarLeft"/>
+                                                        <ComboBoxItem Content="Top Center" Tag="TopCenter"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Margin="4,0">
+                                                    <Grid Margin="0,0,0,4">
+                                                        <TextBlock Text="Island Opacity" Foreground="#CBD5E1" FontSize="11"/>
+                                                        <TextBlock x:Name="ModIslandOpacityText" Text="88%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <Slider x:Name="ModIslandOpacitySlider" Minimum="25" Maximum="100" Value="88" ValueChanged="ModSliderChanged"/>
+                                                </StackPanel>
+                                                <StackPanel VerticalAlignment="Bottom" Margin="8,0,4,2">
+                                                    <CheckBox x:Name="ModIslandAutoHideCheck" Content="Auto-hide when idle" Foreground="White" Margin="0,0,0,3" Click="ModSettingChanged"/>
+                                                    <CheckBox x:Name="ModIslandAlbumArtCheck" Content="Show album artwork" Foreground="White" Margin="0,0,0,3" Click="ModSettingChanged"/>
+                                                    <CheckBox x:Name="ModIslandClickThroughCheck" Content="Click-through (lock)" Foreground="White" Click="ModSettingChanged"/>
+                                                </StackPanel>
+                                                <StackPanel VerticalAlignment="Bottom" Margin="4,0,0,0">
+                                                    <Button Content="{Binding OverlayResetPosBtn}" Style="{StaticResource GlassButtonStyle}" Click="ModIslandResetPos_Click"/>
+                                                </StackPanel>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </Grid>
                                 </Border>
 
                                 <!-- MOD 4: Taskbar Dock Animation (Gamer Dock) -->
-                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Padding="16">
-                                    <StackPanel>
-                                        <Grid>
-                                            <StackPanel Margin="0,0,60,0">
-                                                <TextBlock Text="{Binding ModDockTitle}" Foreground="White" FontSize="15" FontWeight="Bold"/>
-                                                <TextBlock Text="{Binding ModDockDesc}" Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                            </StackPanel>
-                                            <CheckBox x:Name="ModDockSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModDockSwitch_Click"/>
-                                        </Grid>
-                                        <UniformGrid Columns="4" Margin="0,12,0,0">
-                                            <StackPanel Margin="0,0,8,0">
-                                                <TextBlock Text="Animation Curve" Foreground="#94A3B8" FontSize="11" Margin="0,0,0,4"/>
-                                                <ComboBox x:Name="ModDockCurveCombo" SelectionChanged="ModSettingChanged" Padding="8,4">
-                                                    <ComboBoxItem Content="Cosine (Smooth)" Tag="Cosine"/>
-                                                    <ComboBoxItem Content="Linear" Tag="Linear"/>
-                                                    <ComboBoxItem Content="Exponential (Snappy)" Tag="Exponential"/>
-                                                </ComboBox>
-                                            </StackPanel>
-                                            <StackPanel Margin="4,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Max Scale" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModDockScaleText" Text="135%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                                </Grid>
-                                                <Slider x:Name="ModDockScaleSlider" Minimum="110" Maximum="180" Value="135" ValueChanged="ModSliderChanged"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="4,0">
-                                                <Grid Margin="0,0,0,4">
-                                                    <TextBlock Text="Effect Radius" Foreground="#94A3B8" FontSize="11"/>
-                                                    <TextBlock x:Name="ModDockRadiusText" Text="100 px" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
-                                                </Grid>
-                                                <Slider x:Name="ModDockRadiusSlider" Minimum="60" Maximum="220" Value="100" ValueChanged="ModSliderChanged"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="8,0,0,0" VerticalAlignment="Bottom">
-                                                <Button Content="＋ Pin App (.exe)" Style="{StaticResource GlassButtonStyle}" Click="ModDockPinApp_Click"/>
-                                            </StackPanel>
-                                        </UniformGrid>
-                                    </StackPanel>
+                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+                                    <Grid>
+                                        <!-- Blurred Thematic Mod Backdrop (Right-Side Fade) -->
+                                        <Border CornerRadius="11" IsHitTestVisible="False" Opacity="0.60">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="pack://application:,,,/Assets/Mods/mod_dock.jpg" Stretch="UniformToFill" AlignmentX="Right" AlignmentY="Center"/>
+                                            </Border.Background>
+                                            <Border.OpacityMask>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#00000000" Offset="0.0"/>
+                                                    <GradientStop Color="#14000000" Offset="0.30"/>
+                                                    <GradientStop Color="#BC000000" Offset="0.66"/>
+                                                    <GradientStop Color="#F0000000" Offset="1.0"/>
+                                                </LinearGradientBrush>
+                                            </Border.OpacityMask>
+                                        </Border>
+                                        <StackPanel Margin="16">
+                                            <Grid>
+                                                <StackPanel Margin="0,0,60,0">
+                                                    <TextBlock Text="{Binding ModDockTitle}" Foreground="White" FontSize="15" FontWeight="Bold"/>
+                                                    <TextBlock Text="{Binding ModDockDesc}" Foreground="#CBD5E1" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <CheckBox x:Name="ModDockSwitch" Style="{StaticResource ModernToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="ModDockSwitch_Click"/>
+                                            </Grid>
+                                            <UniformGrid Columns="4" Margin="0,12,0,0">
+                                                <StackPanel Margin="0,0,8,0">
+                                                    <TextBlock Text="Animation Curve" Foreground="#CBD5E1" FontSize="11" Margin="0,0,0,4"/>
+                                                    <ComboBox x:Name="ModDockCurveCombo" SelectionChanged="ModSettingChanged" Padding="8,4">
+                                                        <ComboBoxItem Content="Cosine (Smooth)" Tag="Cosine"/>
+                                                        <ComboBoxItem Content="Linear" Tag="Linear"/>
+                                                        <ComboBoxItem Content="Exponential (Snappy)" Tag="Exponential"/>
+                                                    </ComboBox>
+                                                </StackPanel>
+                                                <StackPanel Margin="4,0">
+                                                    <Grid Margin="0,0,0,4">
+                                                        <TextBlock Text="Max Scale" Foreground="#CBD5E1" FontSize="11"/>
+                                                        <TextBlock x:Name="ModDockScaleText" Text="135%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <Slider x:Name="ModDockScaleSlider" Minimum="110" Maximum="180" Value="135" ValueChanged="ModSliderChanged"/>
+                                                </StackPanel>
+                                                <StackPanel Margin="4,0">
+                                                    <Grid Margin="0,0,0,4">
+                                                        <TextBlock Text="Effect Radius" Foreground="#CBD5E1" FontSize="11"/>
+                                                        <TextBlock x:Name="ModDockRadiusText" Text="100 px" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <Slider x:Name="ModDockRadiusSlider" Minimum="60" Maximum="220" Value="100" ValueChanged="ModSliderChanged"/>
+                                                </StackPanel>
+                                                <StackPanel Margin="8,0,0,0" VerticalAlignment="Bottom">
+                                                    <Button Content="＋ Pin App (.exe)" Style="{StaticResource GlassButtonStyle}" Click="ModDockPinApp_Click"/>
+                                                </StackPanel>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </Grid>
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
@@ -1554,7 +1618,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.7 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.8 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

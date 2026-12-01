@@ -29,6 +29,18 @@ public static class AcrylicWindowHelper
     private static extern bool SetWindowPos(
         IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private const uint GW_HWNDPREV = 3;
+
     private const int GWL_EXSTYLE = -20;
     private const int WS_EX_TRANSPARENT = 0x00000020;
     private const int WS_EX_TOOLWINDOW = 0x00000080;
@@ -152,8 +164,49 @@ public static class AcrylicWindowHelper
                 exStyle &= ~WS_EX_TRANSPARENT;
 
             SetWindowLong(hwnd, GWL_EXSTYLE, exStyle);
-            SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// Re-asserts HWND_TOPMOST without stealing focus ONLY when another process's visible window
+    /// (such as Shell_TrayWnd / the Windows Taskbar after being clicked) has slipped above our overlay.
+    /// Checking Z-order first avoids flicker and prevents Gamer CP overlays from fighting each other.
+    /// </summary>
+    public static void EnsureAboveTaskbar(Window window)
+    {
+        try
+        {
+            if (!window.IsVisible) return;
+            var hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero) return;
+
+            uint selfPid = (uint)Environment.ProcessId;
+            IntPtr prev = GetWindow(hwnd, GW_HWNDPREV);
+            bool otherProcessAbove = false;
+            int guard = 0;
+
+            while (prev != IntPtr.Zero && guard++ < 64)
+            {
+                if (IsWindowVisible(prev))
+                {
+                    GetWindowThreadProcessId(prev, out uint prevPid);
+                    if (prevPid != 0 && prevPid != selfPid)
+                    {
+                        otherProcessAbove = true;
+                        break;
+                    }
+                }
+                prev = GetWindow(prev, GW_HWNDPREV);
+            }
+
+            if (otherProcessAbove)
+            {
+                SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
         }
         catch { }
     }
