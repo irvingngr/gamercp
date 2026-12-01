@@ -29,7 +29,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.1.10 Panel de Control Gamer" : "v1.1.10 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.11 Panel de Control Gamer" : "v1.1.11 Gamer Control Panel";
     public string ProtectionActive => IsSpanish ? "Bloqueo Activo" : "Blocker On";
     public string EnginePaused => IsSpanish ? "Bloqueo Pausado" : "Blocker Off";
     public string HeaderToggleTooltip => IsSpanish
@@ -56,7 +56,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string NavStartup => IsSpanish ? "Inicio de Windows" : "Windows Startup";
     public string NavHosts => IsSpanish ? "Archivo Hosts" : "Hosts Manager";
     public string NavPreferences => IsSpanish ? "Preferencias" : "Preferences";
-    public string NavAbout => IsSpanish ? "Acerca de / Créditos" : "About & Credits";
+    public string NavAbout => IsSpanish ? "Acerca de" : "About";
     public string SessionSummaryHeader => IsSpanish ? "ESTADO EN VIVO" : "LIVE TELEMETRY";
     public string ActiveRulesLabel => IsSpanish ? "Grupos Activos" : "Active Groups";
     public string BlockedCountLabel => IsSpanish ? "Bloqueados" : "Blocked";
@@ -276,8 +276,8 @@ public class LocalizationService : INotifyPropertyChanged
     public string CancelBtn => IsSpanish ? "Cancelar" : "Cancel";
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
-    // About / Credits
-    public string AboutHeaderTitle => "Gamer CP v1.1.10 — Gamer Control Panel";
+    // About
+    public string AboutHeaderTitle => "Gamer CP v1.1.11 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
@@ -292,7 +292,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.1.10";
+    public string CardVersionTitle => "v1.1.11";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";
@@ -300,6 +300,21 @@ public class LocalizationService : INotifyPropertyChanged
     public string CardAuthorDesc => IsSpanish
         ? "Apoya el proyecto y futuras actualizaciones en Ko-fi"
         : "Support ongoing development & new features on Ko-fi";
+
+    // Keyboard Shortcuts & Quick Actions (displayed in About)
+    public string ShortcutsSectionHeader => IsSpanish ? "ATAJOS DE TECLADO Y ACCESOS RÁPIDOS" : "KEYBOARD SHORTCUTS & QUICK ACTIONS";
+    public string ShortcutToggleOverlay => IsSpanish
+        ? "Mostrar u ocultar el Overlay FPS flotante (atajo global, funciona dentro de juegos)"
+        : "Toggle Floating FPS Overlay (global hotkey — works anywhere & in-game)";
+    public string ShortcutHeaderRightClick => IsSpanish
+        ? "Ir directamente a los ajustes de Media Controls, FPS Overlay o Blocked Tasks"
+        : "Jump directly to Media Controls, FPS Overlay, or Blocked Tasks settings";
+    public string ShortcutOverlayDblClick => IsSpanish
+        ? "Ocultar rápidamente el Overlay FPS flotante (cuando no está bloqueado)"
+        : "Quickly hide the Floating FPS Overlay (when unlocked)";
+    public string ShortcutQuickAdd => IsSpanish
+        ? "Confirmar o limpiar la búsqueda predictiva en Tareas Bloqueadas"
+        : "Confirm or clear predictive process search in Blocked Tasks";
 
     // System Tray
     public string TrayOpenText => IsSpanish ? "Abrir Gamer CP" : "Open Gamer CP";

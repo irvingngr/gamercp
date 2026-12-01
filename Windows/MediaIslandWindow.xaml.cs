@@ -11,6 +11,9 @@ namespace GamerCP.Windows;
 
 public partial class MediaIslandWindow : Window
 {
+    private static readonly TimeSpan IdleAutoHideGrace = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan BufferTitleHoldGrace = TimeSpan.FromSeconds(8);
+
     private readonly SmtcMediaService _mediaService = new();
     private readonly DispatcherTimer _topmostTimer;
     private WindowsModsSettings _settings = new();
@@ -19,6 +22,8 @@ public partial class MediaIslandWindow : Window
     private bool _hasPositioned;
     private bool _isScrubbing;
     private double _currentRatio;
+    private DateTime _lastActiveMediaUtc = DateTime.MinValue;
+    private DateTime _lastSessionUtc = DateTime.MinValue;
 
     private ImageSource? _lastColoredThumb;
     private System.Windows.Media.Color _cachedAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
@@ -76,6 +81,8 @@ public partial class MediaIslandWindow : Window
     {
         _mediaService.Stop();
         _topmostTimer.Stop();
+        _lastActiveMediaUtc = DateTime.MinValue;
+        _lastSessionUtc = DateTime.MinValue;
         Hide();
     }
 
@@ -86,8 +93,9 @@ public partial class MediaIslandWindow : Window
         Opacity = Math.Clamp(settings.IslandOpacity, 25, 100) / 100.0;
         AlbumBackdropContainer.Visibility = settings.IslandShowAlbumArt ? Visibility.Visible : Visibility.Collapsed;
 
-        // Hide drag grip and Settings shortcut when Click-Through is active for an ultra-clean locked pill
+        // Swap the drag grip dots for a clean padlock icon (and hide Settings gear) when Click-Through is active
         DragHandleArea.Visibility = clickThrough ? Visibility.Collapsed : Visibility.Visible;
+        LockIconIndicator.Visibility = clickThrough ? Visibility.Visible : Visibility.Collapsed;
         SettingsBtn.Visibility = clickThrough ? Visibility.Collapsed : Visibility.Visible;
 
         var dragCursor = clickThrough ? System.Windows.Input.Cursors.Arrow : System.Windows.Input.Cursors.SizeAll;
@@ -104,7 +112,9 @@ public partial class MediaIslandWindow : Window
 
         if (settings.IslandMediaEnabled)
         {
-            if (_lastSnap.HasSession || !settings.IslandAutoHideWhenIdle)
+            bool withinGrace = _lastActiveMediaUtc != DateTime.MinValue &&
+                               (DateTime.UtcNow - _lastActiveMediaUtc) < IdleAutoHideGrace;
+            if ((_lastSnap.HasSession && _lastSnap.IsPlaying) || withinGrace || !settings.IslandAutoHideWhenIdle)
                 Show();
             else
                 Hide();
@@ -129,17 +139,32 @@ public partial class MediaIslandWindow : Window
 
     private void ApplyMediaSnapshot(MediaSessionSnapshot snap)
     {
-        _lastSnap = snap;
         if (!_settings.IslandMediaEnabled)
         {
+            _lastSnap = snap;
             Hide();
             return;
         }
 
-        if (!snap.HasSession && _settings.IslandAutoHideWhenIdle)
+        DateTime now = DateTime.UtcNow;
+        if (snap.HasSession)
+            _lastSessionUtc = now;
+
+        bool isPlayingNow = snap.HasSession && snap.IsPlaying;
+        if (isPlayingNow)
+            _lastActiveMediaUtc = now;
+
+        if (_settings.IslandAutoHideWhenIdle)
         {
-            Hide();
-            return;
+            // Wait at least 60 seconds after playback stops/buffers before considering the player idle
+            bool withinGrace = _lastActiveMediaUtc != DateTime.MinValue &&
+                               (now - _lastActiveMediaUtc) < IdleAutoHideGrace;
+            if (!isPlayingNow && !withinGrace)
+            {
+                _lastSnap = snap;
+                Hide();
+                return;
+            }
         }
 
         if (!IsVisible)
@@ -149,13 +174,22 @@ public partial class MediaIslandWindow : Window
                 RestoreOrSnapPosition();
         }
 
+        // During a brief browser buffering / track-switch drop (< 8s), keep the previous track info visible
+        if (!snap.HasSession && _lastSessionUtc != DateTime.MinValue && (now - _lastSessionUtc) < BufferTitleHoldGrace)
+        {
+            PlayIconPath.Visibility = Visibility.Visible;
+            PauseIconPath.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _lastSnap = snap;
+
         TrackTitleText.Text = string.IsNullOrWhiteSpace(snap.Title) ? "No media playing" : snap.Title;
         TrackArtistText.Text = string.IsNullOrWhiteSpace(snap.Artist) ? "Windows Media" : snap.Artist;
 
         bool hasThumb = snap.Thumbnail != null;
         AlbumArtBgImg.Source = snap.Thumbnail;
         AlbumArtBgImg.Visibility = hasThumb ? Visibility.Visible : Visibility.Collapsed;
-        AlbumFallbackNote.Visibility = hasThumb ? Visibility.Collapsed : Visibility.Visible;
 
         ApplyDynamicPalette(snap.Thumbnail);
 

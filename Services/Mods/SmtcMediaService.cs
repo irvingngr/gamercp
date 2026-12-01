@@ -19,13 +19,21 @@ public sealed class MediaSessionSnapshot
 
 /// <summary>
 /// Native Windows 10/11 SMTC (GlobalSystemMediaTransportControls) reader &amp; controller
-/// powering the zero-injection Island Media Controls Dynamic Island widget.
+/// powering the zero-injection Media Controls pill.
+/// Dynamically tracks asynchronous browser artwork updates (e.g. YouTube in Chrome/Edge)
+/// and filters out placeholder browser logos so real album art is never replaced by a browser icon.
 /// </summary>
 public sealed class SmtcMediaService : IDisposable
 {
+    private static readonly string[] BrowserTokens =
+    [
+        "chrome", "msedge", "edge", "brave", "firefox", "opera", "vivaldi", "arc", "browser", "chromium"
+    ];
+
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
     private CancellationTokenSource? _cts;
     private string _lastTrackKey = string.Empty;
+    private ulong _lastThumbHash;
     private ImageSource? _cachedThumb;
 
     public event Action<MediaSessionSnapshot>? MediaUpdated;
@@ -70,6 +78,7 @@ public sealed class SmtcMediaService : IDisposable
         if (session == null)
         {
             _lastTrackKey = string.Empty;
+            _lastThumbHash = 0;
             _cachedThumb = null;
             return snap;
         }
@@ -116,35 +125,136 @@ public sealed class SmtcMediaService : IDisposable
                 if (trackKey != _lastTrackKey)
                 {
                     _lastTrackKey = trackKey;
+                    _lastThumbHash = 0;
                     _cachedThumb = null;
-                    if (props.Thumbnail != null)
-                    {
-                        try
-                        {
-                            using var winrtStream = await props.Thumbnail.OpenReadAsync();
-                            using var netStream = winrtStream.AsStreamForRead();
-                            using var ms = new MemoryStream();
-                            await netStream.CopyToAsync(ms);
-                            ms.Position = 0;
-
-                            var bmp = new BitmapImage();
-                            bmp.BeginInit();
-                            bmp.CacheOption = BitmapCacheOption.OnLoad;
-                            bmp.DecodePixelWidth = 96;
-                            bmp.StreamSource = ms;
-                            bmp.EndInit();
-                            bmp.Freeze();
-                            _cachedThumb = bmp;
-                        }
-                        catch { }
-                    }
                 }
+
+                // Always inspect thumbnail bytes hash so asynchronous browser artwork updates
+                // (when Chrome/Edge initially reports null or its browser icon before YouTube finishes loading)
+                // are picked up immediately on the next tick instead of sticking for the whole track.
+                if (props.Thumbnail != null)
+                {
+                    try
+                    {
+                        using var winrtStream = await props.Thumbnail.OpenReadAsync();
+                        using var netStream = winrtStream.AsStreamForRead();
+                        using var ms = new MemoryStream();
+                        await netStream.CopyToAsync(ms);
+                        byte[] rawBytes = ms.ToArray();
+
+                        if (rawBytes.Length > 0)
+                        {
+                            ulong hash = ComputeFastHash(rawBytes);
+                            if (hash != _lastThumbHash)
+                            {
+                                _lastThumbHash = hash;
+                                using var decodeMs = new MemoryStream(rawBytes);
+                                var bmp = new BitmapImage();
+                                bmp.BeginInit();
+                                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                                bmp.DecodePixelWidth = 128;
+                                bmp.StreamSource = decodeMs;
+                                bmp.EndInit();
+                                bmp.Freeze();
+
+                                // Filter out transparent browser fallback icons (e.g. Chrome logo)
+                                _cachedThumb = IsLikelyBrowserPlaceholderIcon(bmp, snap.SourceApp)
+                                    ? null
+                                    : bmp;
+                            }
+                        }
+                        else
+                        {
+                            _lastThumbHash = 0;
+                            _cachedThumb = null;
+                        }
+                    }
+                    catch { }
+                }
+                else
+                {
+                    _lastThumbHash = 0;
+                    _cachedThumb = null;
+                }
+
                 snap.Thumbnail = _cachedThumb;
             }
         }
         catch { }
 
         return snap;
+    }
+
+    private static ulong ComputeFastHash(byte[] data)
+    {
+        // Fast FNV-1a 64-bit hash combining length + sampled bytes across the buffer
+        const ulong offsetBasis = 14695981039346656037UL;
+        const ulong prime = 1099511628211UL;
+        ulong hash = offsetBasis ^ (ulong)data.Length;
+
+        int step = Math.Max(1, data.Length / 256);
+        for (int i = 0; i < data.Length; i += step)
+        {
+            hash ^= data[i];
+            hash *= prime;
+        }
+        // Always fold in last byte too
+        hash ^= data[^1];
+        hash *= prime;
+        return hash;
+    }
+
+    /// <summary>
+    /// Detects browser fallback icons (e.g., Chrome/Edge/Brave circular icons with transparent corners)
+    /// vs real rectangular album artwork / video thumbnails (which have opaque corners).
+    /// </summary>
+    private static bool IsLikelyBrowserPlaceholderIcon(BitmapSource source, string sourceApp)
+    {
+        bool isBrowser = false;
+        if (!string.IsNullOrWhiteSpace(sourceApp))
+        {
+            foreach (var token in BrowserTokens)
+            {
+                if (sourceApp.Contains(token, StringComparison.OrdinalIgnoreCase))
+                {
+                    isBrowser = true;
+                    break;
+                }
+            }
+        }
+
+        if (!isBrowser) return false;
+
+        try
+        {
+            BitmapSource bmp = source.Format == PixelFormats.Bgra32
+                ? source
+                : new FormatConvertedBitmap(source, PixelFormats.Bgra32, null, 0);
+
+            int w = bmp.PixelWidth;
+            int h = bmp.PixelHeight;
+            if (w < 8 || h < 8) return true;
+
+            int stride = w * 4;
+            byte[] pixels = new byte[stride * h];
+            bmp.CopyPixels(pixels, stride, 0);
+
+            byte AlphaAt(int x, int y) => pixels[y * stride + x * 4 + 3];
+
+            // Real album covers and YouTube thumbnails are opaque rectangles.
+            // Browser logos (Chrome, Edge, Brave, Firefox) are circular/shaped PNGs with transparent corners.
+            int transparentCorners = 0;
+            if (AlphaAt(1, 1) < 40) transparentCorners++;
+            if (AlphaAt(w - 2, 1) < 40) transparentCorners++;
+            if (AlphaAt(1, h - 2) < 40) transparentCorners++;
+            if (AlphaAt(w - 2, h - 2) < 40) transparentCorners++;
+
+            return transparentCorners >= 3;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public async Task TogglePlayPauseAsync()
@@ -200,6 +310,9 @@ public sealed class SmtcMediaService : IDisposable
     {
         try { _cts?.Cancel(); _cts?.Dispose(); _cts = null; } catch { }
         _manager = null;
+        _lastTrackKey = string.Empty;
+        _lastThumbHash = 0;
+        _cachedThumb = null;
     }
 
     public void Dispose() => Stop();

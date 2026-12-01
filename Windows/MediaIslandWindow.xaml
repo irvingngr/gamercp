@@ -27,32 +27,15 @@
 
         <!-- Exact Pill-Shaped Geometry Clip (prevents square corners on child layers in WPF) -->
         <Grid x:Name="PillClipHost" SizeChanged="PillClipHost_SizeChanged">
-            <!-- Layer 0: Full-Surface Blurred Album Art (or Music Note Fallback) Backdrop -->
+            <!-- Layer 0: Full-Surface Blurred Album Art Backdrop (clean dark original theme when no cover is available) -->
             <Grid x:Name="AlbumBackdropContainer" IsHitTestVisible="False">
-                <!-- Stylized blurred music note when no album art is available -->
-                <Viewbox x:Name="AlbumFallbackNote"
-                         Width="54" Height="54"
-                         HorizontalAlignment="Center"
-                         VerticalAlignment="Center"
-                         Margin="-42,2,0,0"
-                         Opacity="0.20"
-                         RenderTransformOrigin="0.5,0.5">
-                    <Viewbox.RenderTransform>
-                        <RotateTransform Angle="-10"/>
-                    </Viewbox.RenderTransform>
-                    <Viewbox.Effect>
-                        <BlurEffect Radius="1.5"/>
-                    </Viewbox.Effect>
-                    <Path Data="M12,3V13.55C11.41,13.21 10.73,13 10,13A4,4 0 0,0 6,17A4,4 0 0,0 10,21A4,4 0 0,0 14,17V7H18V3H12Z"
-                          Fill="#CBD5E1"/>
-                </Viewbox>
-
                 <!-- Full-Surface Blurred Album Cover (fills 100% of pill background with no diagonal cutoff) -->
                 <Image x:Name="AlbumArtBgImg"
                        Stretch="UniformToFill"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"
                        Opacity="0.62"
+                       Visibility="Collapsed"
                        RenderOptions.BitmapScalingMode="HighQuality"
                        RenderTransformOrigin="0.5,0.5">
                     <Image.RenderTransform>
@@ -82,7 +65,7 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Row 0: Drag Grip + Track Title/Artist + Settings Gear + Playback Vector Controls -->
+                <!-- Row 0: Drag Grip (or Lock Icon when Click-Through) + Track Title/Artist + Settings Gear + Playback Vector Controls -->
                 <Grid Grid.Row="0" VerticalAlignment="Center">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -90,7 +73,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Visible Drag Handle (hidden when Click-Through is active) -->
+                    <!-- Visible Drag Handle (visible when unlocked) -->
                     <Border x:Name="DragHandleArea"
                             Grid.Column="0"
                             Width="13" Height="24"
@@ -119,6 +102,21 @@
                             <Ellipse Grid.Row="2" Grid.Column="0" Width="2.2" Height="2.2" Fill="#A8CBD5E1"/>
                             <Ellipse Grid.Row="2" Grid.Column="1" Width="2.2" Height="2.2" Fill="#A8CBD5E1"/>
                         </Grid>
+                    </Border>
+
+                    <!-- Padlock Indicator (replaces drag dots when Click-Through lock is active) -->
+                    <Border x:Name="LockIconIndicator"
+                            Grid.Column="0"
+                            Width="13" Height="24"
+                            Margin="0,0,4,0"
+                            Visibility="Collapsed"
+                            IsHitTestVisible="False">
+                        <Viewbox Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z"
+                                      Fill="#D0E2E8F0"/>
+                            </Canvas>
+                        </Viewbox>
                     </Border>
 
                     <!-- Track Info (also acts as convenient top drag strip) -->

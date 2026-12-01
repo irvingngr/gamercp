@@ -1566,8 +1566,50 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <!-- ==================== VIEW 8: ABOUT & CREDITS ==================== -->
+                    <!-- ==================== VIEW 8: ABOUT ==================== -->
                     <ScrollViewer x:Name="ViewAbout" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <ScrollViewer.Resources>
+                            <!-- Tactile 3D Keyboard Keycap Style -->
+                            <Style x:Key="KeycapStyle" TargetType="Border">
+                                <Setter Property="CornerRadius" Value="6"/>
+                                <Setter Property="BorderThickness" Value="1,1,1,3"/>
+                                <Setter Property="BorderBrush" Value="#70CBD5E1"/>
+                                <Setter Property="Padding" Value="9,3.5"/>
+                                <Setter Property="MinWidth" Value="28"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#38FFFFFF" Offset="0.0"/>
+                                            <GradientStop Color="#1EFFFFFF" Offset="0.55"/>
+                                            <GradientStop Color="#2B0F172A" Offset="1.0"/>
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect BlurRadius="6" ShadowDepth="2" Opacity="0.35" Color="#000000"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                            <Style x:Key="KeycapTextStyle" TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#F8FAFC"/>
+                                <Setter Property="FontFamily" Value="Consolas, Segoe UI"/>
+                                <Setter Property="FontSize" Value="11.5"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                            </Style>
+                            <Style x:Key="KeyPlusStyle" TargetType="TextBlock">
+                                <Setter Property="Text" Value="+"/>
+                                <Setter Property="Foreground" Value="#94A3B8"/>
+                                <Setter Property="FontSize" Value="11"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                                <Setter Property="VerticalAlignment" Value="Center"/>
+                                <Setter Property="Margin" Value="5,0"/>
+                            </Style>
+                        </ScrollViewer.Resources>
+
                         <Border Background="#220F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="24">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
@@ -1581,9 +1623,9 @@
                                 </StackPanel>
 
                                 <TextBlock Text="{Binding AboutDescription}" Foreground="#E2E8F0" FontSize="13" TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,10"/>
-                                <TextBlock Text="{Binding AboutCreditsLine}" Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                                <TextBlock Text="{Binding AboutCreditsLine}" Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
-                                <UniformGrid Columns="2" Margin="0,0,0,16">
+                                <UniformGrid Columns="2" Margin="0,0,0,14">
                                     <Border Background="#18FFFFFF" CornerRadius="10" Padding="14" Margin="0,0,8,0">
                                         <StackPanel>
                                             <TextBlock Text="{Binding CardVersionHeader}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold"/>
@@ -1615,7 +1657,72 @@
                                     </Border>
                                 </UniformGrid>
 
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                <!-- Keyboard Shortcuts & Quick Actions Card (Tactile 3D Keycaps) -->
+                                <Border Background="#18FFFFFF" BorderBrush="#2AFFFFFF" BorderThickness="1" CornerRadius="10" Padding="16,12" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding ShortcutsSectionHeader}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,10"/>
+
+                                        <!-- Shortcut 1: Ctrl + Shift + M -->
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="210"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Style="{StaticResource KeycapStyle}"><TextBlock Text="Ctrl" Style="{StaticResource KeycapTextStyle}"/></Border>
+                                                <TextBlock Style="{StaticResource KeyPlusStyle}"/>
+                                                <Border Style="{StaticResource KeycapStyle}"><TextBlock Text="Shift" Style="{StaticResource KeycapTextStyle}"/></Border>
+                                                <TextBlock Style="{StaticResource KeyPlusStyle}"/>
+                                                <Border Style="{StaticResource KeycapStyle}"><TextBlock Text="M" Style="{StaticResource KeycapTextStyle}"/></Border>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding ShortcutToggleOverlay}" Foreground="#E2E8F0" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        </Grid>
+
+                                        <!-- Shortcut 2: Right-Click Header Buttons -->
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="210"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Style="{StaticResource KeycapStyle}"><TextBlock Text="Right-Click" Style="{StaticResource KeycapTextStyle}"/></Border>
+                                                <TextBlock Style="{StaticResource KeyPlusStyle}"/>
+                                                <Border Style="{StaticResource KeycapStyle}"><TextBlock Text="Header" Style="{StaticResource KeycapTextStyle}"/></Border>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding ShortcutHeaderRightClick}" Foreground="#E2E8F0" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        </Grid>
+
+                                        <!-- Shortcut 3: Double-Click FPS Overlay -->
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="210"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Style="{StaticResource KeycapStyle}"><TextBlock Text="Double-Click" Style="{StaticResource KeycapTextStyle}"/></Border>
+                                                <TextBlock Style="{StaticResource KeyPlusStyle}"/>
+                                                <Border Style="{StaticResource KeycapStyle}"><TextBlock Text="HUD" Style="{StaticResource KeycapTextStyle}"/></Border>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding ShortcutOverlayDblClick}" Foreground="#E2E8F0" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        </Grid>
+
+                                        <!-- Shortcut 4: Enter / Esc in Quick-Add -->
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="210"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Style="{StaticResource KeycapStyle}"><TextBlock Text="Enter" Style="{StaticResource KeycapTextStyle}"/></Border>
+                                                <TextBlock Text="/" Foreground="#94A3B8" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0"/>
+                                                <Border Style="{StaticResource KeycapStyle}"><TextBlock Text="Esc" Style="{StaticResource KeycapTextStyle}"/></Border>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding ShortcutQuickAdd}" Foreground="#E2E8F0" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                                     <Button Style="{StaticResource KofiButtonStyle}" Content="{Binding SupportKofiBtn}" Padding="18,9" FontSize="13" Click="OpenKofi_Click" Margin="0,0,10,0"/>
                                     <Button Style="{StaticResource GlassButtonStyle}" Content="🌐 GitHub — irvingngr/gamercp" Padding="16,9" Click="OpenGithub_Click"/>
                                 </StackPanel>
@@ -1631,7 +1738,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.10 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.11 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

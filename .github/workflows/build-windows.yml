@@ -37,16 +37,16 @@ jobs:
             -p:PublishReadyToRun=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=false `
-            -o publish/GamerCP_v1.1.10_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.10_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.10-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.11_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.11_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.11-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.10-Windows-x64-Portable
+          name: GamerCP-v1.1.11-Windows-x64-Portable
           path: |
-            publish/GamerCP_v1.1.10_Portable/GamerCP.exe
-            publish/GamerCP-v1.1.10-win-x64-Portable.zip
+            publish/GamerCP_v1.1.11_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.11-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,10 +57,11 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 💊 **True Rounded Pill Clipping on Media Controls**: Applied an exact capsule `RectangleGeometry` clip (`Radius = Height / 2`) so background layers and album artwork conform strictly to the rounded pill shape with zero square corner bleed.
-            - 🎨 **Full-Surface Blurred Album Artwork**: Removed the diagonal rotation cutoff so the softly blurred album cover fills 100% of the Media Controls pill seamlessly from edge to edge, paired with neutral glass borders on secondary buttons to harmonize with any dynamic album color.
-            - 🏷 **Renamed to `Media Controls`**: Renamed **Island Media Controls** / **IMC** cleanly to **Media Controls** across the header quick toggle (`🎵 Media Controls`), Windows Mods card, system tray, tooltips, and documentation.
+            - ⏱ **Media Controls 60-Second Idle Grace Period**: When **Auto-hide when idle** is enabled, Media Controls now waits a full **1 minute** after playback pauses or buffers (e.g., YouTube loading/switching songs) before hiding, eliminating flicker during buffering.
+            - 🖼 **Reliable Browser Album Art & No Browser Logo Fallback**: Continuously tracks asynchronous SMTC thumbnail updates (so YouTube/Spotify Web artwork loads immediately even when Chrome initially reports no image) and filters out transparent browser fallback icons (such as the Google Chrome logo) in favor of the clean dark original theme.
+            - 🔒 **Padlock Indicator on Media Controls Lock**: Enabling **Click-through (lock)** now cleanly swaps the `⋮⋮` drag dots for a crisp padlock icon.
+            - ⌨ **Renamed `About` Tab with 3D Keycap Shortcuts Reference**: Renamed **About & Credits** to **About** and added a full **Keyboard Shortcuts & Quick Actions** card displaying all hotkeys and shortcuts with tactile 3D keycaps.
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.10-win-x64-Portable.zip
-            publish/GamerCP_v1.1.10_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.11-win-x64-Portable.zip
+            publish/GamerCP_v1.1.11_Portable/GamerCP.exe
