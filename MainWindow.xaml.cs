@@ -264,8 +264,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.12 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.12 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.13 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.13 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -378,9 +378,27 @@ public partial class MainWindow : Window
                 RigAudioText.Text = rig.AudioDevices.Count > 0
                     ? "Audio: " + string.Join(" · ", rig.AudioDevices)
                     : "Audio: —";
+
+                // Update compact Left Sidebar MY RIG card
+                SideRigCpuText.Text = rig.SidebarCpu;
+                SideRigCpuText.ToolTip = rig.SidebarCpuTooltip;
+                SideRigGpuText.Text = rig.SidebarGpu;
+                SideRigGpuText.ToolTip = rig.SidebarGpuTooltip;
+                SideRigRamText.Text = rig.SidebarRam;
+                SideRigRamText.ToolTip = rig.SidebarRamTooltip;
+                SideRigStorageText.Text = rig.SidebarStorage;
+                SideRigStorageText.ToolTip = rig.SidebarStorageTooltip;
             });
         }
         catch { }
+    }
+
+    private void SidebarRigCard_Click(object sender, MouseButtonEventArgs e)
+    {
+        NavMonitor.IsChecked = true;
+        MonTabMyRig.IsChecked = true;
+        if (_cachedRigInfo == null)
+            _ = LoadMyRigAsync();
     }
 
     private void RefreshMyRig_Click(object sender, RoutedEventArgs e)
@@ -2155,7 +2173,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.12") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.13") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));

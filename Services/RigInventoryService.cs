@@ -284,6 +284,9 @@ public static class RigInventoryService
         }
         catch { }
 
+        ulong sumDimmBytes = 0;
+        string primaryDdr = string.Empty;
+        string primaryRamSpeed = string.Empty;
         try
         {
             using var ramSearcher = new ManagementObjectSearcher("SELECT DeviceLocator, Manufacturer, PartNumber, Capacity, ConfiguredClockSpeed, Speed, SMBIOSMemoryType FROM Win32_PhysicalMemory");
@@ -291,12 +294,15 @@ public static class RigInventoryService
             foreach (ManagementObject obj in ramSearcher.Get())
             {
                 ulong capBytes = obj["Capacity"] != null && ulong.TryParse(obj["Capacity"].ToString(), out ulong c) ? c : 0;
+                sumDimmBytes += capBytes;
                 double capGb = capBytes / (1024.0 * 1024.0 * 1024.0);
                 string slot = obj["DeviceLocator"]?.ToString()?.Trim() ?? $"Slot {idx}";
                 string mfg = obj["Manufacturer"]?.ToString()?.Trim() ?? "Unknown";
                 string part = obj["PartNumber"]?.ToString()?.Trim() ?? "";
                 string speed = (obj["ConfiguredClockSpeed"] ?? obj["Speed"])?.ToString() ?? "";
-                string ddr = ResolveDdrLabel(obj["SMBIOSMemoryType"]);
+                string ddr = ResolveDdrLabel(obj["SMBIOSMemoryType"], part);
+                if (string.IsNullOrEmpty(primaryDdr) && !string.IsNullOrEmpty(ddr)) primaryDdr = ddr;
+                if (string.IsNullOrEmpty(primaryRamSpeed) && !string.IsNullOrEmpty(speed)) primaryRamSpeed = speed;
 
                 rig.RamModules.Add(new RigRamModuleItem
                 {
@@ -314,7 +320,11 @@ public static class RigInventoryService
         double totalGb = totalBytes / (1024.0 * 1024.0 * 1024.0);
         rig.TotalRamSummary = $"{totalGb:F1} GB ({rig.RamModules.Count} stick{(rig.RamModules.Count == 1 ? "" : "s")})";
 
-        // 6. Storage Drives (Physical Disks / SSDs / NVMe)
+        // 6. Storage Drives (Physical Disks — accurate SSD / NVMe SSD / HDD detection via MSFT_PhysicalDisk + Win32_DiskDrive)
+        var physicalMediaMap = QueryPhysicalDiskMediaTypes();
+        double totalSsdGb = 0, totalHddGb = 0;
+        bool anyNvmeSsd = false;
+        var storageTooltipLines = new List<string>();
         try
         {
             using var diskSearcher = new ManagementObjectSearcher("SELECT Model, Manufacturer, InterfaceType, MediaType, Size, PNPDeviceID FROM Win32_DiskDrive");
@@ -328,9 +338,24 @@ public static class RigInventoryService
                 double gb = sizeBytes / (1024.0 * 1024.0 * 1024.0);
                 string capStr = gb >= 1000 ? $"{gb / 1000.0:F2} TB" : $"{gb:F0} GB";
 
+                bool isUsb = iface.Equals("USB", StringComparison.OrdinalIgnoreCase) || pnp.StartsWith("USBSTOR", StringComparison.OrdinalIgnoreCase);
                 bool isNvme = pnp.Contains("NVME", StringComparison.OrdinalIgnoreCase) || model.Contains("NVMe", StringComparison.OrdinalIgnoreCase);
+
                 bool isSsd = isNvme || model.Contains("SSD", StringComparison.OrdinalIgnoreCase) || media.Contains("Solid", StringComparison.OrdinalIgnoreCase);
-                string badge = isNvme ? "NVMe SSD" : (isSsd ? "SSD" : (iface.Equals("USB", StringComparison.OrdinalIgnoreCase) ? "USB" : "Drive"));
+                bool isHdd = false;
+
+                if (TryLookupPhysicalMedia(physicalMediaMap, model, out var physInfo))
+                {
+                    if (physInfo.IsNvme) isNvme = true;
+                    if (physInfo.IsSsd) { isSsd = true; isHdd = false; }
+                    else if (physInfo.IsHdd) { isHdd = true; isSsd = false; }
+                }
+                else if (!isSsd && !isUsb)
+                {
+                    isHdd = true;
+                }
+
+                string badge = isUsb ? "USB" : (isNvme ? "NVMe SSD" : (isSsd ? "SSD" : "HDD"));
 
                 rig.StorageDrives.Add(new RigStorageDriveItem
                 {
@@ -340,6 +365,20 @@ public static class RigInventoryService
                     MediaBadge = badge,
                     CapacityText = capStr
                 });
+
+                if (!isUsb && gb > 0)
+                {
+                    storageTooltipLines.Add($"{model} — {capStr} ({badge})");
+                    if (isSsd || isNvme)
+                    {
+                        totalSsdGb += gb;
+                        if (isNvme) anyNvmeSsd = true;
+                    }
+                    else if (isHdd)
+                    {
+                        totalHddGb += gb;
+                    }
+                }
             }
         }
         catch { }
@@ -369,7 +408,133 @@ public static class RigInventoryService
         }
         catch { }
 
+        // 8. Build concise Sidebar MY RIG summary (CPU, Dedicated GPU, RAM + DDR, Disk capacity + SSD/HDD)
+        rig.SidebarCpu = FormatCompactCpuName(rig.CpuName);
+        rig.SidebarCpuTooltip = string.IsNullOrWhiteSpace(rig.CpuDetails) ? rig.CpuName : $"{rig.CpuName}\n{rig.CpuDetails}";
+
+        var bestGpu = rig.Gpus.FirstOrDefault(g => g.RoleBadge.Contains("Dedicated", StringComparison.OrdinalIgnoreCase))
+                      ?? rig.Gpus.FirstOrDefault();
+        if (bestGpu != null)
+        {
+            rig.SidebarGpu = FormatCompactGpuName(bestGpu.Name);
+            rig.SidebarGpuTooltip = $"{bestGpu.Name} ({bestGpu.RoleBadge} · VRAM {bestGpu.VramText})";
+        }
+
+        double kitGb = sumDimmBytes > 0 ? sumDimmBytes / (1024.0 * 1024.0 * 1024.0) : totalGb;
+        string ramSizeStr = kitGb >= 1.0 ? $"{Math.Round(kitGb):F0} GB" : "—";
+        rig.SidebarRam = string.IsNullOrEmpty(primaryDdr) ? ramSizeStr : $"{ramSizeStr} {primaryDdr}";
+        rig.SidebarRamTooltip = string.IsNullOrEmpty(primaryRamSpeed)
+            ? $"{rig.TotalRamSummary} {primaryDdr}".Trim()
+            : $"{rig.TotalRamSummary} · {primaryDdr} @ {primaryRamSpeed} MT/s".Trim();
+
+        rig.SidebarStorage = FormatCompactStorageSummary(totalSsdGb, totalHddGb, anyNvmeSsd);
+        rig.SidebarStorageTooltip = storageTooltipLines.Count > 0
+            ? string.Join("\n", storageTooltipLines)
+            : rig.SidebarStorage;
+
         return rig;
+    }
+
+    private static Dictionary<string, (bool IsSsd, bool IsHdd, bool IsNvme)> QueryPhysicalDiskMediaTypes()
+    {
+        var map = new Dictionary<string, (bool, bool, bool)>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                @"\\.\ROOT\Microsoft\Windows\Storage",
+                "SELECT FriendlyName, MediaType, BusType FROM MSFT_PhysicalDisk");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                string name = obj["FriendlyName"]?.ToString()?.Trim() ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
+                int mediaType = obj["MediaType"] != null && int.TryParse(obj["MediaType"].ToString(), out int mt) ? mt : 0;
+                int busType = obj["BusType"] != null && int.TryParse(obj["BusType"].ToString(), out int bt) ? bt : 0;
+
+                bool isNvme = busType == 17; // NVMe
+                bool isSsd = mediaType == 4 || mediaType == 5 || isNvme; // 4 = SSD, 5 = SCM
+                bool isHdd = mediaType == 3; // 3 = HDD
+
+                if (isSsd || isHdd)
+                    map[name] = (isSsd, isHdd, isNvme);
+            }
+        }
+        catch { }
+        return map;
+    }
+
+    private static bool TryLookupPhysicalMedia(
+        Dictionary<string, (bool IsSsd, bool IsHdd, bool IsNvme)> map,
+        string win32Model,
+        out (bool IsSsd, bool IsHdd, bool IsNvme) info)
+    {
+        if (map.TryGetValue(win32Model, out info)) return true;
+        foreach (var kv in map)
+        {
+            if (win32Model.Contains(kv.Key, StringComparison.OrdinalIgnoreCase) ||
+                kv.Key.Contains(win32Model, StringComparison.OrdinalIgnoreCase))
+            {
+                info = kv.Value;
+                return true;
+            }
+        }
+        info = default;
+        return false;
+    }
+
+    private static string FormatCompactCpuName(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "—";
+        string s = raw
+            .Replace("(R)", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("(TM)", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("Processor", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("CPU", "", StringComparison.OrdinalIgnoreCase);
+
+        int withIdx = s.IndexOf(" with ", StringComparison.OrdinalIgnoreCase);
+        if (withIdx > 0) s = s[..withIdx];
+        int atIdx = s.IndexOf('@');
+        if (atIdx > 0) s = s[..atIdx];
+
+        // Collapse whitespace and trim trailing core count like "8-Core" / "16-Core"
+        var tokens = s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var filtered = tokens.Where(t => !t.EndsWith("-Core", StringComparison.OrdinalIgnoreCase));
+        string result = string.Join(" ", filtered).Trim();
+        return string.IsNullOrWhiteSpace(result) ? raw.Trim() : result;
+    }
+
+    private static string FormatCompactGpuName(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "—";
+        string s = raw
+            .Replace("(R)", "", StringComparison.OrdinalIgnoreCase)
+            .Replace("(TM)", "", StringComparison.OrdinalIgnoreCase)
+            .Trim();
+        if (s.StartsWith("NVIDIA GeForce ", StringComparison.OrdinalIgnoreCase))
+            s = s["NVIDIA GeForce ".Length..].Trim();
+        else if (s.StartsWith("AMD Radeon ", StringComparison.OrdinalIgnoreCase))
+            s = "Radeon " + s["AMD Radeon ".Length..].Trim();
+        return s;
+    }
+
+    private static string FormatCompactCapacity(double gb)
+    {
+        if (gb >= 1000.0)
+        {
+            double tb = gb / 1000.0;
+            return tb >= 10.0 ? $"{tb:F0} TB" : $"{tb:F1} TB";
+        }
+        return $"{gb:F0} GB";
+    }
+
+    private static string FormatCompactStorageSummary(double ssdGb, double hddGb, bool anyNvmeSsd)
+    {
+        var parts = new List<string>();
+        if (ssdGb > 0)
+            parts.Add($"{FormatCompactCapacity(ssdGb)} {(anyNvmeSsd && hddGb <= 0 ? "NVMe SSD" : "SSD")}");
+        if (hddGb > 0)
+            parts.Add($"{FormatCompactCapacity(hddGb)} HDD");
+        return parts.Count > 0 ? string.Join(" · ", parts) : "—";
     }
 
     public static string FormatSpecsText(MyRigInfo rig)
@@ -389,17 +554,34 @@ public static class RigInventoryService
         return sb.ToString();
     }
 
-    private static string ResolveDdrLabel(object? smbiosType)
+    private static string ResolveDdrLabel(object? smbiosType, string partNumber = "")
     {
-        if (smbiosType == null || !int.TryParse(smbiosType.ToString(), out int code)) return string.Empty;
-        return code switch
+        if (smbiosType != null && int.TryParse(smbiosType.ToString(), out int code))
         {
-            20 => "DDR",
-            21 => "DDR2",
-            24 => "DDR3",
-            26 => "DDR4",
-            34 => "DDR5",
-            _ => string.Empty
-        };
+            string label = code switch
+            {
+                20 => "DDR",
+                21 => "DDR2",
+                24 => "DDR3",
+                26 => "DDR4",
+                29 => "LPDDR3",
+                30 => "LPDDR4",
+                34 => "DDR5",
+                35 => "LPDDR5",
+                36 => "LPDDR5X",
+                37 => "DDR6",
+                _ => string.Empty
+            };
+            if (!string.IsNullOrEmpty(label)) return label;
+        }
+
+        if (!string.IsNullOrWhiteSpace(partNumber))
+        {
+            if (partNumber.Contains("DDR6", StringComparison.OrdinalIgnoreCase)) return "DDR6";
+            if (partNumber.Contains("DDR5", StringComparison.OrdinalIgnoreCase)) return "DDR5";
+            if (partNumber.Contains("DDR4", StringComparison.OrdinalIgnoreCase)) return "DDR4";
+            if (partNumber.Contains("DDR3", StringComparison.OrdinalIgnoreCase)) return "DDR3";
+        }
+        return string.Empty;
     }
 }

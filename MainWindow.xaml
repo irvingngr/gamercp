@@ -248,8 +248,46 @@
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Sidebar Footer: Live Telemetry Card + Ko-fi Button -->
+                        <!-- Sidebar Footer: Compact My Rig Card + Live Telemetry Card + Ko-fi Button -->
                         <StackPanel Grid.Row="1" Margin="0,8,0,0">
+                            <Border x:Name="SidebarRigCard" Background="#200F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" Cursor="Hand" MouseLeftButtonUp="SidebarRigCard_Click" ToolTip="{Binding SidebarRigTooltip}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SidebarRigHeader}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="9.5" FontWeight="Bold" Margin="0,0,0,5"/>
+                                    <Grid Margin="0,1.5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="34"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="CPU" Foreground="#38BDF8" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SideRigCpuText" Grid.Column="1" Text="Detecting..." Foreground="White" FontSize="10.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Grid Margin="0,1.5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="34"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="GPU" Foreground="#C084FC" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SideRigGpuText" Grid.Column="1" Text="Detecting..." Foreground="White" FontSize="10.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Grid Margin="0,1.5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="34"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="RAM" Foreground="#34D399" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SideRigRamText" Grid.Column="1" Text="Detecting..." Foreground="White" FontSize="10.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <Grid Margin="0,1.5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="34"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="DISK" Foreground="#FBBF24" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="SideRigStorageText" Grid.Column="1" Text="Detecting..." Foreground="White" FontSize="10.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
                             <Border Background="#200F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8">
                                 <StackPanel>
                                     <TextBlock Text="{Binding SessionSummaryHeader}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="9.5" FontWeight="Bold" Margin="0,0,0,5"/>
@@ -1784,7 +1822,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.12 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.13 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Version-1.1.12-38BDF8?style=flat-square&logo=github" alt="v1.1.12" />
+  <img src="https://img.shields.io/badge/Version-1.1.13-38BDF8?style=flat-square&logo=github" alt="v1.1.13" />
   <img src="https://img.shields.io/badge/Memory-~180%20MB%20Full%20Suite-22C55E?style=flat-square" alt="~180 MB RAM" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
@@ -93,25 +93,33 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
   <img src="docs/screenshots/01-hardware-monitor-dashboard.png" alt="Gamer CP — Hardware Monitor Dashboard" width="100%" />
 </p>
 
+| CPU Per-Core Live Load | System Memory (RAM) |
+| :---: | :---: |
+| <img src="docs/screenshots/17-hardware-cpu-cores.png" alt="CPU Per-Core Live Load" width="100%" /> | <img src="docs/screenshots/18-hardware-memory.png" alt="System Memory RAM Monitor" width="100%" /> |
+
+| GPU Live Telemetry | Storage Drives & R/W Speeds |
+| :---: | :---: |
+| <img src="docs/screenshots/19-hardware-gpu.png" alt="GPU Live Telemetry" width="100%" /> | <img src="docs/screenshots/20-hardware-storage.png" alt="Storage Drives & R/W Speeds" width="100%" /> |
+
 | My Rig Hardware Inventory | Floating FPS Overlay Customizer |
 | :---: | :---: |
 | <img src="docs/screenshots/10-my-rig-inventory.png" alt="My Rig Hardware Inventory" width="100%" /> | <img src="docs/screenshots/02-fps-overlay-customizer.png" alt="Floating FPS Overlay Customizer" width="100%" /> |
 
-| Blocked Tasks & Grouped Conditional Rules | Hosts File Manager (Admin) |
+| Blocked Tasks & Grouped Conditional Rules | Zero-Delay Active Process Picker |
 | :---: | :---: |
-| <img src="docs/screenshots/03-blocked-tasks-groups.png" alt="Blocked Tasks & Grouped Rules" width="100%" /> | <img src="docs/screenshots/04-hosts-manager.png" alt="Hosts File Manager" width="100%" /> |
+| <img src="docs/screenshots/03-blocked-tasks-groups.png" alt="Blocked Tasks & Grouped Rules" width="100%" /> | <img src="docs/screenshots/21-add-app-process-picker.png" alt="Zero-Delay Active Process Picker" width="100%" /> |
 
-| Windows Startup & Scheduled Tasks | Windows Firewall Blocker |
+| Hosts File Manager (Admin) | Windows Startup & Scheduled Tasks |
 | :---: | :---: |
-| <img src="docs/screenshots/05-windows-startup-tasks.png" alt="Windows Startup & Task Scheduler" width="100%" /> | <img src="docs/screenshots/06-firewall-blocker.png" alt="Windows Firewall Blocker" width="100%" /> |
+| <img src="docs/screenshots/04-hosts-manager.png" alt="Hosts File Manager" width="100%" /> | <img src="docs/screenshots/05-windows-startup-tasks.png" alt="Windows Startup & Task Scheduler" width="100%" /> |
 
-| Native Windows Mods (Zero-Injection) | Preferences, Crystal Glass & System Tools |
+| Windows Firewall Blocker | Native Windows Mods (Zero-Injection) |
 | :---: | :---: |
-| <img src="docs/screenshots/07-windows-mods.png" alt="Native Windows Mods" width="100%" /> | <img src="docs/screenshots/08-preferences-system-tools.png" alt="Preferences & System Tools" width="100%" /> |
+| <img src="docs/screenshots/06-firewall-blocker.png" alt="Windows Firewall Blocker" width="100%" /> | <img src="docs/screenshots/07-windows-mods.png" alt="Native Windows Mods" width="100%" /> |
 
-<p align="center">
-  <img src="docs/screenshots/09-about-credits.png" alt="About & Credits" width="65%" />
-</p>
+| Preferences, Crystal Glass & Windows Accent | About & Keyboard Shortcuts |
+| :---: | :---: |
+| <img src="docs/screenshots/08-preferences-system-tools.png" alt="Preferences & System Tools" width="100%" /> | <img src="docs/screenshots/09-about-credits.png" alt="About & Keyboard Shortcuts" width="100%" /> |
 
 ---
 
@@ -142,7 +150,7 @@ If **Gamer CP** helps optimize your Windows gaming setup, consider supporting on
 ## 👤 Credits & License
 
 - **Created & Maintained by**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **Version**: `v1.1.12`
+- **Version**: `v1.1.13`
 - **Feature Inspiration & Open-Source Ecosystem**:
   - Hardware monitoring & overlay workflow inspired by **PulseMonitor** (`VaultSoft`)
   - Firewall executable scanning workflow inspired by **FirewallBlocker_Win** (`prince-jacob`)

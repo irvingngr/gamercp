@@ -51,4 +51,14 @@ public class MyRigInfo
     public List<RigStorageDriveItem> StorageDrives { get; set; } = new();
     public List<string> NetworkAdapters { get; set; } = new();
     public List<string> AudioDevices { get; set; } = new();
+
+    // Concise sidebar MY RIG card fields
+    public string SidebarCpu { get; set; } = "—";
+    public string SidebarCpuTooltip { get; set; } = "—";
+    public string SidebarGpu { get; set; } = "—";
+    public string SidebarGpuTooltip { get; set; } = "—";
+    public string SidebarRam { get; set; } = "—";
+    public string SidebarRamTooltip { get; set; } = "—";
+    public string SidebarStorage { get; set; } = "—";
+    public string SidebarStorageTooltip { get; set; } = "—";
 }

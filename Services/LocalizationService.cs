@@ -29,7 +29,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.1.12 Panel de Control Gamer" : "v1.1.12 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.13 Panel de Control Gamer" : "v1.1.13 Gamer Control Panel";
     public string ProtectionActive => IsSpanish ? "Bloqueo Activo" : "Blocker On";
     public string EnginePaused => IsSpanish ? "Bloqueo Pausado" : "Blocker Off";
     public string HeaderToggleTooltip => IsSpanish
@@ -57,6 +57,10 @@ public class LocalizationService : INotifyPropertyChanged
     public string NavHosts => IsSpanish ? "Archivo Hosts" : "Hosts Manager";
     public string NavPreferences => IsSpanish ? "Preferencias" : "Preferences";
     public string NavAbout => IsSpanish ? "Acerca de" : "About";
+    public string SidebarRigHeader => IsSpanish ? "MI EQUIPO (RIG)" : "MY RIG";
+    public string SidebarRigTooltip => IsSpanish
+        ? "Clic para abrir el inventario completo en Mi Equipo"
+        : "Click to open full hardware inventory in My Rig";
     public string SessionSummaryHeader => IsSpanish ? "ESTADO EN VIVO" : "LIVE TELEMETRY";
     public string ActiveRulesLabel => IsSpanish ? "Grupos Activos" : "Active Groups";
     public string BlockedCountLabel => IsSpanish ? "Bloqueados" : "Blocked";
@@ -290,7 +294,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
     // About
-    public string AboutHeaderTitle => "Gamer CP v1.1.12 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.13 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
@@ -305,7 +309,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.1.12";
+    public string CardVersionTitle => "v1.1.13";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";
