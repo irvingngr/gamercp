@@ -29,7 +29,10 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.1.13 Panel de Control Gamer" : "v1.1.13 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.14 Panel de Control Gamer" : "v1.1.14 Gamer Control Panel";
+    public string HeaderUpdateTooltip => IsSpanish
+        ? "Nueva versión disponible en GitHub — Clic para descargar y actualizar automáticamente"
+        : "New version available on GitHub — Click to download and update automatically";
     public string ProtectionActive => IsSpanish ? "Bloqueo Activo" : "Blocker On";
     public string EnginePaused => IsSpanish ? "Bloqueo Pausado" : "Blocker Off";
     public string HeaderToggleTooltip => IsSpanish
@@ -294,7 +297,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
     // About
-    public string AboutHeaderTitle => "Gamer CP v1.1.13 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.14 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
@@ -309,7 +312,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.1.13";
+    public string CardVersionTitle => "v1.1.14";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";
@@ -317,6 +320,16 @@ public class LocalizationService : INotifyPropertyChanged
     public string CardAuthorDesc => IsSpanish
         ? "Apoya el proyecto y futuras actualizaciones en Ko-fi"
         : "Support ongoing development & new features on Ko-fi";
+    public string CheckUpdatesBtn => IsSpanish ? "🔄 Buscar Actualizaciones" : "🔄 Check for Updates";
+
+    // Optional CPU MSR Driver Hint (only visible when Windows exposes no ACPI/MSR CPU temp)
+    public string CpuPawnIoBannerTitle => IsSpanish
+        ? "Sensor térmico directo del CPU (MSR) no disponible en Windows"
+        : "Direct CPU Package Thermal Sensor (MSR) not active";
+    public string CpuPawnIoBannerDesc => IsSpanish
+        ? "Tu placa/BIOS no expone zonas térmicas ACPI estándar. Instala el driver oficial firmado por Microsoft PawnIO (gratis, open-source y seguro para Defender, usado por LibreHardwareMonitor y FanControl) para leer temperatura exacta del paquete CPU y frecuencias por núcleo."
+        : "Your BIOS does not expose standard Windows ACPI thermal zones. Install the official Microsoft-signed PawnIO driver (free, open-source & Defender-safe, used by LibreHardwareMonitor & FanControl) to unlock exact CPU package temps & per-core clocks.";
+    public string CpuPawnIoInstallBtn => IsSpanish ? "⬇ Instalar PawnIO" : "⬇ Install PawnIO";
 
     // Keyboard Shortcuts & Quick Actions (displayed in About)
     public string ShortcutsSectionHeader => IsSpanish ? "ATAJOS DE TECLADO Y ACCESOS RÁPIDOS" : "KEYBOARD SHORTCUTS & QUICK ACTIONS";
@@ -335,6 +348,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // System Tray
     public string TrayOpenText => IsSpanish ? "Abrir Gamer CP" : "Open Gamer CP";
+    public string TrayCheckUpdates => IsSpanish ? "🔄 Buscar Actualizaciones..." : "🔄 Check for Updates...";
     public string TrayExitText => IsSpanish ? "Salir de Gamer CP" : "Exit Gamer CP";
     public string TrayBlockerToggle => IsSpanish ? "Motor de Bloqueo" : "Process Blocker";
     public string TrayOverlayToggle => IsSpanish ? "Overlay FPS Flotante" : "Floating FPS Overlay";

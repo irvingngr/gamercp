@@ -1,23 +1,30 @@
 using System.Diagnostics;
 using System.IO;
+using System.Management;
 using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32;
 using GamerCP.Models;
 using LibreHardwareMonitor.Hardware;
 
 namespace GamerCP.Services;
 
 /// <summary>
-/// PulseMonitor-grade native hardware telemetry engine using LibreHardwareMonitorLib + Win32 GlobalMemoryStatusEx
+/// PulseMonitor-grade native hardware telemetry engine using LibreHardwareMonitorLib + native Windows
+/// Thermal Zone / ACPI WMI CPU temperature &amp; ProcessorInformation clock fallbacks + Win32 GlobalMemoryStatusEx
 /// + PerformanceCounter Disk I/O + zero-injection ETW FPS tracing, with threshold alerts and CSV export.
 /// </summary>
 public sealed class HardwareMonitorService : IDisposable
 {
+    private readonly object _sensorLock = new();
     private Computer? _computer;
     private readonly FpsMonitorEtw _fpsMonitor = new();
     private PerformanceCounter? _cpuFallbackCounter;
     private PerformanceCounter? _diskReadCounter;
     private PerformanceCounter? _diskWriteCounter;
+    private bool _thermalPerfUnavailable;
+    private bool _acpiWmiUnavailable;
+    private bool _procFreqWmiUnavailable;
 
     private CancellationTokenSource? _cts;
     private AppPreferences _prefs = new();
@@ -31,6 +38,39 @@ public sealed class HardwareMonitorService : IDisposable
 
     public event Action<HardwareSnapshot>? MetricsUpdated;
     public event Action<string>? AlertTriggered;
+
+    /// <summary>
+    /// Checks whether the Microsoft-signed PawnIO kernel driver (used by LibreHardwareMonitor 0.9.6+
+    /// for direct CPU Package MSR temperatures &amp; per-core clocks) is installed on Windows.
+    /// </summary>
+    public static bool IsPawnIoInstalled()
+    {
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO");
+            return key != null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Hot-reloads LibreHardwareMonitor sensors (e.g. immediately after installing PawnIO).
+    /// </summary>
+    public void ReinitializeSensors()
+    {
+        lock (_sensorLock)
+        {
+            try { _computer?.Close(); } catch { }
+            _computer = null;
+            _thermalPerfUnavailable = false;
+            _acpiWmiUnavailable = false;
+            _procFreqWmiUnavailable = false;
+            OpenLibreHardwareMonitorLocked();
+        }
+    }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
     private struct MEMORYSTATUSEX
@@ -93,7 +133,7 @@ public sealed class HardwareMonitorService : IDisposable
         }, token);
     }
 
-    private void InitializeSensors()
+    private void OpenLibreHardwareMonitorLocked()
     {
         try
         {
@@ -103,7 +143,7 @@ public sealed class HardwareMonitorService : IDisposable
                 IsGpuEnabled = true,
                 IsMemoryEnabled = true,
                 IsStorageEnabled = true,
-                IsMotherboardEnabled = false,
+                IsMotherboardEnabled = true,
                 IsControllerEnabled = false,
                 IsNetworkEnabled = false
             };
@@ -112,6 +152,14 @@ public sealed class HardwareMonitorService : IDisposable
         catch
         {
             _computer = null;
+        }
+    }
+
+    private void InitializeSensors()
+    {
+        lock (_sensorLock)
+        {
+            OpenLibreHardwareMonitorLocked();
         }
 
         try
@@ -141,132 +189,174 @@ public sealed class HardwareMonitorService : IDisposable
         };
 
         var storageTemps = new List<double>();
+        double? moboCpuTempFallback = null;
 
-        if (_computer != null)
+        lock (_sensorLock)
         {
-            try
+            if (_computer != null)
             {
-                foreach (IHardware hw in _computer.Hardware)
+                try
                 {
-                    try { hw.Update(); } catch { continue; }
-                    foreach (var sub in hw.SubHardware)
+                    foreach (IHardware hw in _computer.Hardware)
                     {
-                        try { sub.Update(); } catch { }
-                    }
-
-                    if (hw.HardwareType == HardwareType.Cpu)
-                    {
-                        snap.CpuName = CleanHardwareName(hw.Name);
-                        var coreLoads = new SortedDictionary<int, double>();
-                        var coreClocks = new SortedDictionary<int, double>();
-
-                        foreach (var sensor in hw.Sensors)
+                        try { hw.Update(); } catch { continue; }
+                        foreach (var sub in hw.SubHardware)
                         {
-                            if (!sensor.Value.HasValue) continue;
-                            float val = sensor.Value.Value;
+                            try { sub.Update(); } catch { }
+                        }
 
-                            if (sensor.SensorType == SensorType.Load)
+                        if (hw.HardwareType == HardwareType.Cpu)
+                        {
+                            snap.CpuName = CleanHardwareName(hw.Name);
+                            var coreLoads = new SortedDictionary<int, double>();
+                            var coreClocks = new SortedDictionary<int, double>();
+                            double? bestCpuTemp = null;
+                            int bestCpuTempRank = -1;
+
+                            foreach (var sensor in hw.Sensors)
                             {
-                                if (sensor.Name.Contains("Total", StringComparison.OrdinalIgnoreCase))
-                                    snap.CpuLoadPercent = Math.Clamp(val, 0, 100);
-                                else if (TryParseCoreIndex(sensor.Name, out int coreIdx))
-                                    coreLoads[coreIdx] = Math.Clamp(val, 0, 100);
-                            }
-                            else if (sensor.SensorType == SensorType.Temperature)
-                            {
-                                if (sensor.Name.Contains("Package", StringComparison.OrdinalIgnoreCase) ||
-                                    sensor.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase) ||
-                                    sensor.Name.Contains("Tdie", StringComparison.OrdinalIgnoreCase) ||
-                                    !snap.CpuTempC.HasValue)
+                                if (!sensor.Value.HasValue) continue;
+                                float val = sensor.Value.Value;
+
+                                if (sensor.SensorType == SensorType.Load)
                                 {
-                                    if (val > 5 && val < 130)
-                                        snap.CpuTempC = val;
+                                    if (sensor.Name.Contains("Total", StringComparison.OrdinalIgnoreCase))
+                                        snap.CpuLoadPercent = Math.Clamp(val, 0, 100);
+                                    else if (TryParseCoreIndex(sensor.Name, out int coreIdx))
+                                        coreLoads[coreIdx] = Math.Clamp(val, 0, 100);
+                                }
+                                else if (sensor.SensorType == SensorType.Temperature && val > 5 && val < 130)
+                                {
+                                    int rank = sensor.Name.Contains("Package", StringComparison.OrdinalIgnoreCase) ? 4
+                                             : sensor.Name.Contains("Tdie", StringComparison.OrdinalIgnoreCase) ? 4
+                                             : sensor.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase) ? 3
+                                             : sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase) ? 3
+                                             : sensor.Name.Contains("Core Average", StringComparison.OrdinalIgnoreCase) ? 2
+                                             : 1;
+                                    if (rank > bestCpuTempRank)
+                                    {
+                                        bestCpuTempRank = rank;
+                                        bestCpuTemp = val;
+                                    }
+                                }
+                                else if (sensor.SensorType == SensorType.Clock && val > 100)
+                                {
+                                    if (TryParseCoreIndex(sensor.Name, out int coreIdx))
+                                        coreClocks[coreIdx] = val;
                                 }
                             }
-                            else if (sensor.SensorType == SensorType.Clock)
-                            {
-                                if (TryParseCoreIndex(sensor.Name, out int coreIdx))
-                                    coreClocks[coreIdx] = val;
-                            }
-                        }
 
-                        if (coreLoads.Count > 0)
-                        {
-                            snap.PhysicalCores = coreLoads.Count;
-                            foreach (var kv in coreLoads)
+                            if (bestCpuTemp.HasValue)
+                                snap.CpuTempC = bestCpuTemp;
+
+                            if (coreLoads.Count > 0)
                             {
-                                coreClocks.TryGetValue(kv.Key, out double clk);
-                                snap.Cores.Add(new CoreMetric
+                                snap.PhysicalCores = coreLoads.Count;
+                                foreach (var kv in coreLoads)
                                 {
-                                    CoreIndex = kv.Key,
-                                    LoadPercent = kv.Value,
-                                    ClockMhz = clk
-                                });
+                                    coreClocks.TryGetValue(kv.Key, out double clk);
+                                    snap.Cores.Add(new CoreMetric
+                                    {
+                                        CoreIndex = kv.Key,
+                                        LoadPercent = kv.Value,
+                                        ClockMhz = clk
+                                    });
+                                }
+                                if (snap.CpuLoadPercent <= 0.01)
+                                    snap.CpuLoadPercent = coreLoads.Values.Average();
                             }
-                            if (snap.CpuLoadPercent <= 0.01)
-                                snap.CpuLoadPercent = coreLoads.Values.Average();
+
+                            if (coreClocks.Count > 0)
+                                snap.CpuClockMhz = coreClocks.Values.Average();
                         }
-
-                        if (coreClocks.Count > 0)
-                            snap.CpuClockMhz = coreClocks.Values.Average();
-                    }
-                    else if (hw.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
-                    {
-                        // Prefer discrete NVIDIA/AMD GPU over integrated Intel if multiple GPUs exist
-                        bool isBetterGpu = string.IsNullOrWhiteSpace(snap.GpuName) ||
-                                           snap.GpuName.StartsWith("Detecting", StringComparison.OrdinalIgnoreCase) ||
-                                           (hw.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd &&
-                                            snap.GpuName.Contains("Intel", StringComparison.OrdinalIgnoreCase));
-
-                        if (!isBetterGpu) continue;
-
-                        snap.GpuName = CleanHardwareName(hw.Name);
-                        foreach (var sensor in hw.Sensors)
+                        else if (hw.HardwareType == HardwareType.Motherboard)
                         {
-                            if (!sensor.Value.HasValue) continue;
-                            float val = sensor.Value.Value;
-
-                            if (sensor.SensorType == SensorType.Load &&
-                                (sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase) ||
-                                 sensor.Name.Contains("D3D 3D", StringComparison.OrdinalIgnoreCase)))
+                            // Check Motherboard & SuperIO/EC SubHardware for CPU temperature sensor fallback
+                            IEnumerable<ISensor> allMoboSensors = hw.Sensors.Concat(hw.SubHardware.SelectMany(s => s.Sensors));
+                            foreach (var sensor in allMoboSensors)
                             {
-                                snap.GpuLoadPercent = Math.Clamp(val, 0, 100);
-                            }
-                            else if (sensor.SensorType == SensorType.Temperature &&
-                                     (sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase) || !snap.GpuTempC.HasValue))
-                            {
-                                if (val > 5 && val < 130)
-                                    snap.GpuTempC = val;
-                            }
-                            else if (sensor.SensorType == SensorType.Clock &&
-                                     sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase))
-                            {
-                                snap.GpuClockMhz = val;
-                            }
-                            else if (sensor.SensorType == SensorType.SmallData)
-                            {
-                                if (sensor.Name.Contains("Memory Used", StringComparison.OrdinalIgnoreCase))
-                                    snap.GpuVramUsedGb = val / 1024.0;
-                                else if (sensor.Name.Contains("Memory Total", StringComparison.OrdinalIgnoreCase))
-                                    snap.GpuVramTotalGb = val / 1024.0;
+                                if (sensor.SensorType != SensorType.Temperature || !sensor.Value.HasValue) continue;
+                                float val = sensor.Value.Value;
+                                if (val <= 15 || val >= 120) continue;
+                                if (sensor.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase) ||
+                                    sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase) ||
+                                    sensor.Name.Contains("Package", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    moboCpuTempFallback = val;
+                                    break;
+                                }
                             }
                         }
-                    }
-                    else if (hw.HardwareType == HardwareType.Storage)
-                    {
-                        foreach (var sensor in hw.Sensors)
+                        else if (hw.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel)
                         {
-                            if (sensor.SensorType == SensorType.Temperature && sensor.Value.HasValue && sensor.Value.Value > 5 && sensor.Value.Value < 110)
+                            // Prefer discrete NVIDIA/AMD GPU over integrated Intel if multiple GPUs exist
+                            bool isBetterGpu = string.IsNullOrWhiteSpace(snap.GpuName) ||
+                                               snap.GpuName.StartsWith("Detecting", StringComparison.OrdinalIgnoreCase) ||
+                                               (hw.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd &&
+                                                snap.GpuName.Contains("Intel", StringComparison.OrdinalIgnoreCase));
+
+                            if (!isBetterGpu) continue;
+
+                            snap.GpuName = CleanHardwareName(hw.Name);
+                            foreach (var sensor in hw.Sensors)
                             {
-                                storageTemps.Add(sensor.Value.Value);
-                                break;
+                                if (!sensor.Value.HasValue) continue;
+                                float val = sensor.Value.Value;
+
+                                if (sensor.SensorType == SensorType.Load &&
+                                    (sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase) ||
+                                     sensor.Name.Contains("D3D 3D", StringComparison.OrdinalIgnoreCase)))
+                                {
+                                    snap.GpuLoadPercent = Math.Clamp(val, 0, 100);
+                                }
+                                else if (sensor.SensorType == SensorType.Temperature &&
+                                         (sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase) || !snap.GpuTempC.HasValue))
+                                {
+                                    if (val > 5 && val < 130)
+                                        snap.GpuTempC = val;
+                                }
+                                else if (sensor.SensorType == SensorType.Clock &&
+                                         sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    snap.GpuClockMhz = val;
+                                }
+                                else if (sensor.SensorType == SensorType.SmallData)
+                                {
+                                    if (sensor.Name.Contains("Memory Used", StringComparison.OrdinalIgnoreCase))
+                                        snap.GpuVramUsedGb = val / 1024.0;
+                                    else if (sensor.Name.Contains("Memory Total", StringComparison.OrdinalIgnoreCase))
+                                        snap.GpuVramTotalGb = val / 1024.0;
+                                }
+                            }
+                        }
+                        else if (hw.HardwareType == HardwareType.Storage)
+                        {
+                            foreach (var sensor in hw.Sensors)
+                            {
+                                if (sensor.SensorType == SensorType.Temperature && sensor.Value.HasValue && sensor.Value.Value > 5 && sensor.Value.Value < 110)
+                                {
+                                    storageTemps.Add(sensor.Value.Value);
+                                    break;
+                                }
                             }
                         }
                     }
                 }
+                catch { }
             }
-            catch { }
         }
+
+        // Multi-layer zero-driver CPU temperature fallback cascade (Motherboard EC -> Windows ThermalZoneInformation -> ACPI WMI)
+        if (!snap.CpuTempC.HasValue && moboCpuTempFallback.HasValue)
+            snap.CpuTempC = moboCpuTempFallback;
+        if (!snap.CpuTempC.HasValue)
+            snap.CpuTempC = TryReadThermalZonePerfTempC();
+        if (!snap.CpuTempC.HasValue)
+            snap.CpuTempC = TryReadAcpiThermalZoneTempC();
+
+        // Zero-driver CPU Clock MHz fallback via Win32_PerfFormattedData_Counters_ProcessorInformation
+        if (snap.CpuClockMhz <= 10 || snap.Cores.Any(c => c.ClockMhz <= 10))
+            PopulateFallbackCpuClocks(snap);
 
         // Fallback CPU load via PerformanceCounter if LibreHardwareMonitor couldn't read CPU
         if (snap.CpuLoadPercent <= 0.01 && _cpuFallbackCounter != null)
@@ -437,11 +527,198 @@ public sealed class HardwareMonitorService : IDisposable
         return int.TryParse(sensorName[(hash + 1)..end], out index);
     }
 
+    private double? TryReadThermalZonePerfTempC()
+    {
+        if (_thermalPerfUnavailable) return null;
+        try
+        {
+            var candidates = new List<(string Name, double TempC)>();
+            using var searcher = new ManagementObjectSearcher(
+                @"\\.\root\CIMV2",
+                "SELECT Name, HighPrecisionTemperature, Temperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                string name = obj["Name"]?.ToString() ?? string.Empty;
+                double? tempC = null;
+
+                if (obj["HighPrecisionTemperature"] != null &&
+                    double.TryParse(obj["HighPrecisionTemperature"].ToString(), out double hp) && hp > 2000)
+                {
+                    tempC = (hp / 10.0) - 273.15;
+                }
+                else if (obj["Temperature"] != null &&
+                         double.TryParse(obj["Temperature"].ToString(), out double k) && k > 200)
+                {
+                    tempC = k - 273.15;
+                }
+
+                if (tempC.HasValue && tempC.Value >= 18.0 && tempC.Value <= 115.0)
+                    candidates.Add((name, tempC.Value));
+            }
+
+            if (candidates.Count == 0)
+            {
+                _thermalPerfUnavailable = true;
+                return null;
+            }
+            return PickBestThermalZoneTemp(candidates);
+        }
+        catch
+        {
+            _thermalPerfUnavailable = true;
+            return null;
+        }
+    }
+
+    private double? TryReadAcpiThermalZoneTempC()
+    {
+        if (_acpiWmiUnavailable) return null;
+        try
+        {
+            var candidates = new List<(string Name, double TempC)>();
+            using var searcher = new ManagementObjectSearcher(
+                @"\\.\root\WMI",
+                "SELECT InstanceName, CurrentTemperature FROM MSAcpi_ThermalZoneTemperature");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                string name = obj["InstanceName"]?.ToString() ?? string.Empty;
+                if (obj["CurrentTemperature"] != null &&
+                    double.TryParse(obj["CurrentTemperature"].ToString(), out double raw) && raw > 2000)
+                {
+                    double c = (raw / 10.0) - 273.15;
+                    if (c >= 18.0 && c <= 115.0)
+                        candidates.Add((name, c));
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                _acpiWmiUnavailable = true;
+                return null;
+            }
+            return PickBestThermalZoneTemp(candidates);
+        }
+        catch
+        {
+            _acpiWmiUnavailable = true;
+            return null;
+        }
+    }
+
+    private static double? PickBestThermalZoneTemp(List<(string Name, double TempC)> candidates)
+    {
+        if (candidates.Count == 0) return null;
+
+        static bool IsNonCpuZone(string n) =>
+            n.Contains("BAT", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("CHG", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("SKN", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("SKIN", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("GFX", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("GPU", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("AMB", StringComparison.OrdinalIgnoreCase);
+
+        static int CpuZonePriority(string n)
+        {
+            if (IsNonCpuZone(n)) return -1;
+            if (n.Contains("TCPU", StringComparison.OrdinalIgnoreCase) ||
+                n.Contains("CPU", StringComparison.OrdinalIgnoreCase) ||
+                n.Contains("PKG", StringComparison.OrdinalIgnoreCase) ||
+                n.Contains("DTS", StringComparison.OrdinalIgnoreCase) ||
+                n.Contains("PROC", StringComparison.OrdinalIgnoreCase))
+                return 3;
+            if (n.Contains("THRM", StringComparison.OrdinalIgnoreCase) ||
+                n.Contains("TZ00", StringComparison.OrdinalIgnoreCase) ||
+                n.Contains("TZ01", StringComparison.OrdinalIgnoreCase) ||
+                n.Contains("SEN1", StringComparison.OrdinalIgnoreCase))
+                return 2;
+            return 1;
+        }
+
+        var filtered = candidates.Where(c => !IsNonCpuZone(c.Name)).ToList();
+        if (filtered.Count == 0) filtered = candidates;
+
+        // Ignore flat 27.85°C (3010 tenths Kelvin) placeholder zones if any warmer real zone exists
+        var active = filtered.Where(c => Math.Abs(c.TempC - 27.85) > 0.25 && c.TempC > 28.5).ToList();
+        var pool = active.Count > 0 ? active : filtered;
+
+        return pool
+            .OrderByDescending(c => CpuZonePriority(c.Name))
+            .ThenByDescending(c => c.TempC)
+            .First()
+            .TempC;
+    }
+
+    private void PopulateFallbackCpuClocks(HardwareSnapshot snap)
+    {
+        if (_procFreqWmiUnavailable) return;
+        try
+        {
+            double totalMhz = 0;
+            var perCoreMhz = new Dictionary<int, double>();
+
+            using var searcher = new ManagementObjectSearcher(
+                @"\\.\root\CIMV2",
+                "SELECT Name, ProcessorFrequency, PercentProcessorPerformance FROM Win32_PerfFormattedData_Counters_ProcessorInformation");
+            foreach (ManagementObject obj in searcher.Get())
+            {
+                string name = obj["Name"]?.ToString() ?? string.Empty;
+                if (obj["ProcessorFrequency"] == null || obj["PercentProcessorPerformance"] == null) continue;
+                if (!double.TryParse(obj["ProcessorFrequency"].ToString(), out double baseMhz) || baseMhz <= 100) continue;
+                if (!double.TryParse(obj["PercentProcessorPerformance"].ToString(), out double perfPct) || perfPct <= 0) continue;
+
+                double currentMhz = baseMhz * (perfPct / 100.0);
+                if (string.Equals(name, "_Total", StringComparison.OrdinalIgnoreCase))
+                {
+                    totalMhz = currentMhz;
+                }
+                else
+                {
+                    int comma = name.IndexOf(',');
+                    if (comma > 0 && int.TryParse(name[(comma + 1)..], out int logicalIdx))
+                        perCoreMhz[logicalIdx + 1] = currentMhz; // 1-based to match Core #1..N
+                }
+            }
+
+            if (totalMhz > 100 && snap.CpuClockMhz <= 10)
+                snap.CpuClockMhz = totalMhz;
+
+            if (perCoreMhz.Count > 0)
+            {
+                foreach (var core in snap.Cores)
+                {
+                    if (core.ClockMhz <= 10)
+                    {
+                        if (perCoreMhz.TryGetValue(core.CoreIndex, out double clk) && clk > 100)
+                            core.ClockMhz = clk;
+                        else if (totalMhz > 100)
+                            core.ClockMhz = totalMhz;
+                    }
+                }
+            }
+            else if (totalMhz > 100)
+            {
+                foreach (var core in snap.Cores)
+                {
+                    if (core.ClockMhz <= 10)
+                        core.ClockMhz = totalMhz;
+                }
+            }
+        }
+        catch
+        {
+            _procFreqWmiUnavailable = true;
+        }
+    }
+
     public void Stop()
     {
         try { _cts?.Cancel(); _cts?.Dispose(); _cts = null; } catch { }
         try { _fpsMonitor.Stop(); } catch { }
-        try { _computer?.Close(); _computer = null; } catch { }
+        lock (_sensorLock)
+        {
+            try { _computer?.Close(); _computer = null; } catch { }
+        }
         try { _cpuFallbackCounter?.Dispose(); _diskReadCounter?.Dispose(); _diskWriteCounter?.Dispose(); } catch { }
     }
 

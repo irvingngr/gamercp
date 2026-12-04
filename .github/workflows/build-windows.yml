@@ -39,14 +39,14 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.13_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.13_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.13-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.14_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.14_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.14-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.13-Windows-x64-Portable
-          path: publish/GamerCP-v1.1.13-win-x64-Portable.zip
+          name: GamerCP-v1.1.14-Windows-x64-Portable
+          path: publish/GamerCP-v1.1.14-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,10 +57,9 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 💻 **Sidebar MY RIG Summary Card**: Added a compact, always-visible **MY RIG** hardware card in the left sidebar (above *Live Telemetry*) displaying your **CPU model**, **Dedicated GPU**, **RAM capacity & DDR generation (`DDR4` / `DDR5` / `DDR6` / `LPDDR5`)**, and **Storage capacity & drive type (`NVMe SSD` / `SSD` / `HDD`)** — hover any row for full details or click to jump straight to *My Rig*.
-            - 💽 **Accurate `MSFT_PhysicalDisk` SSD/HDD & DDR6 Detection**: Upgraded [`RigInventoryService`](https://github.com/irvingngr/gamercp/blob/main/Services/RigInventoryService.cs) to query Windows `MSFT_PhysicalDisk` for exact SSD / NVMe SSD / HDD classification alongside extended SMBIOS RAM generation detection (`DDR4`, `DDR5`, `LPDDR5/X`, `DDR6`).
-            - 📸 **Updated Project & Website Screenshots**: Refreshed all main UI captures and added dedicated CPU Per-Core, Memory, GPU, Storage, and Active Process Picker screenshots on the [Official Website](https://irvingngr.github.io/gamercp/) and README.
+            - 🔄 **1-Click In-App Auto-Updater from GitHub**: No more manually downloading and replacing `GamerCP.exe`! Gamer CP now checks GitHub Releases automatically on startup, displays a **`⬇ vX.Y.Z`** pill in the Header Bar whenever an update is available (plus **Check for Updates** in **About** and the **System Tray**), downloads with live progress + PE validation, swaps your portable `.exe` in-place, and relaunches automatically.
+            - 🌡 **Multi-Layer CPU Temperature & Live Core Clock Engine**: Added native zero-driver fallbacks (**Motherboard EC**, **Windows `ThermalZoneInformation` WMI**, **ACPI `MSAcpi_ThermalZoneTemperature`**, and **`ProcessorInformation` live CPU/per-core MHz**) whenever direct MSR sensors aren't available — plus an optional 1-click **Install PawnIO** helper inside the **CPU** tab (shown only if your BIOS hides ACPI thermal zones) to unlock direct Intel Core Ultra / AMD Ryzen package MSR temperatures.
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.13-win-x64-Portable.zip
-            publish/GamerCP_v1.1.13_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.14-win-x64-Portable.zip
+            publish/GamerCP_v1.1.14_Portable/GamerCP.exe

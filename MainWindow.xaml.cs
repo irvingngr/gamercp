@@ -95,7 +95,13 @@ public partial class MainWindow : Window
     private Forms.ToolStripMenuItem? _trayModTaskbarHoverItem;
     private Forms.ToolStripMenuItem? _trayModIslandItem;
     private Forms.ToolStripMenuItem? _trayModDockItem;
+    private Forms.ToolStripMenuItem? _trayCheckUpdatesItem;
     private Forms.ToolStripMenuItem? _trayExitItem;
+
+    // Self-updater & CPU MSR driver state
+    private UpdateCheckResult? _availableUpdate;
+    private bool _isUpdating;
+    private bool _pawnIoInstalled = HardwareMonitorService.IsPawnIoInstalled();
 
     public MainWindow(bool isWindowsStartupLaunch = false, SplashScreen? splash = null)
     {
@@ -264,8 +270,15 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.13 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.13 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.14 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.14 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+
+        // Silent background check for newer GitHub releases (non-blocking)
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(4000);
+            await Dispatcher.InvokeAsync(() => _ = CheckForUpdatesAsync(userInitiated: false));
+        });
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -562,6 +575,8 @@ public partial class MainWindow : Window
             CpuSpecsText.Text = $"{m.PhysicalCores} Cores / {m.LogicalCores} Threads · {(m.CpuClockMhz > 0 ? $"{m.CpuClockMhz:F0} MHz" : "Live")}";
             CpuBigLoadText.Text = $"{m.CpuLoadPercent:F0}%";
             CpuBigTempText.Text = m.CpuTempC.HasValue ? $"{m.CpuTempC:F0}°C" : "—°C";
+            if (CpuPawnIoBanner != null)
+                CpuPawnIoBanner.Visibility = (!m.CpuTempC.HasValue && !_pawnIoInstalled) ? Visibility.Visible : Visibility.Collapsed;
             CpuCoresItemsControl.ItemsSource = m.Cores;
 
             MemBigSummaryText.Text = $"{m.RamUsedGb:F1} / {m.RamTotalGb:F1} GB ({m.RamPercent:F0}%)";
@@ -2173,7 +2188,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.13") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.14") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));
@@ -2248,6 +2263,11 @@ public partial class MainWindow : Window
             navMenu.DropDownItems.Add("Windows Mods", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavWindowsMods)));
             navMenu.DropDownItems.Add("Preferences", null, (_, _) => Dispatcher.Invoke(() => JumpToSection(NavPreferences)));
 
+            _trayCheckUpdatesItem = new Forms.ToolStripMenuItem(_loc.TrayCheckUpdates, null, (_, _) => Dispatcher.Invoke(() =>
+            {
+                JumpToSection(NavAbout);
+                _ = CheckForUpdatesAsync(userInitiated: true);
+            }));
             var kofiItem = new Forms.ToolStripMenuItem("☕ Support me on Ko-fi", null, (_, _) => OpenUrl(KofiUrl));
             _trayExitItem = new Forms.ToolStripMenuItem(_loc.TrayExitText, null, (_, _) => Dispatcher.Invoke(ExitApplicationCleanly));
 
@@ -2263,6 +2283,7 @@ public partial class MainWindow : Window
             menu.Items.Add(_trayLockIslandItem);
             menu.Items.Add(modsMenu);
             menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add(_trayCheckUpdatesItem);
             menu.Items.Add(kofiItem);
             menu.Items.Add(_trayExitItem);
 
@@ -2309,6 +2330,7 @@ public partial class MainWindow : Window
     {
         UpdateFlagVisual();
         if (_trayOpenItem != null) _trayOpenItem.Text = _loc.TrayOpenText;
+        if (_trayCheckUpdatesItem != null) _trayCheckUpdatesItem.Text = _loc.TrayCheckUpdates;
         if (_trayExitItem != null) _trayExitItem.Text = _loc.TrayExitText;
         if (_trayToggleBlockerItem != null) _trayToggleBlockerItem.Text = _loc.TrayBlockerToggle;
         if (_trayToggleOverlayItem != null) _trayToggleOverlayItem.Text = _loc.TrayOverlayToggle;
@@ -2387,6 +2409,186 @@ public partial class MainWindow : Window
 
     private void OpenKofi_Click(object sender, RoutedEventArgs e) => OpenUrl(KofiUrl);
     private void OpenGithub_Click(object sender, RoutedEventArgs e) => OpenUrl(GithubRepoUrl);
+
+    // ==================== IN-APP GITHUB AUTO-UPDATER & PAWNIO HELPER ====================
+
+    private void HeaderUpdateBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_availableUpdate != null && _availableUpdate.IsUpdateAvailable)
+            _ = ConfirmAndApplyUpdateAsync(_availableUpdate);
+        else
+            _ = CheckForUpdatesAsync(userInitiated: true);
+    }
+
+    private void CheckForUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (_availableUpdate != null && _availableUpdate.IsUpdateAvailable)
+            _ = ConfirmAndApplyUpdateAsync(_availableUpdate);
+        else
+            _ = CheckForUpdatesAsync(userInitiated: true);
+    }
+
+    private async Task CheckForUpdatesAsync(bool userInitiated)
+    {
+        if (_isUpdating) return;
+        bool es = _loc.IsSpanish;
+
+        if (userInitiated)
+        {
+            AboutUpdateBtn.IsEnabled = false;
+            AboutUpdateStatusPanel.Visibility = Visibility.Visible;
+            AboutUpdateProgressBar.Visibility = Visibility.Collapsed;
+            AboutUpdateStatusText.Text = es
+                ? "Consultando GitHub Releases..."
+                : "Checking GitHub Releases...";
+            SetStatus(AboutUpdateStatusText.Text);
+        }
+
+        var result = await AppUpdaterService.CheckForUpdateAsync();
+
+        if (userInitiated)
+            AboutUpdateBtn.IsEnabled = true;
+
+        if (!result.Success)
+        {
+            if (userInitiated)
+            {
+                AboutUpdateStatusPanel.Visibility = Visibility.Visible;
+                AboutUpdateStatusText.Text = es
+                    ? $"No se pudo comprobar actualizaciones ({result.ErrorMessage})."
+                    : $"Could not check for updates ({result.ErrorMessage}).";
+                SetStatus(AboutUpdateStatusText.Text);
+            }
+            return;
+        }
+
+        if (result.IsUpdateAvailable)
+        {
+            _availableUpdate = result;
+            HeaderUpdateLabel.Text = $"⬇ {result.TagName}";
+            HeaderUpdateBtn.Visibility = Visibility.Visible;
+            AboutUpdateBtn.Content = es
+                ? $"⬇ Actualizar a {result.TagName}"
+                : $"⬇ Update to {result.TagName}";
+            AboutUpdateStatusPanel.Visibility = Visibility.Visible;
+            AboutUpdateStatusText.Text = es
+                ? $"Nueva versión disponible: {result.TagName} (actual: v{result.CurrentVersion}). Haz clic para descargar y reemplazar el .exe automáticamente."
+                : $"New version available: {result.TagName} (current: v{result.CurrentVersion}). Click to download and replace GamerCP.exe automatically.";
+            SetStatus(es ? $"Actualización disponible: {result.TagName}" : $"Update available: {result.TagName}");
+
+            if (userInitiated)
+                await ConfirmAndApplyUpdateAsync(result);
+        }
+        else if (userInitiated)
+        {
+            _availableUpdate = null;
+            HeaderUpdateBtn.Visibility = Visibility.Collapsed;
+            AboutUpdateStatusPanel.Visibility = Visibility.Visible;
+            AboutUpdateStatusText.Text = es
+                ? $"Ya tienes la última versión instalada (v{result.CurrentVersion})."
+                : $"You are already on the latest version (v{result.CurrentVersion}).";
+            SetStatus(AboutUpdateStatusText.Text);
+        }
+    }
+
+    private async Task ConfirmAndApplyUpdateAsync(UpdateCheckResult info)
+    {
+        if (_isUpdating) return;
+        bool es = _loc.IsSpanish;
+
+        double mb = info.AssetSizeBytes > 0 ? info.AssetSizeBytes / (1024.0 * 1024.0) : 0;
+        string sizeHint = mb > 0 ? $" ({mb:F1} MB)" : "";
+        string prompt = es
+            ? $"¿Deseas actualizar Gamer CP de v{info.CurrentVersion} a {info.TagName}{sizeHint}?\n\nGamer CP descargará el nuevo ejecutable directamente desde GitHub, reemplazará el .exe en su ubicación actual y se reiniciará automáticamente."
+            : $"Update Gamer CP from v{info.CurrentVersion} to {info.TagName}{sizeHint}?\n\nGamer CP will download the new portable executable directly from GitHub, replace your current .exe in-place, and relaunch automatically.";
+
+        var answer = System.Windows.MessageBox.Show(
+            this,
+            prompt,
+            es ? "Actualizar Gamer CP" : "Update Gamer CP",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (answer != MessageBoxResult.Yes) return;
+
+        _isUpdating = true;
+        HeaderUpdateBtn.IsEnabled = false;
+        AboutUpdateBtn.IsEnabled = false;
+        AboutUpdateStatusPanel.Visibility = Visibility.Visible;
+        AboutUpdateProgressBar.Visibility = Visibility.Visible;
+        AboutUpdateProgressBar.Value = 0;
+
+        var progress = new Progress<double>(pct =>
+        {
+            AboutUpdateProgressBar.Value = pct;
+            string msg = es
+                ? $"Descargando Gamer CP {info.TagName}... {pct:F0}%"
+                : $"Downloading Gamer CP {info.TagName}... {pct:F0}%";
+            AboutUpdateStatusText.Text = msg;
+            HeaderUpdateLabel.Text = $"⬇ {pct:F0}%";
+            SetStatus(msg);
+        });
+
+        var (ok, message) = await AppUpdaterService.DownloadAndStageUpdateAsync(info, progress);
+
+        if (ok)
+        {
+            AboutUpdateStatusText.Text = es
+                ? $"Instalando {info.TagName} y reiniciando..."
+                : $"Applying {info.TagName} and restarting...";
+            SetStatus(AboutUpdateStatusText.Text);
+            SaveAllConfig();
+            ExitApplicationCleanly();
+        }
+        else
+        {
+            _isUpdating = false;
+            HeaderUpdateBtn.IsEnabled = true;
+            HeaderUpdateLabel.Text = $"⬇ {info.TagName}";
+            AboutUpdateBtn.IsEnabled = true;
+            AboutUpdateProgressBar.Visibility = Visibility.Collapsed;
+            AboutUpdateStatusText.Text = es
+                ? $"Error al actualizar: {message}"
+                : $"Update failed: {message}";
+            SetStatus(AboutUpdateStatusText.Text);
+        }
+    }
+
+    private async void InstallPawnIo_Click(object sender, RoutedEventArgs e)
+    {
+        bool es = _loc.IsSpanish;
+        CpuPawnIoInstallBtn.IsEnabled = false;
+        SetStatus(es
+            ? "Descargando instalador oficial de PawnIO desde GitHub..."
+            : "Downloading official PawnIO installer from GitHub...");
+
+        var (ok, msg) = await AppUpdaterService.DownloadAndRunPawnIoInstallerAsync();
+        CpuPawnIoInstallBtn.IsEnabled = true;
+
+        _pawnIoInstalled = HardwareMonitorService.IsPawnIoInstalled();
+        if (_pawnIoInstalled)
+        {
+            CpuPawnIoBanner.Visibility = Visibility.Collapsed;
+            _hwMonitor.ReinitializeSensors();
+            SetStatus(es
+                ? "PawnIO instalado. Recargando sensores térmicos de CPU..."
+                : "PawnIO installed. Reloading direct CPU thermal sensors...");
+            LogActivity("PawnIO driver installed — CPU MSR sensors reloaded.");
+        }
+        else if (!ok)
+        {
+            SetStatus(es
+                ? $"No se pudo ejecutar el instalador automáticamente ({msg}). Abriendo página oficial..."
+                : $"Could not launch installer automatically ({msg}). Opening official releases page...");
+            OpenUrl(AppUpdaterService.PawnIoReleasesPageUrl);
+        }
+        else
+        {
+            SetStatus(es
+                ? "Instalador finalizado. Si acabas de instalar PawnIO, reinicia Gamer CP para activar los sensores."
+                : "Installer finished. If PawnIO was just installed, relaunch Gamer CP to activate sensors.");
+        }
+    }
 
     private static void OpenUrl(string url)
     {

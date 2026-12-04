@@ -130,6 +130,19 @@
                             </StackPanel>
                         </Button>
 
+                        <!-- Auto-Update Available Pill (only visible when a newer GitHub release is detected) -->
+                        <Button x:Name="HeaderUpdateBtn"
+                                Click="HeaderUpdateBtn_Click"
+                                ToolTip="{Binding HeaderUpdateTooltip}"
+                                Visibility="Collapsed"
+                                Margin="0,0,8,0"
+                                Padding="10,5"
+                                Style="{StaticResource AccentButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="HeaderUpdateLabel" Text="⬇ Update" FontSize="11.5" FontWeight="Bold"/>
+                            </StackPanel>
+                        </Button>
+
                         <!-- Language Toggle (EN / ES) -->
                         <Button x:Name="LanguageFlagBtn"
                                 Click="LanguageFlagBtn_Click"
@@ -469,6 +482,21 @@
                                                 <TextBlock x:Name="CpuBigLoadText" Text="0%" Foreground="#38BDF8" FontSize="28" FontWeight="Bold" Margin="0,0,16,0"/>
                                                 <TextBlock x:Name="CpuBigTempText" Text="—°C" Foreground="#FBBF24" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
                                             </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Optional PawnIO Driver Helper Banner (only shown if CPU Temp is unavailable and PawnIO is not installed) -->
+                                    <Border x:Name="CpuPawnIoBanner" Visibility="Collapsed" Background="#24F59E0B" BorderBrush="#88F59E0B" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,12">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding CpuPawnIoBannerTitle}" Foreground="#FDE68A" FontSize="12" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding CpuPawnIoBannerDesc}" Foreground="#E2E8F0" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                            </StackPanel>
+                                            <Button x:Name="CpuPawnIoInstallBtn" Grid.Column="1" Content="{Binding CpuPawnIoInstallBtn}" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Center" Padding="12,6" Click="InstallPawnIo_Click"/>
                                         </Grid>
                                     </Border>
                                     <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
@@ -1806,9 +1834,15 @@
                                     </StackPanel>
                                 </Border>
 
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <Button x:Name="AboutUpdateBtn" Style="{StaticResource AccentButtonStyle}" Content="{Binding CheckUpdatesBtn}" Padding="16,9" FontSize="12.5" Click="CheckForUpdates_Click" Margin="0,0,10,0"/>
                                     <Button Style="{StaticResource KofiButtonStyle}" Content="{Binding SupportKofiBtn}" Padding="18,9" FontSize="13" Click="OpenKofi_Click" Margin="0,0,10,0"/>
                                     <Button Style="{StaticResource GlassButtonStyle}" Content="🌐 GitHub — irvingngr/gamercp" Padding="16,9" Click="OpenGithub_Click"/>
+                                </StackPanel>
+
+                                <StackPanel x:Name="AboutUpdateStatusPanel" Visibility="Collapsed" Margin="0,0,0,12">
+                                    <TextBlock x:Name="AboutUpdateStatusText" Text="" Foreground="#CBD5E1" FontSize="11.5" Margin="0,0,0,5"/>
+                                    <ProgressBar x:Name="AboutUpdateProgressBar" Visibility="Collapsed" Height="6" Maximum="100" Value="0" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" Background="#24FFFFFF" BorderThickness="0"/>
                                 </StackPanel>
 
                                 <TextBlock Text="{Binding AboutDisclaimer}" Foreground="#94A3B8" FontSize="11" TextWrapping="Wrap"/>
@@ -1822,7 +1856,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.13 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.14 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
