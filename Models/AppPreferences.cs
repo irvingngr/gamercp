@@ -30,10 +30,10 @@ public class WindowsModsSettings
     // 1. Translucent Windows (Native DWM SetWinEventHook — zero DLL injection)
     public bool TranslucentWindowsEnabled { get; set; } = false;
     public string TranslucentEffect { get; set; } = "AcrylicBlur"; // AcrylicBlur, Acrylic, Mica, Tabbed, Glass
-    public int TranslucentBlurTint { get; set; } = 55; // 0..100 (WCA Acrylic Blur tint density)
+    public int TranslucentBlurTint { get; set; } = 75; // 0..100 (WCA Acrylic Blur tint density — recommended 75%)
     public int TranslucentOpacity { get; set; } = 100; // 20..100 (100% = pure DWM blur, <100% adds LWA_ALPHA)
     public bool TranslucentExcludeFullscreen { get; set; } = true;
-    public string TranslucentExclusions { get; set; } = "obs64.exe, vlc.exe, potplayermini64.exe";
+    public string TranslucentExclusions { get; set; } = "obs64.exe, vlc.exe, potplayermini64.exe, Illustrator.exe";
 
     // 2. Taskbar Auto-Hide (Show on Hover — native Win32 layered fade inspired by Windhawk)
     public bool TaskbarHoverFadeEnabled { get; set; } = false;

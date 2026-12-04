@@ -39,14 +39,14 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.11_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.11_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.11-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.12_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.12_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.12-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.11-Windows-x64-Portable
-          path: publish/GamerCP-v1.1.11-win-x64-Portable.zip
+          name: GamerCP-v1.1.12-Windows-x64-Portable
+          path: publish/GamerCP-v1.1.12-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,11 +57,11 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - ⏱ **Media Controls 60-Second Idle Grace Period**: When **Auto-hide when idle** is enabled, Media Controls now waits a full **1 minute** after playback pauses or buffers (e.g., YouTube loading/switching songs) before hiding, eliminating flicker during buffering.
-            - 🖼 **Reliable Browser Album Art & No Browser Logo Fallback**: Continuously tracks asynchronous SMTC thumbnail updates (so YouTube/Spotify Web artwork loads immediately even when Chrome initially reports no image) and filters out transparent browser fallback icons (such as the Google Chrome logo) in favor of the clean dark original theme.
-            - 🔒 **Padlock Indicator on Media Controls Lock**: Enabling **Click-through (lock)** now cleanly swaps the `⋮⋮` drag dots for a crisp padlock icon.
-            - ⌨ **Renamed `About` Tab with 3D Keycap Shortcuts Reference**: Renamed **About & Credits** to **About** and added a full **Keyboard Shortcuts & Quick Actions** card displaying all hotkeys and shortcuts with tactile 3D keycaps.
+            - 🎨 **Media Controls Crystal Appearance Sync + Windows Accent Theme**: **Media Controls** now inherits your active **Acrylic Crystal Appearance** theme color (border, dark tint, play button & seekbar) whenever idle or paused, while continuing to tint dynamically to album cover colors during playback. Added a new **🎨 Windows Accent** theme in *Preferences → Crystal Appearance* that reads your live Windows system accent color and updates automatically when changed in Windows Settings.
+            - 🚫 **Translucent Windows Bypassed Apps Manager**: Added a visual **Bypassed apps** chip list + **＋ Bypass App** running-process picker (with search & `.exe` browse) directly inside the *Translucent Windows* mod card, with `Illustrator.exe` included by default and instant window restoration when adding an app.
+            - 🪟 **Fixed `Acrylic Blur (WCA + Tint)` Blue Accent Titlebar Flash**: Removed `WCA_FORCE_ACTIVEWINDOW_APPEARANCE` on WCA blur and switched focus/unfocus recovery to refresh-rate-independent wall-clock catches (fixing 240Hz/300Hz monitors where unfocused Explorer windows flashed Windows' accent color when opening the Start Menu).
+            - ✨ **Blur Tint Recommendation & Snappier Overlay Recovery**: Updated the `Blur Tint (WCA · rec. 75%)` label and default to **75%**, and tightened the topmost watchdog (`120 ms`, `SWP_NOSENDCHANGING`) for faster FPS Overlay & Media Controls recovery above the Taskbar.
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.11-win-x64-Portable.zip
-            publish/GamerCP_v1.1.11_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.12-win-x64-Portable.zip
+            publish/GamerCP_v1.1.12_Portable/GamerCP.exe

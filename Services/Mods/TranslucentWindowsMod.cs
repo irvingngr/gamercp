@@ -102,7 +102,34 @@ public sealed class TranslucentWindowsMod : IDisposable
             StringComparer.OrdinalIgnoreCase);
 
         if (_isEnabled)
+        {
+            // Immediately restore any currently styled windows whose .exe was just added to the bypass list
+            foreach (var kv in _modifiedWindows.ToList())
+            {
+                try
+                {
+                    if (!IsWindow(kv.Key))
+                    {
+                        _modifiedWindows.TryRemove(kv.Key, out _);
+                        continue;
+                    }
+                    GetWindowThreadProcessId(kv.Key, out uint pid);
+                    if (pid > 0)
+                    {
+                        string procPath = ProcessBlockerEngine.TryGetProcessPathFast((int)pid);
+                        string exe = !string.IsNullOrEmpty(procPath) ? Path.GetFileName(procPath) : string.Empty;
+                        if (!string.IsNullOrEmpty(exe) && _exclusions.Contains(exe))
+                        {
+                            RestoreSingleWindow(kv.Key, kv.Value);
+                            _modifiedWindows.TryRemove(kv.Key, out _);
+                        }
+                    }
+                }
+                catch { }
+            }
+
             ApplyToAllOpenWindows();
+        }
     }
 
     public void SetEnabled(bool enable, WindowsModsSettings settings)
@@ -167,20 +194,18 @@ public sealed class TranslucentWindowsMod : IDisposable
             if (prevHwnd != IntPtr.Zero && prevHwnd != hwnd)
                 EnforceFrameAndBackdrop(prevHwnd);
 
-            // VSync-synced catch right as Explorer/WinUI finishes WM_ACTIVATE (~7ms, ~14ms, ~28ms)
-            _ = Task.Run(() =>
+            // Refresh-rate-independent wall-clock catches (works identically on 60Hz, 144Hz, and 300Hz panels!)
+            // Catches Explorer/WinUI WM_ACTIVATE(WA_INACTIVE) resets when Start Menu or another window takes focus.
+            _ = Task.Run(async () =>
             {
-                for (int pass = 0; pass < 4; pass++)
+                int[] delaysMs = [20, 45, 75, 130];
+                foreach (int delay in delaysMs)
                 {
-                    if (DwmFlush() != 0)
-                        Thread.Sleep(10);
+                    await Task.Delay(delay);
                     if (!_isEnabled) return;
-                    if (pass is 0 or 1 or 3)
-                    {
-                        EnforceFrameAndBackdrop(hwnd);
-                        if (prevHwnd != IntPtr.Zero && prevHwnd != hwnd)
-                            EnforceFrameAndBackdrop(prevHwnd);
-                    }
+                    EnforceFrameAndBackdrop(hwnd);
+                    if (prevHwnd != IntPtr.Zero && prevHwnd != hwnd)
+                        EnforceFrameAndBackdrop(prevHwnd);
                 }
             });
         }
@@ -321,6 +346,9 @@ public sealed class TranslucentWindowsMod : IDisposable
                     DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref autoBackdrop, sizeof(uint));
                 }
 
+                // Never force active window appearance on WCA AcrylicBlur — doing so causes Windows to paint
+                // the user's accent color onto unfocused titlebars (e.g. when Start Menu opens).
+                ClearForceActiveAppearance(hwnd, state);
                 ApplyWcaAcrylicTint(hwnd, state, Math.Clamp(_settings.TranslucentBlurTint, 0, 100));
             }
             else if (SupportsSystemBackdrop && state.AppliedBackdrop is DWMSBT_MAINWINDOW or DWMSBT_TRANSIENTWINDOW or DWMSBT_TABBEDWINDOW)
@@ -389,11 +417,11 @@ public sealed class TranslucentWindowsMod : IDisposable
             }
             else if (effect == "AcrylicBlur" && !skipWcaClass)
             {
+                ClearForceActiveAppearance(hwnd, state);
                 ClearSystemBackdrop(hwnd, state);
                 EnableDwmBlurBehind(hwnd, state);
                 ApplyWcaAcrylicTint(hwnd, state, blurTintPct);
                 ForceExtendFrame(hwnd, state);
-                ApplyForceActiveAppearance(hwnd, state);
                 ApplyOpacityLayer(hwnd, state, effect, opacityPct);
             }
             else if (SupportsSystemBackdrop)
@@ -421,11 +449,11 @@ public sealed class TranslucentWindowsMod : IDisposable
             }
             else
             {
+                ClearForceActiveAppearance(hwnd, state);
                 ClearSystemBackdrop(hwnd, state);
                 EnableDwmBlurBehind(hwnd, state);
                 ApplyWcaAcrylicTint(hwnd, state, blurTintPct);
                 ForceExtendFrame(hwnd, state);
-                ApplyForceActiveAppearance(hwnd, state);
                 ApplyOpacityLayer(hwnd, state, effect, opacityPct);
             }
 
@@ -576,24 +604,25 @@ public sealed class TranslucentWindowsMod : IDisposable
         catch { }
     }
 
+    private static void RestoreSingleWindow(IntPtr hwnd, ModifiedState state)
+    {
+        try
+        {
+            if (!IsWindow(hwnd)) return;
+
+            ClearForceActiveAppearance(hwnd, state);
+            ClearWcaAndBlurBehind(hwnd, state);
+            ClearSystemBackdrop(hwnd, state);
+            ClearExtendFrame(hwnd, state);
+            ResetLayeredAlphaIfNeeded(hwnd, state);
+        }
+        catch { }
+    }
+
     private void RestoreAllWindows()
     {
         foreach (var kv in _modifiedWindows.ToList())
-        {
-            IntPtr hwnd = kv.Key;
-            ModifiedState state = kv.Value;
-            try
-            {
-                if (!IsWindow(hwnd)) continue;
-
-                ClearForceActiveAppearance(hwnd, state);
-                ClearWcaAndBlurBehind(hwnd, state);
-                ClearSystemBackdrop(hwnd, state);
-                ClearExtendFrame(hwnd, state);
-                ResetLayeredAlphaIfNeeded(hwnd, state);
-            }
-            catch { }
-        }
+            RestoreSingleWindow(kv.Key, kv.Value);
         _modifiedWindows.Clear();
     }
 

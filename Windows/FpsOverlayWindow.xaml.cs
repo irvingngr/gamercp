@@ -21,7 +21,7 @@ public partial class FpsOverlayWindow : Window
     public FpsOverlayWindow()
     {
         InitializeComponent();
-        _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         _topmostTimer.Tick += (_, _) => AcrylicWindowHelper.EnsureAboveTaskbar(this);
 
         SourceInitialized += (_, _) => ApplyWindowStyles();

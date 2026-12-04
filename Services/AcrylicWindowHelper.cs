@@ -51,6 +51,7 @@ public static class AcrylicWindowHelper
     private const uint SWP_NOZORDER = 0x0004;
     private const uint SWP_NOACTIVATE = 0x0010;
     private const uint SWP_FRAMECHANGED = 0x0020;
+    private const uint SWP_NOSENDCHANGING = 0x0400;
 
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
@@ -188,7 +189,7 @@ public static class AcrylicWindowHelper
             bool otherProcessAbove = false;
             int guard = 0;
 
-            while (prev != IntPtr.Zero && guard++ < 64)
+            while (prev != IntPtr.Zero && guard++ < 256)
             {
                 if (IsWindowVisible(prev))
                 {
@@ -205,7 +206,7 @@ public static class AcrylicWindowHelper
             if (otherProcessAbove)
             {
                 SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOSENDCHANGING);
             }
         }
         catch { }

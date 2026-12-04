@@ -1059,10 +1059,10 @@
                                                 </StackPanel>
                                                 <StackPanel x:Name="ModTranslucentBlurTintPanel" Margin="4,0">
                                                     <Grid Margin="0,0,0,4">
-                                                        <TextBlock Text="Blur Tint (WCA)" Foreground="#CBD5E1" FontSize="11"/>
-                                                        <TextBlock x:Name="ModTranslucentBlurTintText" Text="55%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="{Binding ModBlurTintLabel}" Foreground="#CBD5E1" FontSize="11"/>
+                                                        <TextBlock x:Name="ModTranslucentBlurTintText" Text="75%" Foreground="White" FontSize="11" FontWeight="Bold" HorizontalAlignment="Right"/>
                                                     </Grid>
-                                                    <Slider x:Name="ModTranslucentBlurTintSlider" Minimum="0" Maximum="100" Value="55" ValueChanged="ModSliderChanged"/>
+                                                    <Slider x:Name="ModTranslucentBlurTintSlider" Minimum="0" Maximum="100" Value="75" ValueChanged="ModSliderChanged"/>
                                                 </StackPanel>
                                                 <StackPanel Margin="4,0">
                                                     <Grid Margin="0,0,0,4">
@@ -1074,6 +1074,37 @@
                                                 <CheckBox x:Name="ModTranslucentExcludeFsCheck" Content="Skip fullscreen games" Foreground="White" VerticalAlignment="Bottom" Margin="8,0,0,6" Click="ModSettingChanged"/>
                                             </UniformGrid>
                                             <TextBlock Text="{Binding ModTranslucentHint}" Foreground="#CBD5E1" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+
+                                            <!-- Translucent Windows Bypassed Apps Bar -->
+                                            <Border Background="#20000000" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,10,0,0">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                        <TextBlock Text="{Binding ModBypassLabel}" Foreground="#CBD5E1" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                                        <ItemsControl x:Name="ModTranslucentBypassList">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <WrapPanel Orientation="Horizontal"/>
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Border Background="#26FFFFFF" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="11" Padding="8,2.5,5,2.5" Margin="0,0,6,4">
+                                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding}" Foreground="#F1F5F9" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                                            <Button Content="✕" Tag="{Binding}" Click="ModRemoveBypassApp_Click" Background="Transparent" BorderThickness="0" Foreground="#94A3B8" FontSize="10" FontWeight="Bold" Padding="5,0,2,0" Cursor="Hand" VerticalAlignment="Center"/>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Content="{Binding ModBypassAddBtn}" Style="{StaticResource GlassButtonStyle}" Padding="11,5" FontSize="11.5" VerticalAlignment="Center" Click="ModOpenBypassModal_Click"/>
+                                                </Grid>
+                                            </Border>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -1537,6 +1568,7 @@
                                                 <Button x:Name="BtnThemeDark" Content="{Binding ThemeMidnightDark}" Style="{StaticResource GlassButtonStyle}" Margin="0,3,4,3" Click="ThemeDark_Click"/>
                                                 <Button x:Name="BtnThemeCyan" Content="{Binding ThemeArcticCyan}" Style="{StaticResource GlassButtonStyle}" Margin="4,3,0,3" Click="ThemeCyan_Click"/>
                                             </UniformGrid>
+                                            <Button x:Name="BtnThemeWindowsAccent" Content="{Binding ThemeWindowsAccent}" Style="{StaticResource GlassButtonStyle}" Margin="0,5,0,0" Click="ThemeWindowsAccent_Click"/>
                                         </StackPanel>
                                     </Border>
 
@@ -1752,7 +1784,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.11 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.12 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
@@ -1850,6 +1882,57 @@
                             <Button Content="{Binding SaveRuleBtn}" Style="{StaticResource AccentButtonStyle}" Click="RuleModalSave_Click"/>
                         </StackPanel>
                     </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ==================== MODAL 3: TRANSLUCENT WINDOWS BYPASS APP PICKER ==================== -->
+            <Grid x:Name="TranslucentBypassModalOverlay" Grid.RowSpan="3" Background="#99000000" Visibility="Collapsed">
+                <Border Background="{DynamicResource ThemeModalBgBrush}" BorderBrush="{DynamicResource ThemeAccentPrimaryBrush}" BorderThickness="1" CornerRadius="14" Width="620" MaxHeight="540" Padding="20" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Text="{Binding ModBypassModalTitle}" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,10"/>
+
+                        <Grid Grid.Row="1" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="BypassModalInput" Grid.Column="0" Style="{StaticResource GlassTextBoxStyle}" Margin="0,0,8,0" TextChanged="BypassModalInput_TextChanged"/>
+                            <Button Grid.Column="1" Content="{Binding BrowseFileBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,6,0" Click="BypassModalBrowseExe_Click"/>
+                            <Button Grid.Column="2" Content="{Binding RefreshActiveBtn}" Style="{StaticResource GlassButtonStyle}" Click="BypassModalRefresh_Click"/>
+                        </Grid>
+
+                        <ListBox x:Name="BypassActiveProcessesList" Grid.Row="2" Background="#1C000000" BorderBrush="#28FFFFFF" BorderThickness="1" Foreground="White" HorizontalContentAlignment="Stretch" SelectionChanged="BypassModalList_SelectionChanged" MouseDoubleClick="BypassModalConfirm_Click">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="4,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="26"/>
+                                            <ColumnDefinition Width="185"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="75"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Image Source="{Binding Icon}" Width="18" Height="18"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding ProcessName}" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Description}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="6,0"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding MemoryText}" Foreground="#38BDF8" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                            <Button Content="{Binding CancelBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,8,0" Click="BypassModalCancel_Click"/>
+                            <Button Content="{Binding ConfirmAddBtn}" Style="{StaticResource AccentButtonStyle}" Click="BypassModalConfirm_Click"/>
+                        </StackPanel>
+                    </Grid>
                 </Border>
             </Grid>
         </Grid>

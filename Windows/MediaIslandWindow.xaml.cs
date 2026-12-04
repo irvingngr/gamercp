@@ -28,15 +28,24 @@ public partial class MediaIslandWindow : Window
     private ImageSource? _lastColoredThumb;
     private System.Windows.Media.Color _cachedAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
     private System.Windows.Media.Color _cachedBgDark = System.Windows.Media.Color.FromRgb(10, 19, 36);
+    private System.Windows.Media.Color _themeAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
+    private System.Windows.Media.Color _themeBgDark = System.Windows.Media.Color.FromRgb(10, 19, 36);
 
     public event Action<double, double>? PositionChanged;
     public event Action? OpenSettingsRequested;
+
+    public void SetThemeColors(System.Windows.Media.Color accent, System.Windows.Media.Color bgDark)
+    {
+        _themeAccent = accent;
+        _themeBgDark = bgDark;
+        ApplyDynamicPalette(_lastSnap.Thumbnail);
+    }
 
     public MediaIslandWindow()
     {
         InitializeComponent();
 
-        _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+        _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
         _topmostTimer.Tick += (_, _) => AcrylicWindowHelper.EnsureAboveTaskbar(this);
 
         SourceInitialized += (_, _) =>
@@ -206,15 +215,16 @@ public partial class MediaIslandWindow : Window
     }
 
     /// <summary>
-    /// Extracts the dominant vibrant palette from the active album artwork (when IslandDynamicAlbumColor is enabled)
-    /// and smoothly tints the pill background, border, play button, seekbar fill, and thumb glow.
+    /// Extracts the dominant vibrant palette from the active album artwork (when playing with IslandDynamicAlbumColor enabled)
+    /// and tints the pill background, border, play button, seekbar fill, and thumb glow.
+    /// When idle or without album art, applies Gamer CP's active Crystal Appearance / Windows Accent theme color.
     /// </summary>
     private void ApplyDynamicPalette(ImageSource? thumb)
     {
-        System.Windows.Media.Color accent = System.Windows.Media.Color.FromRgb(56, 189, 248);
-        System.Windows.Media.Color bgDark = System.Windows.Media.Color.FromRgb(10, 19, 36);
+        System.Windows.Media.Color accent = _themeAccent;
+        System.Windows.Media.Color bgDark = _themeBgDark;
 
-        if (_settings.IslandDynamicAlbumColor && thumb is BitmapSource bmp)
+        if (_settings.IslandDynamicAlbumColor && _lastSnap.HasSession && thumb is BitmapSource bmp)
         {
             if (!ReferenceEquals(thumb, _lastColoredThumb))
             {

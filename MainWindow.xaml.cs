@@ -23,8 +23,9 @@ public partial class MainWindow : Window
     private const string KofiUrl = "https://ko-fi.com/irvingngr";
     private const string GithubRepoUrl = "https://github.com/irvingngr/gamercp";
 
-    // Global Hotkey Win32 (Ctrl+Shift+M -> Toggle FPS Overlay)
+    // Global Hotkey Win32 (Ctrl+Shift+M -> Toggle FPS Overlay) + live Windows accent sync
     private const int WM_HOTKEY = 0x0312;
+    private const int WM_DWMCOLORIZATIONCOLORCHANGED = 0x0320;
     private const int HOTKEY_TOGGLE_OVERLAY = 9001;
     private const uint MOD_CONTROL = 0x0002;
     private const uint MOD_SHIFT = 0x0004;
@@ -61,6 +62,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<FirewallExeItem> _firewallItems = new();
     private readonly ObservableCollection<StartupEntry> _startupEntries = new();
     private readonly ObservableCollection<HostEntryItem> _hostEntries = new();
+    private readonly ObservableCollection<string> _translucentBypassApps = new();
     private List<ActiveProcessInfo> _cachedActiveProcesses = new();
 
     private ICollectionView? _taskGroupsView;
@@ -170,6 +172,12 @@ public partial class MainWindow : Window
             ToggleFpsOverlay();
             handled = true;
         }
+        else if (msg == WM_DWMCOLORIZATIONCOLORCHANGED &&
+                 string.Equals(_state.Preferences.AccentTheme, "WindowsAccent", StringComparison.OrdinalIgnoreCase))
+        {
+            Dispatcher.InvokeAsync(() =>
+                ApplyCrystalThemeAndOpacity("WindowsAccent", _state.Preferences.GlassOpacity, saveNow: false));
+        }
         return IntPtr.Zero;
     }
 
@@ -256,8 +264,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.11 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.11 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.12 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.12 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
     }
 
     private void MainWindow_ContentRendered(object? sender, EventArgs e)
@@ -1332,6 +1340,7 @@ public partial class MainWindow : Window
         ModTranslucentOpacityText.Text = $"{m.TranslucentOpacity}%";
         ModTranslucentExcludeFsCheck.IsChecked = m.TranslucentExcludeFullscreen;
         UpdateTranslucentControlsState();
+        SyncTranslucentBypassChips();
 
         ModTaskbarHoverSwitch.IsChecked = m.TaskbarHoverFadeEnabled;
         ModTbHiddenOpacitySlider.Value = Math.Clamp(m.TaskbarHiddenOpacity, 0, 100);
@@ -1481,6 +1490,118 @@ public partial class MainWindow : Window
         SaveAllConfig();
         SetStatus(_loc.IsSpanish ? "Posición de Gamer Dock restablecida." : "Gamer Dock position reset.");
     }
+
+    private void SyncTranslucentBypassChips()
+    {
+        if (ModTranslucentBypassList == null) return;
+        if (ModTranslucentBypassList.ItemsSource == null)
+            ModTranslucentBypassList.ItemsSource = _translucentBypassApps;
+
+        _translucentBypassApps.Clear();
+        string raw = _state.Preferences.Mods.TranslucentExclusions ?? string.Empty;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string part in raw.Split(new[] { ',', ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string exe = ProcessBlockerEngine.NormalizeExeName(part);
+            if (!string.IsNullOrWhiteSpace(exe) && seen.Add(exe))
+                _translucentBypassApps.Add(exe);
+        }
+    }
+
+    private void PersistTranslucentBypassList()
+    {
+        _state.Preferences.Mods.TranslucentExclusions = string.Join(", ", _translucentBypassApps);
+        _translucentMod.Configure(_state.Preferences.Mods);
+        SaveAllConfig();
+    }
+
+    private void AddTranslucentBypassApp(string rawExe)
+    {
+        string exe = ProcessBlockerEngine.NormalizeExeName(rawExe);
+        if (string.IsNullOrWhiteSpace(exe)) return;
+
+        if (!_translucentBypassApps.Any(x => string.Equals(x, exe, StringComparison.OrdinalIgnoreCase)))
+        {
+            _translucentBypassApps.Add(exe);
+            PersistTranslucentBypassList();
+            SetStatus(_loc.IsSpanish
+                ? $"Programa omitido de Translucent Windows: {exe}"
+                : $"Bypassed from Translucent Windows: {exe}");
+        }
+    }
+
+    private void ModRemoveBypassApp_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string exe }) return;
+        var match = _translucentBypassApps.FirstOrDefault(x => string.Equals(x, exe, StringComparison.OrdinalIgnoreCase));
+        if (match != null)
+        {
+            _translucentBypassApps.Remove(match);
+            PersistTranslucentBypassList();
+            SetStatus(_loc.IsSpanish
+                ? $"Programa quitado de la lista de omitidos: {match}"
+                : $"Removed from Translucent Windows bypass list: {match}");
+        }
+    }
+
+    private void ModOpenBypassModal_Click(object sender, RoutedEventArgs e)
+    {
+        BypassModalInput.Text = string.Empty;
+        TranslucentBypassModalOverlay.Visibility = Visibility.Visible;
+        BypassModalRefreshAsync();
+    }
+
+    private void BypassModalRefresh_Click(object sender, RoutedEventArgs e) => BypassModalRefreshAsync();
+
+    private void BypassModalRefreshAsync()
+    {
+        _ = Task.Run(() =>
+        {
+            var snap = ProcessBlockerEngine.GetActiveProcessesSnapshot();
+            _cachedActiveProcesses = snap;
+            Dispatcher.InvokeAsync(FilterBypassModalProcesses);
+        });
+    }
+
+    private void BypassModalInput_TextChanged(object sender, TextChangedEventArgs e) => FilterBypassModalProcesses();
+
+    private void FilterBypassModalProcesses()
+    {
+        string q = BypassModalInput.Text.Trim();
+        var filtered = string.IsNullOrEmpty(q)
+            ? _cachedActiveProcesses
+            : _cachedActiveProcesses.Where(p =>
+                p.ProcessName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                p.Description.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        BypassActiveProcessesList.ItemsSource = filtered;
+    }
+
+    private void BypassModalList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (BypassActiveProcessesList.SelectedItem is ActiveProcessInfo info)
+            BypassModalInput.Text = info.ProcessName;
+    }
+
+    private void BypassModalBrowseExe_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Executables (*.exe)|*.exe|All files (*.*)|*.*" };
+        if (dlg.ShowDialog() == true)
+        {
+            AddTranslucentBypassApp(Path.GetFileName(dlg.FileName));
+            TranslucentBypassModalOverlay.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void BypassModalConfirm_Click(object sender, RoutedEventArgs e)
+    {
+        string raw = BypassModalInput.Text.Trim();
+        if (string.IsNullOrWhiteSpace(raw)) return;
+        AddTranslucentBypassApp(raw);
+        TranslucentBypassModalOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void BypassModalCancel_Click(object sender, RoutedEventArgs e) =>
+        TranslucentBypassModalOverlay.Visibility = Visibility.Collapsed;
 
     private void PushModSettingsFromUi()
     {
@@ -1818,6 +1939,47 @@ public partial class MainWindow : Window
     private void ThemeCyan_Click(object sender, RoutedEventArgs e) =>
         ApplyCrystalThemeAndOpacity("ArcticCyan", GlassOpacitySlider.Value, saveNow: true);
 
+    private void ThemeWindowsAccent_Click(object sender, RoutedEventArgs e) =>
+        ApplyCrystalThemeAndOpacity("WindowsAccent", GlassOpacitySlider.Value, saveNow: true);
+
+    private static System.Windows.Media.Color GetWindowsSystemAccentColor()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\DWM");
+            object? raw = key?.GetValue("AccentColor");
+            if (raw is int signedVal)
+            {
+                uint val = unchecked((uint)signedVal);
+                byte r = (byte)(val & 0xFF);
+                byte g = (byte)((val >> 8) & 0xFF);
+                byte b = (byte)((val >> 16) & 0xFF);
+                if (r + g + b > 24)
+                    return System.Windows.Media.Color.FromRgb(r, g, b);
+            }
+        }
+        catch { }
+
+        try
+        {
+            var glass = SystemParameters.WindowGlassColor;
+            if (glass.R + glass.G + glass.B > 24)
+                return System.Windows.Media.Color.FromRgb(glass.R, glass.G, glass.B);
+        }
+        catch { }
+
+        return System.Windows.Media.Color.FromRgb(56, 189, 248);
+    }
+
+    private static System.Windows.Media.Color BlendColor(System.Windows.Media.Color a, System.Windows.Media.Color b, double t)
+    {
+        t = Math.Clamp(t, 0.0, 1.0);
+        return System.Windows.Media.Color.FromRgb(
+            (byte)Math.Clamp(a.R + (b.R - a.R) * t, 0, 255),
+            (byte)Math.Clamp(a.G + (b.G - a.G) * t, 0, 255),
+            (byte)Math.Clamp(a.B + (b.B - a.B) * t, 0, 255));
+    }
+
     private void ApplyCrystalThemeAndOpacity(string themeName, double opacity, bool saveNow)
     {
         opacity = Math.Clamp(opacity, 0.15, 0.95);
@@ -1828,6 +1990,36 @@ public partial class MainWindow : Window
 
         switch (themeName)
         {
+            case "WindowsAccent":
+            {
+                var win = GetWindowsSystemAccentColor();
+                double lum = 0.299 * win.R + 0.587 * win.G + 0.114 * win.B;
+                // Keep primaryAccent crisp and luminous on dark glass even if the user chose a deep Windows accent
+                primaryAccent = lum < 120 ? BlendColor(win, Colors.White, 0.35) : win;
+                strongAccent = BlendColor(win, System.Windows.Media.Color.FromRgb(10, 14, 24), 0.18);
+
+                var darkBase = System.Windows.Media.Color.FromRgb(11, 16, 28);
+                var g1 = BlendColor(darkBase, win, 0.32);
+                var g2 = BlendColor(darkBase, win, 0.22);
+                var g3 = BlendColor(darkBase, win, 0.13);
+
+                GradStop1.Color = System.Windows.Media.Color.FromArgb(a, g1.R, g1.G, g1.B);
+                GradStop2.Color = System.Windows.Media.Color.FromArgb(a, g2.R, g2.G, g2.B);
+                GradStop3.Color = System.Windows.Media.Color.FromArgb(a, g3.R, g3.G, g3.B);
+                tintBgr = ((uint)g2.B << 16) | ((uint)g2.G << 8) | g2.R;
+
+                var lightAccent = BlendColor(primaryAccent, Colors.White, 0.32);
+                borderAccent = System.Windows.Media.Color.FromArgb(128, primaryAccent.R, primaryAccent.G, primaryAccent.B);
+                hoverBorderAccent = System.Windows.Media.Color.FromArgb(215, lightAccent.R, lightAccent.G, lightAccent.B);
+                softBgAccent = System.Windows.Media.Color.FromArgb(58, primaryAccent.R, primaryAccent.G, primaryAccent.B);
+                rowSelectBgAccent = System.Windows.Media.Color.FromArgb(68, strongAccent.R, strongAccent.G, strongAccent.B);
+                btnGradStart = primaryAccent;
+                btnGradEnd = BlendColor(strongAccent, System.Windows.Media.Color.FromRgb(8, 12, 24), 0.25);
+                var mBg = BlendColor(darkBase, win, 0.16);
+                modalBg = System.Windows.Media.Color.FromArgb(242, mBg.R, mBg.G, mBg.B);
+                break;
+            }
+
             case "PurpleNebula":
                 GradStop1.Color = System.Windows.Media.Color.FromArgb(a, 59, 29, 94);
                 GradStop2.Color = System.Windows.Media.Color.FromArgb(a, 43, 25, 77);
@@ -1908,6 +2100,11 @@ public partial class MainWindow : Window
         HighlightThemeButton(BtnThemeNebula, themeName == "PurpleNebula", primaryAccent, borderAccent);
         HighlightThemeButton(BtnThemeDark, themeName == "MidnightDark", primaryAccent, borderAccent);
         HighlightThemeButton(BtnThemeCyan, themeName == "ArcticCyan", primaryAccent, borderAccent);
+        HighlightThemeButton(BtnThemeWindowsAccent, themeName == "WindowsAccent", primaryAccent, borderAccent);
+
+        // Sync Media Controls idle border, background tint, play button & seekbar with the active Crystal Appearance theme
+        var islandBgDark = System.Windows.Media.Color.FromRgb(GradStop3.Color.R, GradStop3.Color.G, GradStop3.Color.B);
+        _mediaIsland.SetThemeColors(primaryAccent, islandBgDark);
 
         _pendingAcrylicAlpha = a;
         _pendingAcrylicTintBgr = tintBgr;
@@ -1958,7 +2155,7 @@ public partial class MainWindow : Window
 
             var menu = new Forms.ContextMenuStrip();
 
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.11") { Enabled = false };
+            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.12") { Enabled = false };
             _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, null, (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance));
 
             _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, null, (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));
