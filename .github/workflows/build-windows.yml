@@ -39,14 +39,14 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.15_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.15_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.15-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.16_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.16_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.16-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.15-Windows-x64-Portable
-          path: publish/GamerCP-v1.1.15-win-x64-Portable.zip
+          name: GamerCP-v1.1.16-Windows-x64-Portable
+          path: publish/GamerCP-v1.1.16-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,12 +57,10 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 🎨 **Full Brand Refresh & New Logo Everywhere**: Replaced the Gamer CP logo across the entire application and website with the new cyan-to-coral geometric **GCP** emblem:
-              - New multi-resolution Windows executable & System Tray icon (`Assets/app.ico`: `16×16` through `256×256` RGBA)
-              - New floating startup splash screen (`Assets/splash.png`)
-              - Updated header bar, window/taskbar icon, About tab, README, and [Official Website](https://irvingngr.github.io/gamercp/) favicon, Apple Touch icon, and OpenGraph preview.
-            - 🔄 **Tip**: Already on `v1.1.14`? Just click **`⬇ v1.1.15`** in the top bar (or *About → Check for Updates*) to update automatically in one click!
+            - ✨ **Modern Dark Windows 11 System Tray Menu**: Replaced the legacy white WinForms menu with a sleek dark rounded-corner flyout (`DWMWA_WINDOW_CORNER_PREFERENCE`), custom anti-aliased colored vector icons on every menu & submenu item, clean emerald checkmarks (no harsh blue boxes), and rounded hover pills synced with your active Crystal Appearance / Windows Accent color.
+            - 📊 **Rich Live Mouse-Over Tray Tooltip**: Hovering over the Gamer CP tray icon now displays a crisp 4-line live telemetry summary (`🎮 Gamer CP`, `⚡ CPU & GPU % + °C`, `💾 RAM + Live FPS`, and `🛡 Blocker ON/OFF + blocked count`).
+            - 🔄 **1-Click Update**: Already on `v1.1.14` or `v1.1.15`? Just click **`⬇ v1.1.16`** in the top bar (or *About → Check for Updates*) to update automatically!
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.15-win-x64-Portable.zip
-            publish/GamerCP_v1.1.15_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.16-win-x64-Portable.zip
+            publish/GamerCP_v1.1.16_Portable/GamerCP.exe
