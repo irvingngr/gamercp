@@ -39,14 +39,14 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.18_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.18_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.18-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.19_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.19_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.19-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.18-Windows-x64-Portable
-          path: publish/GamerCP-v1.1.18-win-x64-Portable.zip
+          name: GamerCP-v1.1.19-Windows-x64-Portable
+          path: publish/GamerCP-v1.1.19-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,10 +57,13 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 🔋 **Connected Device Batteries in System Tray (Hover & Right-Click)**: Added a multi-layer native Windows battery engine (`DeviceBatteryMonitorService`, inspired by `irvingngr/alien-cockpit`) supporting **Laptop battery** (with live yellow ⚡ charging bolt / `AC` pill), **Xbox XInput controllers & headsets**, **Sony DualSense / DualShock 4 & third-party PS4 controllers**, **Logitech / Astro HID++ 2.0 wireless gear**, **Windows Battery Class / BLE minidriver devices**, **Bluetooth PnP (`DEVPKEY_Device_BatteryPercentage`)** headphones/peripherals, and **generic HID battery usage reports**.
-            - 🎨 **Color-Coded Device Icons & Level Bars**: Each connected device renders with its matching colored vector icon (Laptop, Gamepad, Headset, Mouse, Keyboard, Battery) and color-coded rounded progress pill (`Cyan` charging, `Emerald` >50%, `Amber` 21–50%, `Rose` ≤20%) in both the dark WPF tray hover card and right-click flyout menu — zero UI thread blocking via background polling.
-            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.17`? Click **`⬇ v1.1.18`** in the top bar (or *About → Check for Updates*) to update automatically!
+            - 🌡 **Accurate Thermal Telemetry & False-Spike Rejection**: Fixed false `⚠ High CPU Temp: 95°C` warnings on idle laptops (Intel Core Ultra HX / Alienware DPTF & EC/ACPI systems):
+              - Explicitly excluded inverted **`Distance to TjMax`** sensors (whose value is `TjMax − Temp`, peaking near `80–95` when cold/idle!) and static **`Warning` / `Critical` / `Limit` / `Alarm`** threshold sensors in LibreHardwareMonitor across CPU, Motherboard, GPU, and NVMe storage.
+              - Sanitized **ACPI / Windows Thermal Zone fallbacks** to skip static trip-point constants (e.g. `95°C`/`100°C`/`105°C`/`27.85°C` placeholders) and non-CPU zones, using the median zone rather than blindly picking the highest number.
+              - Added **Single-Core Idle Micro-Boost Guard**, **3-sample median smoothing**, startup sensor warmup, and **5-second sustained persistence debounce** before raising any thermal/usage alert to the activity log or tray.
+              - Prioritized **`GPU Core`** over Hot Spot/Junction and **`Composite Temperature`** on NVMe SSDs.
+            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.18`? Click **`⬇ v1.1.19`** in the top bar (or *About → Check for Updates*) to update automatically!
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.18-win-x64-Portable.zip
-            publish/GamerCP_v1.1.18_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.19-win-x64-Portable.zip
+            publish/GamerCP_v1.1.19_Portable/GamerCP.exe

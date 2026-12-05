@@ -277,8 +277,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.18 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.18 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.19 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.19 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
 
         // Silent background check for newer GitHub releases (non-blocking)
         _ = Task.Run(async () =>
@@ -2399,7 +2399,7 @@ public partial class MainWindow : Window
             Hardware = _lastHwSnap,
             Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.18",
+            VersionText = "v1.1.19",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,

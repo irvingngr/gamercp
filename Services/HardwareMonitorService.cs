@@ -29,6 +29,13 @@ public sealed class HardwareMonitorService : IDisposable
     private CancellationTokenSource? _cts;
     private AppPreferences _prefs = new();
     private readonly Dictionary<string, DateTime> _alertCooldowns = new();
+    private readonly Dictionary<string, DateTime> _alertConditionStartUtc = new();
+    private readonly Queue<double> _cpuTempWindow = new(3);
+    private readonly Queue<double> _gpuTempWindow = new(3);
+    private double? _lastValidDirectCpuTemp;
+    private DateTime _lastDirectCpuTempUtc = DateTime.MinValue;
+    private string _lastCpuTempSource = "Sensor";
+    private int _warmupSamplesRemaining = 3;
 
     public HardwareSnapshot LatestSnapshot { get; private set; } = new();
     public List<double> CpuHistory { get; } = new(60);
@@ -68,6 +75,13 @@ public sealed class HardwareMonitorService : IDisposable
             _thermalPerfUnavailable = false;
             _acpiWmiUnavailable = false;
             _procFreqWmiUnavailable = false;
+            _cpuTempWindow.Clear();
+            _gpuTempWindow.Clear();
+            _alertConditionStartUtc.Clear();
+            _lastValidDirectCpuTemp = null;
+            _lastDirectCpuTempUtc = DateTime.MinValue;
+            _lastCpuTempSource = "Sensor";
+            _warmupSamplesRemaining = 3;
             OpenLibreHardwareMonitorLocked();
         }
     }
@@ -100,6 +114,7 @@ public sealed class HardwareMonitorService : IDisposable
         if (_cts != null) return;
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
+        _warmupSamplesRemaining = 3;
 
         _ = Task.Run(async () =>
         {
@@ -210,8 +225,11 @@ public sealed class HardwareMonitorService : IDisposable
                             snap.CpuName = CleanHardwareName(hw.Name);
                             var coreLoads = new SortedDictionary<int, double>();
                             var coreClocks = new SortedDictionary<int, double>();
-                            double? bestCpuTemp = null;
-                            int bestCpuTempRank = -1;
+                            double? packageOrTdieTemp = null;
+                            int packageOrTdieRank = -1;
+                            double? tctlOrMaxTemp = null;
+                            double? coreAverageTemp = null;
+                            var perCoreTemps = new List<double>();
 
                             foreach (var sensor in hw.Sensors)
                             {
@@ -220,34 +238,50 @@ public sealed class HardwareMonitorService : IDisposable
 
                                 if (sensor.SensorType == SensorType.Load)
                                 {
+                                    if (!float.IsFinite(val)) continue;
                                     if (sensor.Name.Contains("Total", StringComparison.OrdinalIgnoreCase))
                                         snap.CpuLoadPercent = Math.Clamp(val, 0, 100);
                                     else if (TryParseCoreIndex(sensor.Name, out int coreIdx))
                                         coreLoads[coreIdx] = Math.Clamp(val, 0, 100);
                                 }
-                                else if (sensor.SensorType == SensorType.Temperature && val > 5 && val < 130)
+                                else if (sensor.SensorType == SensorType.Temperature &&
+                                         float.IsFinite(val) && val > 5 && val < 125 &&
+                                         !IsNonActualTemperatureSensor(sensor.Name))
                                 {
-                                    int rank = sensor.Name.Contains("Package", StringComparison.OrdinalIgnoreCase) ? 4
-                                             : sensor.Name.Contains("Tdie", StringComparison.OrdinalIgnoreCase) ? 4
-                                             : sensor.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase) ? 3
-                                             : sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase) ? 3
-                                             : sensor.Name.Contains("Core Average", StringComparison.OrdinalIgnoreCase) ? 2
-                                             : 1;
-                                    if (rank > bestCpuTempRank)
+                                    string sName = sensor.Name;
+                                    if (sName.Contains("Package", StringComparison.OrdinalIgnoreCase) ||
+                                        sName.Contains("Tdie", StringComparison.OrdinalIgnoreCase))
                                     {
-                                        bestCpuTempRank = rank;
-                                        bestCpuTemp = val;
+                                        int rank = sName.Contains("CPU Package", StringComparison.OrdinalIgnoreCase) ||
+                                                   sName.Contains("Tctl/Tdie", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+                                        if (rank > packageOrTdieRank)
+                                        {
+                                            packageOrTdieRank = rank;
+                                            packageOrTdieTemp = val;
+                                        }
+                                    }
+                                    else if (sName.Contains("Tctl", StringComparison.OrdinalIgnoreCase) ||
+                                             sName.Contains("Core Max", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        tctlOrMaxTemp ??= val;
+                                    }
+                                    else if (sName.Contains("Core Average", StringComparison.OrdinalIgnoreCase) ||
+                                             sName.Contains("CCDs Average", StringComparison.OrdinalIgnoreCase) ||
+                                             sName.Contains("Weighted", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        coreAverageTemp ??= val;
+                                    }
+                                    else
+                                    {
+                                        perCoreTemps.Add(val);
                                     }
                                 }
-                                else if (sensor.SensorType == SensorType.Clock && val > 100)
+                                else if (sensor.SensorType == SensorType.Clock && float.IsFinite(val) && val > 100)
                                 {
                                     if (TryParseCoreIndex(sensor.Name, out int coreIdx))
                                         coreClocks[coreIdx] = val;
                                 }
                             }
-
-                            if (bestCpuTemp.HasValue)
-                                snap.CpuTempC = bestCpuTemp;
 
                             if (coreLoads.Count > 0)
                             {
@@ -268,6 +302,31 @@ public sealed class HardwareMonitorService : IDisposable
 
                             if (coreClocks.Count > 0)
                                 snap.CpuClockMhz = coreClocks.Values.Average();
+
+                            double? coreAvg = coreAverageTemp ?? (perCoreTemps.Count >= 2 ? perCoreTemps.Average() : null);
+                            double? primaryTemp = packageOrTdieTemp ?? tctlOrMaxTemp ?? coreAvg ??
+                                                  (perCoreTemps.Count > 0 ? perCoreTemps.Average() : null);
+
+                            // Single-Core Idle Micro-Boost Guard (prevents 1ms P-Core turbo spike from misreporting whole CPU as 95°C)
+                            if (primaryTemp.HasValue && coreAvg.HasValue &&
+                                (primaryTemp.Value - coreAvg.Value) >= 18.0 && snap.CpuLoadPercent < 40.0)
+                            {
+                                primaryTemp = (coreAvg.Value * 0.75) + (primaryTemp.Value * 0.25);
+                            }
+
+                            if (primaryTemp.HasValue)
+                            {
+                                snap.CpuTempC = primaryTemp.Value;
+                                _lastValidDirectCpuTemp = primaryTemp.Value;
+                                _lastDirectCpuTempUtc = DateTime.UtcNow;
+                                _lastCpuTempSource = "MSR";
+                            }
+                            else if (_lastValidDirectCpuTemp.HasValue &&
+                                     (DateTime.UtcNow - _lastDirectCpuTempUtc).TotalSeconds <= 10.0)
+                            {
+                                snap.CpuTempC = _lastValidDirectCpuTemp.Value;
+                                _lastCpuTempSource = "MSR";
+                            }
                         }
                         else if (hw.HardwareType == HardwareType.Motherboard)
                         {
@@ -276,11 +335,24 @@ public sealed class HardwareMonitorService : IDisposable
                             foreach (var sensor in allMoboSensors)
                             {
                                 if (sensor.SensorType != SensorType.Temperature || !sensor.Value.HasValue) continue;
+                                if (IsNonActualTemperatureSensor(sensor.Name)) continue;
+
+                                string sName = sensor.Name;
+                                if (sName.Contains("PCH", StringComparison.OrdinalIgnoreCase) ||
+                                    sName.Contains("VRM", StringComparison.OrdinalIgnoreCase) ||
+                                    sName.Contains("MOS", StringComparison.OrdinalIgnoreCase) ||
+                                    sName.Contains("System", StringComparison.OrdinalIgnoreCase) ||
+                                    sName.Contains("Chipset", StringComparison.OrdinalIgnoreCase))
+                                    continue;
+
                                 float val = sensor.Value.Value;
-                                if (val <= 15 || val >= 120) continue;
-                                if (sensor.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase) ||
-                                    sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase) ||
-                                    sensor.Name.Contains("Package", StringComparison.OrdinalIgnoreCase))
+                                if (!float.IsFinite(val) || val <= 16 || val >= 108) continue;
+                                if (Math.Abs(val - 100f) < 0.1f || Math.Abs(val - 127f) < 0.5f) continue;
+
+                                if (sName.Contains("CPU", StringComparison.OrdinalIgnoreCase) ||
+                                    sName.Contains("Package", StringComparison.OrdinalIgnoreCase) ||
+                                    sName.Contains("PECI", StringComparison.OrdinalIgnoreCase) ||
+                                    sName.Contains("Socket", StringComparison.OrdinalIgnoreCase))
                                 {
                                     moboCpuTempFallback = val;
                                     break;
@@ -298,10 +370,14 @@ public sealed class HardwareMonitorService : IDisposable
                             if (!isBetterGpu) continue;
 
                             snap.GpuName = CleanHardwareName(hw.Name);
+                            int bestGpuTempRank = -1;
+                            double? bestGpuTemp = null;
+
                             foreach (var sensor in hw.Sensors)
                             {
                                 if (!sensor.Value.HasValue) continue;
                                 float val = sensor.Value.Value;
+                                if (!float.IsFinite(val)) continue;
 
                                 if (sensor.SensorType == SensorType.Load &&
                                     (sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase) ||
@@ -310,10 +386,22 @@ public sealed class HardwareMonitorService : IDisposable
                                     snap.GpuLoadPercent = Math.Clamp(val, 0, 100);
                                 }
                                 else if (sensor.SensorType == SensorType.Temperature &&
-                                         (sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase) || !snap.GpuTempC.HasValue))
+                                         val > 5 && val < 120 &&
+                                         !IsNonActualTemperatureSensor(sensor.Name))
                                 {
-                                    if (val > 5 && val < 130)
-                                        snap.GpuTempC = val;
+                                    string sName = sensor.Name;
+                                    bool isHotSpot = sName.Contains("Hot Spot", StringComparison.OrdinalIgnoreCase);
+                                    bool isMem = sName.Contains("Memory", StringComparison.OrdinalIgnoreCase);
+                                    int rank = (sName.Contains("GPU Core", StringComparison.OrdinalIgnoreCase) ||
+                                                (sName.Contains("Core", StringComparison.OrdinalIgnoreCase) && !isHotSpot)) ? 3
+                                             : ((sName.Contains("Package", StringComparison.OrdinalIgnoreCase) ||
+                                                 sName.Contains("GPU", StringComparison.OrdinalIgnoreCase)) && !isHotSpot && !isMem) ? 2
+                                             : 1;
+                                    if (rank > bestGpuTempRank)
+                                    {
+                                        bestGpuTempRank = rank;
+                                        bestGpuTemp = val;
+                                    }
                                 }
                                 else if (sensor.SensorType == SensorType.Clock &&
                                          sensor.Name.Contains("Core", StringComparison.OrdinalIgnoreCase))
@@ -328,17 +416,36 @@ public sealed class HardwareMonitorService : IDisposable
                                         snap.GpuVramTotalGb = val / 1024.0;
                                 }
                             }
+
+                            if (bestGpuTemp.HasValue)
+                                snap.GpuTempC = bestGpuTemp.Value;
                         }
                         else if (hw.HardwareType == HardwareType.Storage)
                         {
+                            int bestStorageRank = -1;
+                            double? bestStorageTemp = null;
                             foreach (var sensor in hw.Sensors)
                             {
-                                if (sensor.SensorType == SensorType.Temperature && sensor.Value.HasValue && sensor.Value.Value > 5 && sensor.Value.Value < 110)
+                                if (sensor.SensorType != SensorType.Temperature || !sensor.Value.HasValue) continue;
+                                if (IsNonActualTemperatureSensor(sensor.Name)) continue;
+
+                                float val = sensor.Value.Value;
+                                if (!float.IsFinite(val) || val <= 5 || val >= 95) continue;
+
+                                string sName = sensor.Name.Trim();
+                                int rank = sName.Contains("Composite", StringComparison.OrdinalIgnoreCase) ||
+                                           sName.Equals("Temperature", StringComparison.OrdinalIgnoreCase) ? 3
+                                         : sName.Contains("Temperature 1", StringComparison.OrdinalIgnoreCase) ||
+                                           sName.Contains("Assembly", StringComparison.OrdinalIgnoreCase) ? 2
+                                         : 1;
+                                if (rank > bestStorageRank)
                                 {
-                                    storageTemps.Add(sensor.Value.Value);
-                                    break;
+                                    bestStorageRank = rank;
+                                    bestStorageTemp = val;
                                 }
                             }
+                            if (bestStorageTemp.HasValue)
+                                storageTemps.Add(bestStorageTemp.Value);
                         }
                     }
                 }
@@ -346,23 +453,38 @@ public sealed class HardwareMonitorService : IDisposable
             }
         }
 
-        // Multi-layer zero-driver CPU temperature fallback cascade (Motherboard EC -> Windows ThermalZoneInformation -> ACPI WMI)
-        if (!snap.CpuTempC.HasValue && moboCpuTempFallback.HasValue)
-            snap.CpuTempC = moboCpuTempFallback;
-        if (!snap.CpuTempC.HasValue)
-            snap.CpuTempC = TryReadThermalZonePerfTempC();
-        if (!snap.CpuTempC.HasValue)
-            snap.CpuTempC = TryReadAcpiThermalZoneTempC();
-
-        // Zero-driver CPU Clock MHz fallback via Win32_PerfFormattedData_Counters_ProcessorInformation
-        if (snap.CpuClockMhz <= 10 || snap.Cores.Any(c => c.ClockMhz <= 10))
-            PopulateFallbackCpuClocks(snap);
-
-        // Fallback CPU load via PerformanceCounter if LibreHardwareMonitor couldn't read CPU
+        // Fallback CPU load via PerformanceCounter BEFORE thermal zone filtering so idle CPU load is accurate
         if (snap.CpuLoadPercent <= 0.01 && _cpuFallbackCounter != null)
         {
             try { snap.CpuLoadPercent = Math.Clamp(_cpuFallbackCounter.NextValue(), 0, 100); } catch { }
         }
+
+        // Multi-layer zero-driver CPU temperature fallback cascade (Motherboard EC -> Windows ThermalZoneInformation -> ACPI WMI)
+        if (!snap.CpuTempC.HasValue && moboCpuTempFallback.HasValue)
+        {
+            snap.CpuTempC = moboCpuTempFallback;
+            _lastCpuTempSource = "EC";
+        }
+        if (!snap.CpuTempC.HasValue)
+        {
+            snap.CpuTempC = TryReadThermalZonePerfTempC(snap.CpuLoadPercent);
+            if (snap.CpuTempC.HasValue) _lastCpuTempSource = "ACPI";
+        }
+        if (!snap.CpuTempC.HasValue)
+        {
+            snap.CpuTempC = TryReadAcpiThermalZoneTempC(snap.CpuLoadPercent);
+            if (snap.CpuTempC.HasValue) _lastCpuTempSource = "ACPI";
+        }
+
+        // 3-sample median smoothing to reject isolated 1-tick spikes
+        if (snap.CpuTempC.HasValue)
+            snap.CpuTempC = SmoothMedian3(_cpuTempWindow, snap.CpuTempC.Value);
+        if (snap.GpuTempC.HasValue)
+            snap.GpuTempC = SmoothMedian3(_gpuTempWindow, snap.GpuTempC.Value);
+
+        // Zero-driver CPU Clock MHz fallback via Win32_PerfFormattedData_Counters_ProcessorInformation
+        if (snap.CpuClockMhz <= 10 || snap.Cores.Any(c => c.ClockMhz <= 10))
+            PopulateFallbackCpuClocks(snap);
 
         if (string.IsNullOrWhiteSpace(snap.GpuName) || snap.GpuName.StartsWith("Detecting", StringComparison.OrdinalIgnoreCase))
             snap.GpuName = "Standard Display Adapter";
@@ -432,21 +554,27 @@ public sealed class HardwareMonitorService : IDisposable
 
     private void EvaluateAlerts(HardwareSnapshot m)
     {
+        if (_warmupSamplesRemaining > 0)
+        {
+            _warmupSamplesRemaining--;
+            return;
+        }
+
         bool es = LocalizationService.Instance.IsSpanish;
 
-        if (m.CpuTempC.HasValue && m.CpuTempC.Value >= _prefs.AlertTempC)
-            RaiseAlert("cpu_temp", es ? $"⚠ Temperatura CPU alta: {m.CpuTempC:F0}°C" : $"⚠ High CPU Temp: {m.CpuTempC:F0}°C");
+        if (IsSustained("cpu_temp", m.CpuTempC.HasValue && m.CpuTempC.Value >= _prefs.AlertTempC, 5.0))
+            RaiseAlert("cpu_temp", es ? $"⚠ Temperatura CPU alta: {m.CpuTempC:F0}°C ({_lastCpuTempSource})" : $"⚠ High CPU Temp: {m.CpuTempC:F0}°C ({_lastCpuTempSource})");
 
-        if (m.GpuTempC.HasValue && m.GpuTempC.Value >= _prefs.AlertTempC)
+        if (IsSustained("gpu_temp", m.GpuTempC.HasValue && m.GpuTempC.Value >= _prefs.AlertTempC, 5.0))
             RaiseAlert("gpu_temp", es ? $"⚠ Temperatura GPU alta: {m.GpuTempC:F0}°C" : $"⚠ High GPU Temp: {m.GpuTempC:F0}°C");
 
-        if (m.CpuLoadPercent >= _prefs.AlertCpuPct)
+        if (IsSustained("cpu_pct", m.CpuLoadPercent >= _prefs.AlertCpuPct, 5.0))
             RaiseAlert("cpu_pct", es ? $"⚠ Uso de CPU alto: {m.CpuLoadPercent:F0}%" : $"⚠ High CPU Usage: {m.CpuLoadPercent:F0}%");
 
-        if (m.GpuLoadPercent >= _prefs.AlertGpuPct)
+        if (IsSustained("gpu_pct", m.GpuLoadPercent >= _prefs.AlertGpuPct, 5.0))
             RaiseAlert("gpu_pct", es ? $"⚠ Uso de GPU alto: {m.GpuLoadPercent:F0}%" : $"⚠ High GPU Usage: {m.GpuLoadPercent:F0}%");
 
-        if (m.RamPercent >= _prefs.AlertRamPct)
+        if (IsSustained("ram_pct", m.RamPercent >= _prefs.AlertRamPct, 5.0))
             RaiseAlert("ram_pct", es ? $"⚠ Uso de RAM alto: {m.RamPercent:F0}%" : $"⚠ High RAM Usage: {m.RamPercent:F0}%");
 
         foreach (var drive in m.Drives)
@@ -455,6 +583,22 @@ public sealed class HardwareMonitorService : IDisposable
             if (freePct <= _prefs.AlertDiskFreePct)
                 RaiseAlert($"disk_{drive.Mount}", es ? $"⚠ Poco espacio en {drive.Mount}: {freePct:F0}% libre" : $"⚠ Low disk space on {drive.Mount}: {freePct:F0}% free");
         }
+    }
+
+    private bool IsSustained(string key, bool conditionMet, double requiredSeconds = 5.0)
+    {
+        if (!conditionMet)
+        {
+            _alertConditionStartUtc.Remove(key);
+            return false;
+        }
+        var now = DateTime.UtcNow;
+        if (!_alertConditionStartUtc.TryGetValue(key, out var since))
+        {
+            _alertConditionStartUtc[key] = now;
+            return false;
+        }
+        return (now - since).TotalSeconds >= requiredSeconds;
     }
 
     private void RaiseAlert(string key, string message)
@@ -527,7 +671,48 @@ public sealed class HardwareMonitorService : IDisposable
         return int.TryParse(sensorName[(hash + 1)..end], out index);
     }
 
-    private double? TryReadThermalZonePerfTempC()
+    private static bool IsNonActualTemperatureSensor(string name) =>
+        name.Contains("Distance", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("TjMax", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Warning", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Critical", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Limit", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Alarm", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Target", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Offset", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("Resolution", StringComparison.OrdinalIgnoreCase);
+
+    private static double SmoothMedian3(Queue<double> window, double sample)
+    {
+        window.Enqueue(sample);
+        while (window.Count > 3)
+            window.Dequeue();
+
+        if (window.Count == 1)
+            return sample;
+
+        if (window.Count == 2)
+        {
+            using var e = window.GetEnumerator();
+            e.MoveNext();
+            double a = e.Current;
+            e.MoveNext();
+            double b = e.Current;
+            // Hold off a sudden 1-tick upward jump until confirmed by a third sample
+            return (b - a > 18.0) ? a : (a + b) * 0.5;
+        }
+
+        Span<double> arr = stackalloc double[3];
+        int i = 0;
+        foreach (double v in window)
+        {
+            if (i < 3) arr[i++] = v;
+        }
+        arr.Sort();
+        return arr[1];
+    }
+
+    private double? TryReadThermalZonePerfTempC(double cpuLoadPercent)
     {
         if (_thermalPerfUnavailable) return null;
         try
@@ -561,7 +746,7 @@ public sealed class HardwareMonitorService : IDisposable
                 _thermalPerfUnavailable = true;
                 return null;
             }
-            return PickBestThermalZoneTemp(candidates);
+            return PickBestThermalZoneTemp(candidates, cpuLoadPercent);
         }
         catch
         {
@@ -570,7 +755,7 @@ public sealed class HardwareMonitorService : IDisposable
         }
     }
 
-    private double? TryReadAcpiThermalZoneTempC()
+    private double? TryReadAcpiThermalZoneTempC(double cpuLoadPercent)
     {
         if (_acpiWmiUnavailable) return null;
         try
@@ -596,7 +781,7 @@ public sealed class HardwareMonitorService : IDisposable
                 _acpiWmiUnavailable = true;
                 return null;
             }
-            return PickBestThermalZoneTemp(candidates);
+            return PickBestThermalZoneTemp(candidates, cpuLoadPercent);
         }
         catch
         {
@@ -605,7 +790,7 @@ public sealed class HardwareMonitorService : IDisposable
         }
     }
 
-    private static double? PickBestThermalZoneTemp(List<(string Name, double TempC)> candidates)
+    private static double? PickBestThermalZoneTemp(List<(string Name, double TempC)> candidates, double cpuLoadPercent)
     {
         if (candidates.Count == 0) return null;
 
@@ -616,7 +801,22 @@ public sealed class HardwareMonitorService : IDisposable
             n.Contains("SKIN", StringComparison.OrdinalIgnoreCase) ||
             n.Contains("GFX", StringComparison.OrdinalIgnoreCase) ||
             n.Contains("GPU", StringComparison.OrdinalIgnoreCase) ||
-            n.Contains("AMB", StringComparison.OrdinalIgnoreCase);
+            n.Contains("AMB", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("PCH", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("VRM", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("MEM", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("DIMM", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("SSD", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("NVME", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("WIFI", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("WLAN", StringComparison.OrdinalIgnoreCase) ||
+            n.Contains("WWAN", StringComparison.OrdinalIgnoreCase);
+
+        static bool IsTripPointSentinel(double t) =>
+            Math.Abs(t - 27.85) <= 0.25 ||
+            Math.Abs(t - 95.05) <= 0.25 ||
+            Math.Abs(t - 100.05) <= 0.25 ||
+            Math.Abs(t - 105.05) <= 0.25;
 
         static int CpuZonePriority(string n)
         {
@@ -638,15 +838,29 @@ public sealed class HardwareMonitorService : IDisposable
         var filtered = candidates.Where(c => !IsNonCpuZone(c.Name)).ToList();
         if (filtered.Count == 0) filtered = candidates;
 
-        // Ignore flat 27.85°C (3010 tenths Kelvin) placeholder zones if any warmer real zone exists
-        var active = filtered.Where(c => Math.Abs(c.TempC - 27.85) > 0.25 && c.TempC > 28.5).ToList();
+        // Ignore static Kelvin trip-point / placeholder constants whenever another zone exists
+        var noSentinels = filtered.Where(c => !IsTripPointSentinel(c.TempC)).ToList();
+        if (noSentinels.Count > 0)
+            filtered = noSentinels;
+
+        // Reject virtual DPTF/ACPI zones pinned >= 88°C while CPU is idle/light (< 45%) if a normal zone exists
+        if (cpuLoadPercent < 45.0 && filtered.Any(c => c.TempC < 82.0))
+        {
+            var plausible = filtered.Where(c => c.TempC < 88.0).ToList();
+            if (plausible.Count > 0)
+                filtered = plausible;
+        }
+
+        var active = filtered.Where(c => c.TempC > 28.5).ToList();
         var pool = active.Count > 0 ? active : filtered;
 
-        return pool
-            .OrderByDescending(c => CpuZonePriority(c.Name))
-            .ThenByDescending(c => c.TempC)
-            .First()
-            .TempC;
+        int maxPriority = pool.Max(c => CpuZonePriority(c.Name));
+        var topGroup = pool
+            .Where(c => CpuZonePriority(c.Name) == maxPriority)
+            .OrderBy(c => c.TempC)
+            .ToList();
+
+        return topGroup[topGroup.Count / 2].TempC;
     }
 
     private void PopulateFallbackCpuClocks(HardwareSnapshot snap)

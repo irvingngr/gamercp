@@ -25,7 +25,7 @@ public sealed class TrayMenuSnapshot
     public HardwareSnapshot? Hardware { get; init; }
     public IReadOnlyList<ConnectedBatteryInfo> Batteries { get; init; } = Array.Empty<ConnectedBatteryInfo>();
     public bool IsSpanish { get; init; }
-    public string VersionText { get; init; } = "v1.1.18";
+    public string VersionText { get; init; } = "v1.1.19";
     public string? AvailableUpdateTag { get; init; }
 
     public bool BlockerRunning { get; init; }
