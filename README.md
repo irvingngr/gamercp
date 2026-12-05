@@ -33,7 +33,7 @@
 
 ### 1. 📊 Hardware Monitor, My Rig & Customizable Floating FPS Overlay *(PulseMonitor Integration)*
 - **Live Telemetry Dashboard**: Monitor **CPU** (overall load, per-core load, clock speed, temperature), **GPU** (NVIDIA / AMD / Intel load, temperature, core clock, accurate 64-bit DXGI VRAM), **RAM**, **Storage** (all drives, capacity, temperatures, live Read/Write MB/s), and **System Uptime** with smooth 60-second history charts.
-- **My Rig Inventory**: Inspect your full PC hardware components (CPU, Active & Integrated GPUs with true 64-bit VRAM, individual RAM DIMMs with brand/slot/speed, Motherboard/BIOS, Storage NVMe/SSD/HDDs, OS & Network) with one-click **Copy Rig Specs**.
+- **My Rig Inventory & Always-Visible Sidebar Card**: Inspect your full PC hardware components (CPU, Active & Integrated GPUs with true 64-bit VRAM, individual RAM DIMMs with brand/slot/speed, Motherboard/BIOS, Storage NVMe/SSD/HDDs, OS & Network) with one-click **Copy Rig Specs**, plus a compact **MY RIG** card always visible in the left sidebar (CPU, dedicated GPU, RAM + DDR type, Storage capacity + SSD/HDD).
 - **Customizable Floating FPS & Hardware HUD**:
   - Real-time **FPS, Frame Time (ms), and 1% Low** via zero-injection **Windows ETW (DXGI / D3D9 / DxgKrnl)** tracing (anti-cheat safe!) that stays cleanly above the Windows Taskbar.
   - **4 Flexible Layouts**: **Horizontal (Full)**, **Vertical**, **Compact Box**, and **Compact Bar** — plus **Opacity Slider (`10% – 100%`)**, Glass / Transparent / Solid styles, font size, toggleable metrics, **Click-Through Lock**, drag-to-move with saved position, and global hotkey **`Ctrl+Shift+M`**.
@@ -56,7 +56,7 @@
 
 ### 5. ✨ Native Windows Visual Mods *(Zero DLL Injection — Anti-Cheat & Defender Safe)*
 Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** or the **System Tray**:
-1. **Translucent Windows**: Native Windows 10/11 DWM `Acrylic Blur (WCA + Tint)`, `Acrylic System`, `Mica`, `Tabbed (Mica Alt)`, or flicker-free `Translucent Glass` across windows & titlebars (auto-skips fullscreen games and restores cleanly on disable).
+1. **Translucent Windows**: Native Windows 10/11 DWM `Acrylic Blur (WCA + Tint)`, `Acrylic System`, `Mica`, `Tabbed (Mica Alt)`, or flicker-free `Translucent Glass` across windows & titlebars (with a **Bypassed Apps** exclusion list and auto-skip for fullscreen games).
 2. **Taskbar Auto-Hide (Show on Hover)**: Smoothly fades primary and multi-monitor taskbars down to your configured **Hidden Opacity** (default `30%`, `50 ms` delay, `200 ms` fade) when idle and cleanly restores 100% native appearance on hover or disable.
 3. **Media Controls *(Universal — Browser & Desktop Players)***: Ultra-compact taskbar-height (`44px`) floating pill that works seamlessly with **any media player**—both web browsers (**YouTube, Spotify Web, SoundCloud, Twitch** on Chrome/Edge/Brave/Firefox) and installed desktop apps (**Spotify, Apple Music, VLC, Windows Media Player**) via native Windows SMTC. Replaces bloated standalone desktop media widgets with full-surface blurred album art, **optional Dynamic Album Color theming**, an interactive drag-to-seek scrubber, dedicated drag grip, quick Settings gear, and **Click-Through Lock**.
 4. **Taskbar Dock Animation (Gamer Dock)**: Safe native **LiquidGlass2-inspired** floating app dock with **Small / Medium / Large** size presets, smooth 60fps **Cosine / Linear / Exponential** hover magnification, free drag positioning with **Lock position**, live running apps (auto-filtering hidden shell windows), and pinned shortcuts.
@@ -64,7 +64,9 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
 ### 6. ⚙ Preferences, System Tools & Ultra-Lightweight Footprint
 - **Lightweight All-in-One Footprint**: Running the **entire Gamer CP suite simultaneously** (Hardware Monitor, Live ETW FPS Overlay, Media Controls, Process Blocker, and Native Windows Mods) uses only **~180 MB RAM** and **~0.1% CPU**, replacing multiple heavy background utilities and desktop widgets with one clean control panel.
 - **Quick System Tools (Win+R Replacements)**: One-click Basic (`winver`, `msinfo32`, `dxdiag`, `cleanmgr`, `appwiz.cpl`, `devmgmt.msc`, `diskmgmt.msc`, `msconfig`, `taskschd.msc`) and Advanced (`services.msc`, `ncpa.cpl`, `resmon`, `perfmon /rel`, `mdsched`, `mrt`) shortcuts with descriptions.
-- **Native Acrylic Glass & System Tray**: 4 crystal themes, live opacity slider, right-click header quick-navigation shortcuts, silent Windows startup, and an expanded **System Tray** menu.
+- **Native Acrylic Glass, 1-Click Auto-Updater & Dark System Tray**:
+  - **5 Crystal Themes** (including live **Windows Accent** sync), live opacity slider, right-click header quick-navigation shortcuts, and **1-Click In-App GitHub Auto-Updater** (`⬇ v1.x.x` banner in header & About).
+  - **Custom WPF Dark System Tray & Connected Device Batteries**: Bespoke dark rounded **Hover Telemetry Card** and **Right-Click Flyout Menu** with submenus (`Quick Jump`, `FPS Overlay`, `Windows Mods`) plus live battery bars & charging indicators for your **Laptop**, **Xbox XInput controllers/headsets**, **Sony DualSense / DualShock 4**, **Logitech / Astro HID++**, and **Bluetooth / HID peripherals**.
 
 ---
 
@@ -88,14 +90,19 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/13-overlay-vertical.png" alt="FPS Overlay Vertical Mode" /> | <img src="docs/screenshots/14-overlay-compact-box.png" alt="FPS Overlay Compact Box" /> | <img src="docs/screenshots/15-overlay-compact-bar.png" alt="FPS Overlay Compact Bar" /> |
 
+### Custom WPF Dark System Tray (Live Hover Card, Connected Device Batteries & Context Menu)
+| System Tray Hover Telemetry Card | System Tray Dark Flyout Menu |
+| :---: | :---: |
+| <img src="docs/screenshots/22-system-tray-hover-card.png" alt="System Tray Hover Card — Live Telemetry & Connected Device Batteries" width="420" /> | <img src="docs/screenshots/23-system-tray-context-menu.png" alt="System Tray Dark Flyout Menu — Quick Controls & Device Batteries" width="320" /> |
+
 ### Main Control Panel Views
 <p align="center">
   <img src="docs/screenshots/01-hardware-monitor-dashboard.png" alt="Gamer CP — Hardware Monitor Dashboard" width="100%" />
 </p>
 
-| CPU Per-Core Live Load | System Memory (RAM) |
+| CPU Per-Core Live Load & Clocks | System Memory (RAM) |
 | :---: | :---: |
-| <img src="docs/screenshots/17-hardware-cpu-cores.png" alt="CPU Per-Core Live Load" width="100%" /> | <img src="docs/screenshots/18-hardware-memory.png" alt="System Memory RAM Monitor" width="100%" /> |
+| <img src="docs/screenshots/17-hardware-cpu-cores.png" alt="CPU Per-Core Live Load & Clocks" width="100%" /> | <img src="docs/screenshots/18-hardware-memory.png" alt="System Memory RAM Monitor" width="100%" /> |
 
 | GPU Live Telemetry | Storage Drives & R/W Speeds |
 | :---: | :---: |
@@ -117,9 +124,9 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
 | :---: | :---: |
 | <img src="docs/screenshots/06-firewall-blocker.png" alt="Windows Firewall Blocker" width="100%" /> | <img src="docs/screenshots/07-windows-mods.png" alt="Native Windows Mods" width="100%" /> |
 
-| Preferences, Crystal Glass & Windows Accent | About & Keyboard Shortcuts |
+| Preferences, Crystal Glass & 1-Click Updater | About, Keyboard Shortcuts & Auto-Updater |
 | :---: | :---: |
-| <img src="docs/screenshots/08-preferences-system-tools.png" alt="Preferences & System Tools" width="100%" /> | <img src="docs/screenshots/09-about-credits.png" alt="About & Keyboard Shortcuts" width="100%" /> |
+| <img src="docs/screenshots/08-preferences-system-tools.png" alt="Preferences, Crystal Glass & 1-Click Updater" width="100%" /> | <img src="docs/screenshots/09-about-credits.png" alt="About, Keyboard Shortcuts & Auto-Updater" width="100%" /> |
 
 ---
 
