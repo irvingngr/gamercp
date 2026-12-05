@@ -37,7 +37,7 @@ public static class AppUpdaterService
     private static HttpClient CreateHttpClient()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("GamerCP-Updater/1.1.17");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("GamerCP-Updater/1.1.18");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
     }

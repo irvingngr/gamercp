@@ -10,11 +10,6 @@ namespace GamerCP.Windows;
 
 public partial class TrayHoverPopupWindow : Window
 {
-    private static readonly Geometry LaptopIconGeo = Geometry.Parse("M2.5,3.5 H13.5 V10.5 H2.5 Z M1,12 H15");
-    private static readonly Geometry RamIconGeo = Geometry.Parse("M2,5 H14 V11 H2 Z M4,7 V9 M7,7 V9 M10,7 V9 M12,7 V9 M4,11 V13 M8,11 V13 M12,11 V13");
-
-    private Color _accent = Color.FromRgb(56, 189, 248);
-
     public TrayHoverPopupWindow()
     {
         InitializeComponent();
@@ -27,11 +22,17 @@ public partial class TrayHoverPopupWindow : Window
 
     public void SetAccentColor(Color accent)
     {
-        _accent = accent;
         CardBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, accent.R, accent.G, accent.B));
     }
 
-    public void UpdateData(HardwareSnapshot? m, bool blockerRunning, int blockedCount, bool overlayEnabled, int activeModsCount, bool isSpanish)
+    public void UpdateData(
+        HardwareSnapshot? m,
+        IReadOnlyList<ConnectedBatteryInfo>? batteries,
+        bool blockerRunning,
+        int blockedCount,
+        bool overlayEnabled,
+        int activeModsCount,
+        bool isSpanish)
     {
         // Status pill (Blocker ON / OFF)
         if (blockerRunning)
@@ -61,42 +62,8 @@ public partial class TrayHoverPopupWindow : Window
             TelemetryLineText.Text = "CPU 0% · GPU 0% · RAM 0%";
         }
 
-        // Primary progress bar row: Laptop Battery if present, otherwise RAM usage
-        var power = Forms.SystemInformation.PowerStatus;
-        bool hasBattery = (power.BatteryChargeStatus & Forms.BatteryChargeStatus.NoSystemBattery) == 0
-                          && power.BatteryLifePercent >= 0f && power.BatteryLifePercent <= 1f;
-
-        if (hasBattery)
-        {
-            int pct = Math.Clamp((int)Math.Round(power.BatteryLifePercent * 100), 0, 100);
-            bool plugged = power.PowerLineStatus == Forms.PowerLineStatus.Online;
-            PrimaryRowIcon.Data = LaptopIconGeo;
-            PrimaryRowIcon.Stroke = new SolidColorBrush(_accent);
-            PrimaryRowLabel.Text = plugged
-                ? (isSpanish ? "Portátil (AC)" : "Laptop (AC)")
-                : (isSpanish ? "Portátil" : "Laptop");
-            PrimaryRowValue.Text = $"{pct}%";
-            PrimaryBarFill.Width = Math.Max(4, 46.0 * pct / 100.0);
-            PrimaryBarFill.Background = new SolidColorBrush(
-                pct >= 65 ? Color.FromRgb(52, 211, 153)
-                : pct >= 25 ? Color.FromRgb(245, 158, 11)
-                : Color.FromRgb(248, 113, 113));
-        }
-        else
-        {
-            int ramPct = m != null ? Math.Clamp((int)Math.Round(m.RamPercent), 0, 100) : 0;
-            PrimaryRowIcon.Data = RamIconGeo;
-            PrimaryRowIcon.Stroke = new SolidColorBrush(_accent);
-            PrimaryRowLabel.Text = m != null && m.RamTotalGb > 0
-                ? $"RAM ({m.RamUsedGb:F1} / {m.RamTotalGb:F0} GB)"
-                : "RAM";
-            PrimaryRowValue.Text = $"{ramPct}%";
-            PrimaryBarFill.Width = Math.Max(4, 46.0 * ramPct / 100.0);
-            PrimaryBarFill.Background = new SolidColorBrush(
-                ramPct < 70 ? Color.FromRgb(52, 211, 153)
-                : ramPct < 88 ? Color.FromRgb(245, 158, 11)
-                : Color.FromRgb(248, 113, 113));
-        }
+        // Connected device batteries (Laptop, Gamepads, Headsets, Mice, Keyboards — or RAM fallback on desktop)
+        TrayBatteryRowHelper.PopulateBatteryRows(BatteriesPanel, batteries, m, isSpanish, includeLeftCheckIndent: false);
 
         // Secondary info row
         string fpsText = m != null && m.Fps >= 1 ? $"{m.Fps:F0} FPS" : (overlayEnabled ? "HUD ON" : "HUD OFF");
@@ -135,9 +102,13 @@ public partial class TrayHoverPopupWindow : Window
             Show();
             UpdateLayout();
         }
+        else
+        {
+            UpdateLayout();
+        }
 
-        double w = ActualWidth > 10 ? ActualWidth : 332;
-        double h = ActualHeight > 10 ? ActualHeight : 152;
+        double w = ActualWidth > 10 ? ActualWidth : 356;
+        double h = ActualHeight > 10 ? ActualHeight : 168;
 
         double waLeft = wa.Left / dpiX;
         double waTop = wa.Top / dpiY;

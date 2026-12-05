@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private readonly HostsFileService _hostsService = new();
     private readonly FirewallService _firewallService = new();
     private readonly HardwareMonitorService _hwMonitor = new();
+    private readonly DeviceBatteryMonitorService _batteryMonitor = new();
     private readonly ProcessBlockerEngine _engine;
     private readonly LocalizationService _loc = LocalizationService.Instance;
 
@@ -115,6 +116,16 @@ public partial class MainWindow : Window
         _loc.LanguageChanged += OnLanguageChanged;
 
         _hwMonitor.MetricsUpdated += OnHardwareMetricsUpdated;
+        _batteryMonitor.BatteriesUpdated += batteries => Dispatcher.BeginInvoke(() =>
+        {
+            if (_trayHoverPopup.IsVisible)
+            {
+                RefreshTrayHoverPopupData(_lastHwSnap);
+                _trayHoverPopup.ShowNearCursor(_lastTrayCursorPx);
+            }
+            if (_trayContextMenu.IsVisible)
+                _trayContextMenu.UpdateLiveBatteries(batteries, _lastHwSnap);
+        });
         _hwMonitor.AlertTriggered += msg => Dispatcher.InvokeAsync(() =>
         {
             LogActivity(msg);
@@ -243,9 +254,10 @@ public partial class MainWindow : Window
         if (_state.Preferences.StartMonitoringOnAppStart)
             _engine.Start();
 
-        // Start Hardware Monitor + ETW FPS Engine
+        // Start Hardware Monitor + ETW FPS Engine + Connected Device Battery Monitor
         _hwMonitor.Configure(_state.Preferences);
         _hwMonitor.Start();
+        _batteryMonitor.Start();
 
         // Restore FPS Overlay & Active Windows Mods
         _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
@@ -265,8 +277,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.17 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.17 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.18 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.18 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
 
         // Silent background check for newer GitHub releases (non-blocking)
         _ = Task.Run(async () =>
@@ -2291,6 +2303,7 @@ public partial class MainWindow : Window
                     {
                         DismissTrayHoverPopup();
                         _trayContextMenu.ShowAtCursor(pos, BuildTrayMenuSnapshot());
+                        _batteryMonitor.TriggerRefreshAsync();
                     });
                 }
             };
@@ -2343,8 +2356,11 @@ public partial class MainWindow : Window
         // Brief dwell threshold (~160ms) so fast cursor swipes across the taskbar never flicker
         if (msHovering >= 160)
         {
+            bool wasVisible = _trayHoverPopup.IsVisible;
             RefreshTrayHoverPopupData(_lastHwSnap);
             _trayHoverPopup.ShowNearCursor(_lastTrayCursorPx);
+            if (!wasVisible)
+                _batteryMonitor.TriggerRefreshAsync();
         }
     }
 
@@ -2366,6 +2382,7 @@ public partial class MainWindow : Window
 
         _trayHoverPopup.UpdateData(
             m,
+            _batteryMonitor.GetCachedBatteries(),
             _engine.IsRunning,
             blockedCount,
             _state.Preferences.Overlay.Enabled,
@@ -2380,8 +2397,9 @@ public partial class MainWindow : Window
         return new TrayMenuSnapshot
         {
             Hardware = _lastHwSnap,
+            Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.17",
+            VersionText = "v1.1.18",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,
@@ -2484,6 +2502,7 @@ public partial class MainWindow : Window
 
         try { _engine.Dispose(); } catch { }
         try { _hwMonitor.Dispose(); } catch { }
+        try { _batteryMonitor.Dispose(); } catch { }
         try { _translucentMod.Dispose(); } catch { }
         try { _taskbarHoverMod.Dispose(); } catch { }
         try { _mediaIsland.StopMod(); _mediaIsland.Close(); } catch { }

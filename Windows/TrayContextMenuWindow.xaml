@@ -76,7 +76,7 @@
 
     <Grid Margin="10">
         <Border x:Name="MenuCardBorder"
-                Width="278"
+                Width="296"
                 Background="#F50D1322"
                 BorderBrush="#354663"
                 BorderThickness="1"
@@ -140,7 +140,7 @@
                                    VerticalAlignment="Center"/>
                         <TextBlock x:Name="TxtVersionBadge"
                                    Grid.Column="3"
-                                   Text="v1.1.17"
+                                   Text="v1.1.18"
                                    Foreground="#64748B"
                                    FontSize="11.5"
                                    VerticalAlignment="Center"/>
@@ -171,58 +171,8 @@
 
                 <Rectangle Height="1" Fill="#1E2B45" Margin="6,6,6,6"/>
 
-                <!-- Live System Status Row (Laptop Battery or RAM Pill Bar) -->
-                <Grid Margin="10,4,10,4" MouseEnter="CloseSubmenuOnEnter">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="18"/>
-                        <ColumnDefinition Width="24"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="38"/>
-                    </Grid.ColumnDefinitions>
-
-                    <Path x:Name="MenuStatusIcon"
-                          Grid.Column="1"
-                          Data="M2.5,3.5 H13.5 V10.5 H2.5 Z M1,12 H15"
-                          Stroke="#38BDF8"
-                          StrokeThickness="1.4"
-                          StrokeStartLineCap="Round"
-                          StrokeEndLineCap="Round"
-                          Width="15" Height="15"
-                          Stretch="Uniform"
-                          HorizontalAlignment="Left"
-                          VerticalAlignment="Center"/>
-
-                    <TextBlock x:Name="MenuStatusLabel"
-                               Grid.Column="2"
-                               Text="Laptop"
-                               Foreground="#E2E8F0"
-                               FontSize="12.5"
-                               VerticalAlignment="Center"/>
-
-                    <Border Grid.Column="3"
-                            Width="44" Height="6"
-                            Background="#1E2B45"
-                            CornerRadius="3"
-                            VerticalAlignment="Center"
-                            Margin="0,0,8,0"
-                            ClipToBounds="True">
-                        <Border x:Name="MenuStatusBarFill"
-                                HorizontalAlignment="Left"
-                                Width="24" Height="6"
-                                Background="#F59E0B"
-                                CornerRadius="3"/>
-                    </Border>
-
-                    <TextBlock x:Name="MenuStatusValue"
-                               Grid.Column="4"
-                               Text="100%"
-                               Foreground="#F8FAFC"
-                               FontSize="12.5"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Right"
-                               VerticalAlignment="Center"/>
-                </Grid>
+                <!-- Dynamic Connected Devices & Batteries (Laptop, Controllers, Headsets, Mice, Keyboards, or Desktop RAM fallback) -->
+                <StackPanel x:Name="MenuBatteriesPanel" Margin="0,1,0,1" MouseEnter="CloseSubmenuOnEnter"/>
 
                 <Rectangle Height="1" Fill="#1E2B45" Margin="6,6,6,6"/>
 

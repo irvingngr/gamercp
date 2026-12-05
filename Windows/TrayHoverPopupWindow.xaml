@@ -12,7 +12,7 @@
         Focusable="False">
     <Grid Margin="10">
         <Border x:Name="CardBorder"
-                Width="312"
+                Width="336"
                 Background="#F20D1322"
                 BorderBrush="#425574"
                 BorderThickness="1"
@@ -82,67 +82,13 @@
                     </StackPanel>
                 </Border>
 
-                <Rectangle Height="1" Fill="#1E2B45" Margin="0,0,0,9"/>
+                <Rectangle Height="1" Fill="#1E2B45" Margin="0,0,0,8"/>
 
-                <!-- Row 1: Battery (on Laptop) or RAM Bar (on Desktop) -->
-                <Grid x:Name="PrimaryBarRow" Margin="0,0,0,6">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="42"/>
-                    </Grid.ColumnDefinitions>
+                <!-- Dynamic Connected Devices & Batteries (Laptop, Controllers, Headsets, Mice, Keyboards, or Desktop RAM fallback) -->
+                <StackPanel x:Name="BatteriesPanel" Margin="0,0,0,6"/>
 
-                    <!-- Laptop / Memory Vector Icon -->
-                    <Path x:Name="PrimaryRowIcon"
-                          Grid.Column="0"
-                          Data="M2.5,3.5 H13.5 V10.5 H2.5 Z M1,12 H15"
-                          Stroke="#38BDF8"
-                          StrokeThickness="1.4"
-                          StrokeStartLineCap="Round"
-                          StrokeEndLineCap="Round"
-                          StrokeLineJoin="Round"
-                          Width="15" Height="15"
-                          Stretch="Uniform"
-                          Margin="0,0,10,0"
-                          VerticalAlignment="Center"/>
-
-                    <TextBlock x:Name="PrimaryRowLabel"
-                               Grid.Column="1"
-                               Text="Laptop"
-                               Foreground="#E2E8F0"
-                               FontFamily="Segoe UI"
-                               FontSize="12.5"
-                               VerticalAlignment="Center"/>
-
-                    <!-- Mini Rounded Pill Bar -->
-                    <Border Grid.Column="2"
-                            Width="46" Height="6"
-                            Background="#1E2B45"
-                            CornerRadius="3"
-                            VerticalAlignment="Center"
-                            Margin="0,0,10,0"
-                            ClipToBounds="True">
-                        <Border x:Name="PrimaryBarFill"
-                                HorizontalAlignment="Left"
-                                Width="24" Height="6"
-                                Background="#F59E0B"
-                                CornerRadius="3"/>
-                    </Border>
-
-                    <TextBlock x:Name="PrimaryRowValue"
-                               Grid.Column="3"
-                               Text="100%"
-                               Foreground="#F8FAFC"
-                               FontFamily="Segoe UI"
-                               FontSize="12.5"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Right"
-                               VerticalAlignment="Center"/>
-                </Grid>
-
-                <!-- Row 2: Live Blocked Count & Active Mods Summary -->
-                <Grid>
+                <!-- Secondary Info Row: Live Blocked Count & Active Mods Summary -->
+                <Grid Margin="0,2,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -170,7 +116,7 @@
 
                     <TextBlock x:Name="SecondaryRowValue"
                                Grid.Column="2"
-                               Text="0 · v1.1.17"
+                               Text="0 · v1.1.18"
                                Foreground="#94A3B8"
                                FontFamily="Segoe UI"
                                FontSize="11.5"

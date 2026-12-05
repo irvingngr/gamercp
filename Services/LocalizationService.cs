@@ -29,7 +29,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.1.17 Panel de Control Gamer" : "v1.1.17 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.18 Panel de Control Gamer" : "v1.1.18 Gamer Control Panel";
     public string HeaderUpdateTooltip => IsSpanish
         ? "Nueva versión disponible en GitHub — Clic para descargar y actualizar automáticamente"
         : "New version available on GitHub — Click to download and update automatically";
@@ -297,7 +297,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
     // About
-    public string AboutHeaderTitle => "Gamer CP v1.1.17 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.18 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
@@ -312,7 +312,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.1.17";
+    public string CardVersionTitle => "v1.1.18";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";

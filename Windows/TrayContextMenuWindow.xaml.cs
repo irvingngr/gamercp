@@ -23,8 +23,9 @@ namespace GamerCP.Windows;
 public sealed class TrayMenuSnapshot
 {
     public HardwareSnapshot? Hardware { get; init; }
+    public IReadOnlyList<ConnectedBatteryInfo> Batteries { get; init; } = Array.Empty<ConnectedBatteryInfo>();
     public bool IsSpanish { get; init; }
-    public string VersionText { get; init; } = "v1.1.17";
+    public string VersionText { get; init; } = "v1.1.18";
     public string? AvailableUpdateTag { get; init; }
 
     public bool BlockerRunning { get; init; }
@@ -44,12 +45,9 @@ public partial class TrayContextMenuWindow : Window
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
-    private static readonly Geometry LaptopIconGeo = Geometry.Parse("M2.5,3.5 H13.5 V10.5 H2.5 Z M1,12 H15");
-    private static readonly Geometry RamIconGeo = Geometry.Parse("M2,5 H14 V11 H2 Z M4,7 V9 M7,7 V9 M10,7 V9 M12,7 V9 M4,11 V13 M8,11 V13 M12,11 V13");
     private static readonly Geometry CheckGeo = Geometry.Parse("M2,6.5 L5.2,9.8 L11.5,3");
 
     private TrayMenuSnapshot _snap = new();
-    private Color _accent = Color.FromRgb(56, 189, 248);
     private string _activeSubmenuKey = string.Empty;
 
     public event Action? OpenAppRequested;
@@ -74,7 +72,6 @@ public partial class TrayContextMenuWindow : Window
 
     public void SetAccentColor(Color accent)
     {
-        _accent = accent;
         Resources["TrayRowHoverBrush"] = new SolidColorBrush(Color.FromArgb(0x2E, accent.R, accent.G, accent.B));
         var borderBrush = new SolidColorBrush(Color.FromArgb(0x55, accent.R, accent.G, accent.B));
         MenuCardBorder.BorderBrush = borderBrush;
@@ -119,8 +116,8 @@ public partial class TrayContextMenuWindow : Window
             UpdateLayout();
         }
 
-        double w = ActualWidth > 10 ? ActualWidth : 298;
-        double h = ActualHeight > 10 ? ActualHeight : 420;
+        double w = ActualWidth > 10 ? ActualWidth : 316;
+        double h = ActualHeight > 10 ? ActualHeight : 430;
 
         double waLeft = wa.Left / dpiX;
         double waTop = wa.Top / dpiY;
@@ -161,6 +158,12 @@ public partial class TrayContextMenuWindow : Window
         }
     }
 
+    public void UpdateLiveBatteries(IReadOnlyList<ConnectedBatteryInfo> batteries, HardwareSnapshot? hw)
+    {
+        if (!IsVisible) return;
+        TrayBatteryRowHelper.PopulateBatteryRows(MenuBatteriesPanel, batteries, hw, _snap.IsSpanish, includeLeftCheckIndent: true);
+    }
+
     public void Dismiss()
     {
         _activeSubmenuKey = string.Empty;
@@ -189,37 +192,8 @@ public partial class TrayContextMenuWindow : Window
         TxtVersionBadge.Text = s.VersionText;
         TxtQuickJump.Text = es ? "Ir a Sección..." : "Quick Jump...";
 
-        // System status row (Battery on laptop, RAM on desktop)
-        var power = Forms.SystemInformation.PowerStatus;
-        bool hasBattery = (power.BatteryChargeStatus & Forms.BatteryChargeStatus.NoSystemBattery) == 0
-                          && power.BatteryLifePercent >= 0f && power.BatteryLifePercent <= 1f;
-
-        if (hasBattery)
-        {
-            int pct = Math.Clamp((int)Math.Round(power.BatteryLifePercent * 100), 0, 100);
-            MenuStatusIcon.Data = LaptopIconGeo;
-            MenuStatusIcon.Stroke = new SolidColorBrush(_accent);
-            MenuStatusLabel.Text = es ? "Portátil" : "Laptop";
-            MenuStatusValue.Text = $"{pct}%";
-            MenuStatusBarFill.Width = Math.Max(4, 44.0 * pct / 100.0);
-            MenuStatusBarFill.Background = new SolidColorBrush(
-                pct >= 65 ? Color.FromRgb(52, 211, 153)
-                : pct >= 25 ? Color.FromRgb(245, 158, 11)
-                : Color.FromRgb(248, 113, 113));
-        }
-        else
-        {
-            int ramPct = s.Hardware != null ? Math.Clamp((int)Math.Round(s.Hardware.RamPercent), 0, 100) : 0;
-            MenuStatusIcon.Data = RamIconGeo;
-            MenuStatusIcon.Stroke = new SolidColorBrush(_accent);
-            MenuStatusLabel.Text = "RAM";
-            MenuStatusValue.Text = $"{ramPct}%";
-            MenuStatusBarFill.Width = Math.Max(4, 44.0 * ramPct / 100.0);
-            MenuStatusBarFill.Background = new SolidColorBrush(
-                ramPct < 70 ? Color.FromRgb(52, 211, 153)
-                : ramPct < 88 ? Color.FromRgb(245, 158, 11)
-                : Color.FromRgb(248, 113, 113));
-        }
+        // Connected device batteries (Laptop, Gamepads, Headsets, Mice, Keyboards — or RAM fallback on desktop)
+        TrayBatteryRowHelper.PopulateBatteryRows(MenuBatteriesPanel, s.Batteries, s.Hardware, es, includeLeftCheckIndent: true);
 
         // Blocker row
         TxtBlocker.Text = es ? "Motor de Bloqueo" : "Process Blocker";
