@@ -46,12 +46,14 @@ public partial class MainWindow : Window
     private readonly ProcessBlockerEngine _engine;
     private readonly LocalizationService _loc = LocalizationService.Instance;
 
-    // 4 Native Zero-Injection Windows Mods + Floating FPS Overlay
+    // 4 Native Zero-Injection Windows Mods + Floating FPS Overlay + Custom WPF System Tray Flyouts
     private readonly TranslucentWindowsMod _translucentMod = new();
     private readonly TaskbarHoverFadeMod _taskbarHoverMod = new();
     private readonly FpsOverlayWindow _fpsOverlay = new();
     private readonly MediaIslandWindow _mediaIsland = new();
     private readonly GamerDockWindow _gamerDock = new();
+    private readonly TrayHoverPopupWindow _trayHoverPopup = new();
+    private readonly TrayContextMenuWindow _trayContextMenu = new();
 
     private readonly bool _isWindowsStartupLaunch;
     private SplashScreen? _splash;
@@ -83,26 +85,17 @@ public partial class MainWindow : Window
     private BlockedTaskItem? _editingSingleTask;
     private string? _modalPreferredGroupId;
 
-    // Expanded System Tray controls
+    // Expanded System Tray controls (custom WPF hover popup + dark rounded context menu)
     private Forms.NotifyIcon? _trayIcon;
-    private Forms.ToolStripMenuItem? _trayStatusHeader;
-    private Forms.ToolStripMenuItem? _trayOpenItem;
-    private Forms.ToolStripMenuItem? _trayToggleBlockerItem;
-    private Forms.ToolStripMenuItem? _trayToggleOverlayItem;
-    private Forms.ToolStripMenuItem? _trayLockOverlayItem;
-    private Forms.ToolStripMenuItem? _trayLockIslandItem;
-    private Forms.ToolStripMenuItem? _trayModTranslucentItem;
-    private Forms.ToolStripMenuItem? _trayModTaskbarHoverItem;
-    private Forms.ToolStripMenuItem? _trayModIslandItem;
-    private Forms.ToolStripMenuItem? _trayModDockItem;
-    private Forms.ToolStripMenuItem? _trayCheckUpdatesItem;
-    private Forms.ToolStripMenuItem? _trayExitItem;
+    private DispatcherTimer? _trayHoverTimer;
+    private DateTime _lastTrayMouseMoveUtc = DateTime.MinValue;
+    private DateTime _trayHoverEnterUtc = DateTime.MinValue;
+    private System.Drawing.Point _lastTrayCursorPx;
 
     // Self-updater & CPU MSR driver state
     private UpdateCheckResult? _availableUpdate;
     private bool _isUpdating;
     private bool _pawnIoInstalled = HardwareMonitorService.IsPawnIoInstalled();
-    private string _lastTrayTooltip = string.Empty;
     private HardwareSnapshot? _lastHwSnap;
 
     public MainWindow(bool isWindowsStartupLaunch = false, SplashScreen? splash = null)
@@ -272,8 +265,8 @@ public partial class MainWindow : Window
         UpdateTrayCheckStates();
 
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.16 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.16 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"Gamer CP v1.1.17 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
+            : $"Gamer CP v1.1.17 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
 
         // Silent background check for newer GitHub releases (non-blocking)
         _ = Task.Run(async () =>
@@ -543,9 +536,10 @@ public partial class MainWindow : Window
             StatusBarTelemetryText.Text = $"CPU {m.CpuLoadPercent:F0}% · GPU {m.GpuLoadPercent:F0}% · RAM {m.RamPercent:F0}% ({m.RamUsedGb:F1}/{m.RamTotalGb:F0} GB) · FPS {fpsShort}";
 
             _lastHwSnap = m;
-            if (_trayStatusHeader != null)
-                _trayStatusHeader.Text = $"CPU {m.CpuLoadPercent:F0}% · GPU {m.GpuLoadPercent:F0}% · RAM {m.RamPercent:F0}% · {fpsShort} FPS";
-            UpdateTrayHoverTooltip(m);
+            if (_trayHoverPopup.IsVisible)
+                RefreshTrayHoverPopupData(m);
+            if (_trayContextMenu.IsVisible)
+                _trayContextMenu.UpdateLiveTelemetry(m);
 
             // Dashboard KPIs
             DashCpuPctText.Text = $"{m.CpuLoadPercent:F0}%";
@@ -2139,10 +2133,11 @@ public partial class MainWindow : Window
         HighlightThemeButton(BtnThemeCyan, themeName == "ArcticCyan", primaryAccent, borderAccent);
         HighlightThemeButton(BtnThemeWindowsAccent, themeName == "WindowsAccent", primaryAccent, borderAccent);
 
-        // Sync Media Controls & System Tray menu hover highlight with the active Crystal Appearance theme
+        // Sync Media Controls & custom WPF System Tray flyouts with the active Crystal Appearance theme
         var islandBgDark = System.Windows.Media.Color.FromRgb(GradStop3.Color.R, GradStop3.Color.G, GradStop3.Color.B);
         _mediaIsland.SetThemeColors(primaryAccent, islandBgDark);
-        TrayMenuStyler.SetAccentColor(primaryAccent);
+        _trayHoverPopup.SetAccentColor(primaryAccent);
+        _trayContextMenu.SetAccentColor(primaryAccent);
 
         _pendingAcrylicAlpha = a;
         _pendingAcrylicTintBgr = tintBgr;
@@ -2191,164 +2186,213 @@ public partial class MainWindow : Window
 
             icon ??= System.Drawing.SystemIcons.Application;
 
-            var menu = new Forms.ContextMenuStrip();
-
-            _trayStatusHeader = new Forms.ToolStripMenuItem("Gamer CP v1.1.16", TrayMenuStyler.CreateLogoMenuIcon(icon)) { Enabled = false };
-            _trayOpenItem = new Forms.ToolStripMenuItem(_loc.TrayOpenText, TrayMenuStyler.GetIcon(TrayIconKind.OpenApp), (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance))
+            // Wire custom dark WPF right-click menu events
+            _trayContextMenu.OpenAppRequested += BringToFrontFromSecondInstance;
+            _trayContextMenu.QuickJumpRequested += section =>
             {
-                Font = new System.Drawing.Font("Segoe UI", 9.5f, System.Drawing.FontStyle.Bold)
+                switch (section)
+                {
+                    case "Monitor": JumpToSection(NavMonitor); break;
+                    case "Blocked": JumpToSection(NavBlockedTasks); break;
+                    case "Hosts": JumpToSection(NavHosts); break;
+                    case "Startup": JumpToSection(NavStartup); break;
+                    case "Firewall": JumpToSection(NavFirewall); break;
+                    case "Mods": JumpToSection(NavWindowsMods); break;
+                    case "Preferences": JumpToSection(NavPreferences); break;
+                }
             };
-
-            _trayToggleBlockerItem = new Forms.ToolStripMenuItem(_loc.TrayBlockerToggle, TrayMenuStyler.GetIcon(TrayIconKind.Blocker), (_, _) => Dispatcher.Invoke(() => ToggleEngine_Click(this, new RoutedEventArgs())));
-            _trayToggleOverlayItem = new Forms.ToolStripMenuItem(_loc.TrayOverlayToggle, TrayMenuStyler.GetIcon(TrayIconKind.Overlay), (_, _) => Dispatcher.Invoke(ToggleFpsOverlay));
-            _trayLockOverlayItem = new Forms.ToolStripMenuItem(_loc.TrayOverlayLock, TrayMenuStyler.GetIcon(TrayIconKind.Lock), (_, _) => Dispatcher.Invoke(() =>
+            _trayContextMenu.ToggleBlockerRequested += () => ToggleEngine_Click(this, new RoutedEventArgs());
+            _trayContextMenu.ToggleOverlayRequested += ToggleFpsOverlay;
+            _trayContextMenu.SetOverlayLayoutRequested += mode =>
+            {
+                _state.Preferences.Overlay.LayoutMode = mode;
+                SyncOverlayControlsFromPrefs();
+                _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
+                SaveAllConfig();
+            };
+            _trayContextMenu.ToggleOverlayLockRequested += () =>
             {
                 _state.Preferences.Overlay.ClickThrough = !_state.Preferences.Overlay.ClickThrough;
                 SyncOverlayControlsFromPrefs();
                 _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
                 UpdateTrayCheckStates();
                 SaveAllConfig();
-            }));
-
-            // FPS Overlay Layout Submenu in Tray
-            var overlayLayoutMenu = new Forms.ToolStripMenuItem("FPS Overlay Layout", TrayMenuStyler.GetIcon(TrayIconKind.Layout));
-            void SetOverlayLayout(string mode)
-            {
-                Dispatcher.Invoke(() =>
-                {
-                    _state.Preferences.Overlay.LayoutMode = mode;
-                    SyncOverlayControlsFromPrefs();
-                    _fpsOverlay.ApplySettings(_state.Preferences.Overlay);
-                    SaveAllConfig();
-                });
-            }
-            overlayLayoutMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Horizontal (Full)", TrayMenuStyler.GetIcon(TrayIconKind.LayoutH), (_, _) => SetOverlayLayout("Horizontal")));
-            overlayLayoutMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Vertical (Full)", TrayMenuStyler.GetIcon(TrayIconKind.LayoutV), (_, _) => SetOverlayLayout("Vertical")));
-            overlayLayoutMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Compact Box (% Only)", TrayMenuStyler.GetIcon(TrayIconKind.LayoutBox), (_, _) => SetOverlayLayout("Compact")));
-            overlayLayoutMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Compact Bar (% Only)", TrayMenuStyler.GetIcon(TrayIconKind.LayoutBar), (_, _) => SetOverlayLayout("CompactHorizontal")));
-
-            _trayLockIslandItem = new Forms.ToolStripMenuItem(_loc.TrayIslandLock, TrayMenuStyler.GetIcon(TrayIconKind.Media), (_, _) => Dispatcher.Invoke(() =>
-            {
-                _state.Preferences.Mods.IslandClickThrough = !_state.Preferences.Mods.IslandClickThrough;
-                ModIslandClickThroughCheck.IsChecked = _state.Preferences.Mods.IslandClickThrough;
-                if (_state.Preferences.Mods.IslandMediaEnabled)
-                    _mediaIsland.ApplySettings(_state.Preferences.Mods, _state.Preferences.Mods.IslandClickThrough);
-                UpdateTrayCheckStates();
-                SaveAllConfig();
-            }));
-
-            // Windows Mods Submenu in Tray
-            var modsMenu = new Forms.ToolStripMenuItem(_loc.TrayModsMenu, TrayMenuStyler.GetIcon(TrayIconKind.Mods));
-            _trayModTranslucentItem = new Forms.ToolStripMenuItem("Translucent Windows", TrayMenuStyler.GetIcon(TrayIconKind.WindowGlass), (_, _) => Dispatcher.Invoke(() =>
-            {
-                ModTranslucentSwitch.IsChecked = !_state.Preferences.Mods.TranslucentWindowsEnabled;
-                ModTranslucentSwitch_Click(this, new RoutedEventArgs());
-            }));
-            _trayModTaskbarHoverItem = new Forms.ToolStripMenuItem("Taskbar Auto-Hide (Show on Hover)", TrayMenuStyler.GetIcon(TrayIconKind.Taskbar), (_, _) => Dispatcher.Invoke(() =>
-            {
-                ModTaskbarHoverSwitch.IsChecked = !_state.Preferences.Mods.TaskbarHoverFadeEnabled;
-                ModTaskbarHoverSwitch_Click(this, new RoutedEventArgs());
-            }));
-            _trayModIslandItem = new Forms.ToolStripMenuItem("Media Controls", TrayMenuStyler.GetIcon(TrayIconKind.Media), (_, _) => Dispatcher.Invoke(() =>
-            {
-                ModIslandMediaSwitch.IsChecked = !_state.Preferences.Mods.IslandMediaEnabled;
-                ModIslandMediaSwitch_Click(this, new RoutedEventArgs());
-            }));
-            _trayModDockItem = new Forms.ToolStripMenuItem("Taskbar Dock Animation (Gamer Dock)", TrayMenuStyler.GetIcon(TrayIconKind.Dock), (_, _) => Dispatcher.Invoke(() =>
-            {
-                ModDockSwitch.IsChecked = !_state.Preferences.Mods.GamerDockEnabled;
-                ModDockSwitch_Click(this, new RoutedEventArgs());
-            }));
-            modsMenu.DropDownItems.AddRange([_trayModTranslucentItem, _trayModTaskbarHoverItem, _trayModIslandItem, _trayModDockItem]);
-
-            // Quick Navigation Submenu in Tray (matches sidebar order)
-            var navMenu = new Forms.ToolStripMenuItem(_loc.TrayNavMenu, TrayMenuStyler.GetIcon(TrayIconKind.QuickJump));
-            navMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Hardware Monitor", TrayMenuStyler.GetIcon(TrayIconKind.Monitor), (_, _) => Dispatcher.Invoke(() => JumpToSection(NavMonitor))));
-            navMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Blocked Tasks", TrayMenuStyler.GetIcon(TrayIconKind.Blocker), (_, _) => Dispatcher.Invoke(() => JumpToSection(NavBlockedTasks))));
-            navMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Hosts Manager", TrayMenuStyler.GetIcon(TrayIconKind.Hosts), (_, _) => Dispatcher.Invoke(() => JumpToSection(NavHosts))));
-            navMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Windows Startup", TrayMenuStyler.GetIcon(TrayIconKind.Startup), (_, _) => Dispatcher.Invoke(() => JumpToSection(NavStartup))));
-            navMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Firewall Blocker", TrayMenuStyler.GetIcon(TrayIconKind.Firewall), (_, _) => Dispatcher.Invoke(() => JumpToSection(NavFirewall))));
-            navMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Windows Mods", TrayMenuStyler.GetIcon(TrayIconKind.Mods), (_, _) => Dispatcher.Invoke(() => JumpToSection(NavWindowsMods))));
-            navMenu.DropDownItems.Add(new Forms.ToolStripMenuItem("Preferences", TrayMenuStyler.GetIcon(TrayIconKind.Preferences), (_, _) => Dispatcher.Invoke(() => JumpToSection(NavPreferences))));
-
-            _trayCheckUpdatesItem = new Forms.ToolStripMenuItem(_loc.TrayCheckUpdates, TrayMenuStyler.GetIcon(TrayIconKind.Update), (_, _) => Dispatcher.Invoke(() =>
-            {
-                JumpToSection(NavAbout);
-                _ = CheckForUpdatesAsync(userInitiated: true);
-            }));
-            var kofiItem = new Forms.ToolStripMenuItem("Support me on Ko-fi", TrayMenuStyler.GetIcon(TrayIconKind.Kofi), (_, _) => OpenUrl(KofiUrl));
-            _trayExitItem = new Forms.ToolStripMenuItem(_loc.TrayExitText, TrayMenuStyler.GetIcon(TrayIconKind.Exit), (_, _) => Dispatcher.Invoke(ExitApplicationCleanly))
-            {
-                Tag = "danger"
             };
+            _trayContextMenu.ToggleModRequested += modKey =>
+            {
+                switch (modKey)
+                {
+                    case "Translucent":
+                        ModTranslucentSwitch.IsChecked = !_state.Preferences.Mods.TranslucentWindowsEnabled;
+                        ModTranslucentSwitch_Click(this, new RoutedEventArgs());
+                        break;
+                    case "TaskbarHover":
+                        ModTaskbarHoverSwitch.IsChecked = !_state.Preferences.Mods.TaskbarHoverFadeEnabled;
+                        ModTaskbarHoverSwitch_Click(this, new RoutedEventArgs());
+                        break;
+                    case "Media":
+                        ModIslandMediaSwitch.IsChecked = !_state.Preferences.Mods.IslandMediaEnabled;
+                        ModIslandMediaSwitch_Click(this, new RoutedEventArgs());
+                        break;
+                    case "MediaLock":
+                        _state.Preferences.Mods.IslandClickThrough = !_state.Preferences.Mods.IslandClickThrough;
+                        ModIslandClickThroughCheck.IsChecked = _state.Preferences.Mods.IslandClickThrough;
+                        if (_state.Preferences.Mods.IslandMediaEnabled)
+                            _mediaIsland.ApplySettings(_state.Preferences.Mods, _state.Preferences.Mods.IslandClickThrough);
+                        UpdateTrayCheckStates();
+                        SaveAllConfig();
+                        break;
+                    case "Dock":
+                        ModDockSwitch.IsChecked = !_state.Preferences.Mods.GamerDockEnabled;
+                        ModDockSwitch_Click(this, new RoutedEventArgs());
+                        break;
+                }
+            };
+            _trayContextMenu.CheckUpdatesRequested += () =>
+            {
+                if (_availableUpdate != null && _availableUpdate.IsUpdateAvailable)
+                    _ = ConfirmAndApplyUpdateAsync(_availableUpdate);
+                else
+                {
+                    JumpToSection(NavAbout);
+                    _ = CheckForUpdatesAsync(userInitiated: true);
+                }
+            };
+            _trayContextMenu.OpenKofiRequested += () => OpenUrl(KofiUrl);
+            _trayContextMenu.ExitAppRequested += ExitApplicationCleanly;
 
-            menu.Items.Add(_trayStatusHeader);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(_trayOpenItem);
-            menu.Items.Add(navMenu);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(_trayToggleBlockerItem);
-            menu.Items.Add(_trayToggleOverlayItem);
-            menu.Items.Add(overlayLayoutMenu);
-            menu.Items.Add(_trayLockOverlayItem);
-            menu.Items.Add(_trayLockIslandItem);
-            menu.Items.Add(modsMenu);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add(_trayCheckUpdatesItem);
-            menu.Items.Add(kofiItem);
-            menu.Items.Add(_trayExitItem);
+            // Hover watcher timer for the custom WPF TrayHoverPopupWindow
+            _trayHoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(85) };
+            _trayHoverTimer.Tick += TrayHoverTimer_Tick;
 
-            TrayMenuStyler.ApplyDarkModernStyle(menu);
-
+            // Leave Text empty & ContextMenuStrip null so native OS tooltip/WinForms menu never overlap our custom WPF flyouts
             _trayIcon = new Forms.NotifyIcon
             {
                 Icon = icon,
-                Text = "🎮 Gamer CP v1.1.16",
-                Visible = true,
-                ContextMenuStrip = menu
+                Text = string.Empty,
+                Visible = true
             };
-            _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(BringToFrontFromSecondInstance);
-            UpdateTrayHoverTooltip(_lastHwSnap);
+
+            _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(() =>
+            {
+                DismissTrayHoverPopup();
+                _trayContextMenu.Dismiss();
+                BringToFrontFromSecondInstance();
+            });
+
+            _trayIcon.MouseDown += (_, _) => Dispatcher.BeginInvoke(DismissTrayHoverPopup);
+
+            _trayIcon.MouseUp += (_, e) =>
+            {
+                if (e.Button == Forms.MouseButtons.Right)
+                {
+                    var pos = Forms.Control.MousePosition;
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        DismissTrayHoverPopup();
+                        _trayContextMenu.ShowAtCursor(pos, BuildTrayMenuSnapshot());
+                    });
+                }
+            };
+
+            _trayIcon.MouseMove += (_, _) =>
+            {
+                var pos = Forms.Control.MousePosition;
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_trayContextMenu.IsVisible)
+                    {
+                        DismissTrayHoverPopup();
+                        return;
+                    }
+
+                    _lastTrayCursorPx = pos;
+                    _lastTrayMouseMoveUtc = DateTime.UtcNow;
+                    if (_trayHoverEnterUtc == DateTime.MinValue)
+                        _trayHoverEnterUtc = DateTime.UtcNow;
+
+                    if (_trayHoverTimer != null && !_trayHoverTimer.IsEnabled)
+                        _trayHoverTimer.Start();
+                });
+            };
         }
         catch { }
     }
 
-    private void UpdateTrayHoverTooltip(HardwareSnapshot? m)
+    private void TrayHoverTimer_Tick(object? sender, EventArgs e)
     {
-        if (_trayIcon == null) return;
-        try
+        if (_trayContextMenu.IsVisible || Forms.Control.MouseButtons != Forms.MouseButtons.None)
         {
-            bool es = _loc.IsSpanish;
-            string blockerState = _engine.IsRunning ? "ON" : "OFF";
-            int blockedCount = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
-            string blockerLine = es
-                ? $"🛡 Bloqueo: {blockerState} ({blockedCount})"
-                : $"🛡 Blocker: {blockerState} ({blockedCount})";
-
-            string tip;
-            if (m != null)
-            {
-                string cpuTemp = m.CpuTempC.HasValue ? $" ({m.CpuTempC:F0}°C)" : "";
-                string gpuTemp = m.GpuTempC.HasValue ? $" ({m.GpuTempC:F0}°C)" : "";
-                string fps = m.Fps >= 1 ? $"{m.Fps:F0} FPS" : "— FPS";
-                tip = $"🎮 Gamer CP v1.1.16\n⚡ CPU: {m.CpuLoadPercent:F0}%{cpuTemp} · GPU: {m.GpuLoadPercent:F0}%{gpuTemp}\n💾 RAM: {m.RamPercent:F0}% ({m.RamUsedGb:F1}/{m.RamTotalGb:F0}GB) · {fps}\n{blockerLine}";
-            }
-            else
-            {
-                tip = $"🎮 Gamer CP v1.1.16\n{blockerLine}";
-            }
-
-            // .NET 8 NotifyIcon.Text supports up to 127 chars natively
-            if (tip.Length > 127)
-                tip = tip[..127];
-
-            if (!string.Equals(tip, _lastTrayTooltip, StringComparison.Ordinal))
-            {
-                _lastTrayTooltip = tip;
-                _trayIcon.Text = tip;
-            }
+            DismissTrayHoverPopup();
+            return;
         }
-        catch { }
+
+        var cur = Forms.Control.MousePosition;
+        int dx = Math.Abs(cur.X - _lastTrayCursorPx.X);
+        int dy = Math.Abs(cur.Y - _lastTrayCursorPx.Y);
+        double msSinceMove = (DateTime.UtcNow - _lastTrayMouseMoveUtc).TotalMilliseconds;
+        double msHovering = (DateTime.UtcNow - _trayHoverEnterUtc).TotalMilliseconds;
+
+        // Cursor moved away from the tray icon -> close popup immediately
+        if (dx > 26 || dy > 26 || (msSinceMove > 140 && (dx > 16 || dy > 16)))
+        {
+            DismissTrayHoverPopup();
+            return;
+        }
+
+        // Brief dwell threshold (~160ms) so fast cursor swipes across the taskbar never flicker
+        if (msHovering >= 160)
+        {
+            RefreshTrayHoverPopupData(_lastHwSnap);
+            _trayHoverPopup.ShowNearCursor(_lastTrayCursorPx);
+        }
+    }
+
+    private void DismissTrayHoverPopup()
+    {
+        _trayHoverEnterUtc = DateTime.MinValue;
+        _trayHoverTimer?.Stop();
+        _trayHoverPopup.HideSmooth();
+    }
+
+    private void RefreshTrayHoverPopupData(HardwareSnapshot? m)
+    {
+        int blockedCount = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
+        var mods = _state.Preferences.Mods;
+        int activeMods = (mods.TranslucentWindowsEnabled ? 1 : 0)
+                         + (mods.TaskbarHoverFadeEnabled ? 1 : 0)
+                         + (mods.IslandMediaEnabled ? 1 : 0)
+                         + (mods.GamerDockEnabled ? 1 : 0);
+
+        _trayHoverPopup.UpdateData(
+            m,
+            _engine.IsRunning,
+            blockedCount,
+            _state.Preferences.Overlay.Enabled,
+            activeMods,
+            _loc.IsSpanish);
+    }
+
+    private TrayMenuSnapshot BuildTrayMenuSnapshot()
+    {
+        var mods = _state.Preferences.Mods;
+        var ov = _state.Preferences.Overlay;
+        return new TrayMenuSnapshot
+        {
+            Hardware = _lastHwSnap,
+            IsSpanish = _loc.IsSpanish,
+            VersionText = "v1.1.17",
+            AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
+            BlockerRunning = _engine.IsRunning,
+            OverlayEnabled = ov.Enabled,
+            OverlayLocked = ov.ClickThrough,
+            OverlayLayoutMode = ov.LayoutMode,
+            ModTranslucent = mods.TranslucentWindowsEnabled,
+            ModTaskbarHover = mods.TaskbarHoverFadeEnabled,
+            ModMediaControls = mods.IslandMediaEnabled,
+            ModMediaLocked = mods.IslandClickThrough,
+            ModGamerDock = mods.GamerDockEnabled
+        };
     }
 
     private void JumpToSection(System.Windows.Controls.RadioButton nav)
@@ -2359,15 +2403,8 @@ public partial class MainWindow : Window
 
     private void UpdateTrayCheckStates()
     {
-        if (_trayToggleBlockerItem != null) _trayToggleBlockerItem.Checked = _engine.IsRunning;
-        if (_trayToggleOverlayItem != null) _trayToggleOverlayItem.Checked = _state.Preferences.Overlay.Enabled;
-        if (_trayLockOverlayItem != null) _trayLockOverlayItem.Checked = _state.Preferences.Overlay.ClickThrough;
-        if (_trayLockIslandItem != null) _trayLockIslandItem.Checked = _state.Preferences.Mods.IslandClickThrough;
-        if (_trayModTranslucentItem != null) _trayModTranslucentItem.Checked = _state.Preferences.Mods.TranslucentWindowsEnabled;
-        if (_trayModTaskbarHoverItem != null) _trayModTaskbarHoverItem.Checked = _state.Preferences.Mods.TaskbarHoverFadeEnabled;
-        if (_trayModIslandItem != null) _trayModIslandItem.Checked = _state.Preferences.Mods.IslandMediaEnabled;
-        if (_trayModDockItem != null) _trayModDockItem.Checked = _state.Preferences.Mods.GamerDockEnabled;
-        UpdateTrayHoverTooltip(_lastHwSnap);
+        if (_trayHoverPopup.IsVisible)
+            RefreshTrayHoverPopupData(_lastHwSnap);
     }
 
     // ==================== LANGUAGE, WINDOW CHROME & CLEAN EXIT ====================
@@ -2382,13 +2419,8 @@ public partial class MainWindow : Window
     private void OnLanguageChanged(string lang)
     {
         UpdateFlagVisual();
-        if (_trayOpenItem != null) _trayOpenItem.Text = _loc.TrayOpenText;
-        if (_trayCheckUpdatesItem != null) _trayCheckUpdatesItem.Text = _loc.TrayCheckUpdates;
-        if (_trayExitItem != null) _trayExitItem.Text = _loc.TrayExitText;
-        if (_trayToggleBlockerItem != null) _trayToggleBlockerItem.Text = _loc.TrayBlockerToggle;
-        if (_trayToggleOverlayItem != null) _trayToggleOverlayItem.Text = _loc.TrayOverlayToggle;
-        if (_trayLockOverlayItem != null) _trayLockOverlayItem.Text = _loc.TrayOverlayLock;
-        if (_trayLockIslandItem != null) _trayLockIslandItem.Text = _loc.TrayIslandLock;
+        if (_trayHoverPopup.IsVisible)
+            RefreshTrayHoverPopupData(_lastHwSnap);
 
         foreach (var g in _taskGroups) g.RefreshSummaries();
         foreach (var t in _ungroupedTasks) t.RefreshLocalization();
@@ -2456,6 +2488,9 @@ public partial class MainWindow : Window
         try { _taskbarHoverMod.Dispose(); } catch { }
         try { _mediaIsland.StopMod(); _mediaIsland.Close(); } catch { }
         try { _gamerDock.StopMod(); _gamerDock.Close(); } catch { }
+        try { _trayHoverTimer?.Stop(); } catch { }
+        try { _trayHoverPopup.Close(); } catch { }
+        try { _trayContextMenu.Close(); } catch { }
         try { _fpsOverlay.Close(); } catch { }
         try { if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); } } catch { }
     }

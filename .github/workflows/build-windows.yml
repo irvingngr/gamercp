@@ -39,14 +39,14 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.16_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.16_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.16-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.17_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.17_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.17-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.16-Windows-x64-Portable
-          path: publish/GamerCP-v1.1.16-win-x64-Portable.zip
+          name: GamerCP-v1.1.17-Windows-x64-Portable
+          path: publish/GamerCP-v1.1.17-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,10 +57,10 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - ✨ **Modern Dark Windows 11 System Tray Menu**: Replaced the legacy white WinForms menu with a sleek dark rounded-corner flyout (`DWMWA_WINDOW_CORNER_PREFERENCE`), custom anti-aliased colored vector icons on every menu & submenu item, clean emerald checkmarks (no harsh blue boxes), and rounded hover pills synced with your active Crystal Appearance / Windows Accent color.
-            - 📊 **Rich Live Mouse-Over Tray Tooltip**: Hovering over the Gamer CP tray icon now displays a crisp 4-line live telemetry summary (`🎮 Gamer CP`, `⚡ CPU & GPU % + °C`, `💾 RAM + Live FPS`, and `🛡 Blocker ON/OFF + blocked count`).
-            - 🔄 **1-Click Update**: Already on `v1.1.14` or `v1.1.15`? Just click **`⬇ v1.1.16`** in the top bar (or *About → Check for Updates*) to update automatically!
+            - 💎 **Custom WPF System Tray Hover Card**: Hovering over the Gamer CP tray icon now smoothly reveals a dark glass rounded WPF telemetry card (`CornerRadius=12`, soft drop shadow, theme-synced border) featuring the Gamer CP logo, `BLOCKER ON/OFF` status pill, live `CPU · GPU · RAM · °C / FPS` bar, mini Laptop Battery (or Desktop RAM) progress bar, and live blocked/mods summary.
+            - 🎛 **Custom WPF Dark Tray Context Menu & Submenus**: Replaced WinForms `ContextMenuStrip` with a bespoke dark WPF flyout menu (`TrayContextMenuWindow`) with live telemetry header, right-aligned version & status badges (`ON/OFF`, layout mode, active mods count), live mini battery/RAM bar, crisp colored vector icons, emerald checkmarks, theme-synced hover pills, crimson `Exit Gamer CP` hover highlight, and flicker-free dark WPF submenus (`Quick Jump`, `FPS Overlay`, `Windows Mods`).
+            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.16`? Click **`⬇ v1.1.17`** in the top bar (or *About → Check for Updates*) to update automatically!
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.16-win-x64-Portable.zip
-            publish/GamerCP_v1.1.16_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.17-win-x64-Portable.zip
+            publish/GamerCP_v1.1.17_Portable/GamerCP.exe
