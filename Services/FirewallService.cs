@@ -5,6 +5,13 @@ using GamerCP.Models;
 
 namespace GamerCP.Services;
 
+public enum FirewallBlockDirection
+{
+    Both,
+    OutboundOnly,
+    InboundOnly
+}
+
 /// <summary>
 /// Integrated Windows Firewall Blocker inspired by prince-jacob/FirewallBlocker_Win.
 /// Scans folders recursively for .exe files, inspects live Inbound/Outbound block rules,
@@ -68,16 +75,19 @@ public class FirewallService
         });
     }
 
-    public Task<List<FirewallExeItem>> GetManagedBlockedExecutablesAsync()
+    public Task<List<FirewallExeItem>> GetManagedBlockedExecutablesAsync(bool includeAllWindowsBlocks = true)
     {
         return Task.Run(() =>
         {
-            var blockedMap = QueryBlockedExecutablePaths(managedOnly: true);
+            var blockedMap = QueryBlockedExecutablePaths(managedOnly: !includeAllWindowsBlocks);
             var list = new List<FirewallExeItem>();
 
             foreach (var kv in blockedMap)
             {
                 string path = kv.Key;
+                if (!path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!kv.Value.Inbound && !kv.Value.Outbound) continue;
+
                 string name = Path.GetFileName(path);
                 list.Add(new FirewallExeItem
                 {
@@ -95,7 +105,14 @@ public class FirewallService
         });
     }
 
-    public Task<int> BlockExecutablesAsync(IEnumerable<FirewallExeItem> items)
+    public (bool Inbound, bool Outbound) GetExecutableStatus(string exePath)
+    {
+        if (string.IsNullOrWhiteSpace(exePath)) return (false, false);
+        var map = QueryBlockedExecutablePaths(managedOnly: false);
+        return map.TryGetValue(exePath, out var flags) ? flags : (false, false);
+    }
+
+    public Task<int> BlockExecutablesAsync(IEnumerable<FirewallExeItem> items, FirewallBlockDirection direction = FirewallBlockDirection.Both)
     {
         var list = items.Where(i => !string.IsNullOrWhiteSpace(i.FullPath)).ToList();
         return Task.Run(() =>
@@ -105,13 +122,17 @@ public class FirewallService
             {
                 if (!File.Exists(item.FullPath)) continue;
 
-                bool okIn = AddFirewallBlockRule(item.FullPath, inbound: true);
-                bool okOut = AddFirewallBlockRule(item.FullPath, inbound: false);
+                bool applyIn = direction is FirewallBlockDirection.Both or FirewallBlockDirection.InboundOnly;
+                bool applyOut = direction is FirewallBlockDirection.Both or FirewallBlockDirection.OutboundOnly;
+
+                bool okIn = applyIn && AddFirewallBlockRule(item.FullPath, inbound: true);
+                bool okOut = applyOut && AddFirewallBlockRule(item.FullPath, inbound: false);
+
                 if (okIn || okOut)
                 {
                     blockedCount++;
-                    item.IsInboundBlocked = okIn || item.IsInboundBlocked;
-                    item.IsOutboundBlocked = okOut || item.IsOutboundBlocked;
+                    if (okIn) item.IsInboundBlocked = true;
+                    if (okOut) item.IsOutboundBlocked = true;
                 }
             }
             return blockedCount;

@@ -29,7 +29,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.1.19 Panel de Control Gamer" : "v1.1.19 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.20 Panel de Control Gamer" : "v1.1.20 Gamer Control Panel";
     public string HeaderUpdateTooltip => IsSpanish
         ? "Nueva versión disponible en GitHub — Clic para descargar y actualizar automáticamente"
         : "New version available on GitHub — Click to download and update automatically";
@@ -66,7 +66,8 @@ public class LocalizationService : INotifyPropertyChanged
         : "Click to open full hardware inventory in My Rig";
     public string SessionSummaryHeader => IsSpanish ? "ESTADO EN VIVO" : "LIVE TELEMETRY";
     public string ActiveRulesLabel => IsSpanish ? "Grupos Activos" : "Active Groups";
-    public string BlockedCountLabel => IsSpanish ? "Bloqueados" : "Blocked";
+    public string BlockedCountLabel => IsSpanish ? "Tareas Bloqueadas" : "Blocked Tasks";
+    public string FirewallBlockedCountLabel => IsSpanish ? "Firewall Bloqueados" : "Firewall Blocked";
     public string SupportKofiBtn => IsSpanish ? "☕ Apóyame en Ko-fi" : "☕ Support me on Ko-fi";
 
     // Search Placeholders per Tab
@@ -171,10 +172,14 @@ public class LocalizationService : INotifyPropertyChanged
     public string FwScanFolderBtn => IsSpanish ? "🔍 Escanear" : "🔍 Scan Folder";
     public string FwAddSingleExeBtn => IsSpanish ? "＋ Archivo .exe" : "＋ Add .exe";
     public string FwLoadManagedBtn => IsSpanish ? "🛡 Ver Bloqueados" : "🛡 View Blocked";
+    public string FwRefreshBlockedBtn => IsSpanish ? "🔄 Ver Bloqueados" : "🔄 Reload Blocked";
     public string FwSelectAllBtn => IsSpanish ? "☑ Todo" : "☑ Select All";
     public string FwClearListBtn => IsSpanish ? "✖ Limpiar" : "✖ Clear List";
     public string FwBlockSelectedBtn => IsSpanish ? "🚫 Bloquear Seleccionados" : "🚫 Block Selected";
     public string FwRemoveBlockBtn => IsSpanish ? "✅ Quitar Bloqueo" : "✅ Remove Block";
+    public string FwDirectionBothLabel => IsSpanish ? "Entrada + Salida" : "In + Out (Both)";
+    public string FwDirectionOutboundLabel => IsSpanish ? "Solo Salida" : "Outbound Only";
+    public string FwDirectionInboundLabel => IsSpanish ? "Solo Entrada" : "Inbound Only";
     public string FwFolderPlaceholder => IsSpanish
         ? "Selecciona una carpeta de juegos o programas para escanear todos sus .exe..."
         : "Select a game or software folder to scan all .exe files...";
@@ -297,7 +302,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
     // About
-    public string AboutHeaderTitle => "Gamer CP v1.1.19 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.20 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
@@ -312,7 +317,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.1.19";
+    public string CardVersionTitle => "v1.1.20";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";

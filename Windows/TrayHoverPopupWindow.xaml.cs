@@ -29,7 +29,8 @@ public partial class TrayHoverPopupWindow : Window
         HardwareSnapshot? m,
         IReadOnlyList<ConnectedBatteryInfo>? batteries,
         bool blockerRunning,
-        int blockedCount,
+        int blockedTasksCount,
+        int firewallBlockedCount,
         bool overlayEnabled,
         int activeModsCount,
         bool isSpanish)
@@ -65,11 +66,11 @@ public partial class TrayHoverPopupWindow : Window
         // Connected device batteries (Laptop, Gamepads, Headsets, Mice, Keyboards — or RAM fallback on desktop)
         TrayBatteryRowHelper.PopulateBatteryRows(BatteriesPanel, batteries, m, isSpanish, includeLeftCheckIndent: false);
 
-        // Secondary info row
+        // Secondary info row (clearly separates Tasks Blocker vs Windows Firewall Blocker vs Active Mods)
         string fpsText = m != null && m.Fps >= 1 ? $"{m.Fps:F0} FPS" : (overlayEnabled ? "HUD ON" : "HUD OFF");
         SecondaryRowLabel.Text = isSpanish
-            ? $"Bloqueados: {blockedCount} · Mods: {activeModsCount}"
-            : $"Blocked: {blockedCount} · Mods: {activeModsCount}";
+            ? $"Tareas: {blockedTasksCount} · FW: {firewallBlockedCount} · Mods: {activeModsCount}"
+            : $"Tasks: {blockedTasksCount} · FW: {firewallBlockedCount} · Mods: {activeModsCount}";
         SecondaryRowValue.Text = fpsText;
     }
 

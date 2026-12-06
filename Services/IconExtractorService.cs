@@ -63,6 +63,26 @@ public static class IconExtractorService
         });
     }
 
+    public static void ResolveFirewallIconsInBackgroundAsync(IEnumerable<FirewallExeItem> items, Dispatcher dispatcher)
+    {
+        var list = items.ToList();
+        _ = Task.Run(() =>
+        {
+            foreach (var item in list)
+            {
+                try
+                {
+                    if (!string.IsNullOrWhiteSpace(item.FullPath) && File.Exists(item.FullPath))
+                    {
+                        var icon = GetIconForProcess(item.FileName, item.FullPath);
+                        dispatcher.InvokeAsync(() => item.Icon = icon, DispatcherPriority.Background);
+                    }
+                }
+                catch { }
+            }
+        });
+    }
+
     public static ImageSource GetIconForProcess(string processName, string? explicitPath = null)
     {
         string key = !string.IsNullOrWhiteSpace(explicitPath) ? explicitPath : processName;

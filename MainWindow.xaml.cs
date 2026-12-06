@@ -93,11 +93,14 @@ public partial class MainWindow : Window
     private DateTime _trayHoverEnterUtc = DateTime.MinValue;
     private System.Drawing.Point _lastTrayCursorPx;
 
-    // Self-updater & CPU MSR driver state
+    // Self-updater, Firewall count & CPU MSR driver state
     private UpdateCheckResult? _availableUpdate;
     private bool _isUpdating;
     private bool _pawnIoInstalled = HardwareMonitorService.IsPawnIoInstalled();
     private HardwareSnapshot? _lastHwSnap;
+    private int _firewallBlockedCount;
+    private bool _fwShowingFolderScan;
+    private bool _fwIsLoading;
 
     public MainWindow(bool isWindowsStartupLaunch = false, SplashScreen? splash = null)
     {
@@ -128,7 +131,8 @@ public partial class MainWindow : Window
         });
         _hwMonitor.AlertTriggered += msg => Dispatcher.InvokeAsync(() =>
         {
-            LogActivity(msg);
+            string prefix = _loc.IsSpanish ? "[Alerta]" : "[Alert]";
+            LogActivity($"{prefix} {msg}");
             if (_state.Preferences.ShowNotificationWhenBlocked)
                 _trayIcon?.ShowBalloonTip(2500, "Gamer CP", msg, Forms.ToolTipIcon.Warning);
         });
@@ -276,9 +280,12 @@ public partial class MainWindow : Window
         UpdateIslandStatusUi();
         UpdateTrayCheckStates();
 
+        int totalTaskBlocks = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
         LogActivity(_loc.IsSpanish
-            ? $"Gamer CP v1.1.19 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales)."
-            : $"Gamer CP v1.1.19 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks).");
+            ? $"[Sistema] Gamer CP v1.1.20 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
+            : $"[System] Gamer CP v1.1.20 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
+
+        _ = LoadBlockedFirewallExecutablesAsync(logToFeed: true, forceReplaceList: true);
 
         // Silent background check for newer GitHub releases (non-blocking)
         _ = Task.Run(async () =>
@@ -355,6 +362,9 @@ public partial class MainWindow : Window
         ViewAbout.Visibility = NavAbout.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
 
         UpdateSearchBarVisibilityAndPlaceholder();
+
+        if (NavFirewall.IsChecked == true && !_fwShowingFolderScan)
+            _ = LoadBlockedFirewallExecutablesAsync(logToFeed: false, forceReplaceList: true);
     }
 
     private MyRigInfo? _cachedRigInfo;
@@ -854,6 +864,9 @@ public partial class MainWindow : Window
         else _engine.Start();
         UpdateEngineStatusUi();
         UpdateTrayCheckStates();
+        LogActivity(_engine.IsRunning
+            ? (_loc.IsSpanish ? "[Tareas] Motor de bloqueo de procesos INICIADO." : "[Tasks] Process blocker engine STARTED.")
+            : (_loc.IsSpanish ? "[Tareas] Motor de bloqueo de procesos DETENIDO." : "[Tasks] Process blocker engine STOPPED."));
     }
 
     private void HeaderEngineToggleBtn_RightClick(object sender, MouseButtonEventArgs e)
@@ -876,8 +889,11 @@ public partial class MainWindow : Window
     {
         Dispatcher.InvokeAsync(() =>
         {
-            string tag = ev.WasMonitorOnly ? "MONITOR" : "BLOCKED";
-            LogActivity($"[{tag}] {ev.ProcessName} (PID {ev.Pid}) — {ev.Reason}");
+            string prefix = _loc.IsSpanish ? "[Tareas]" : "[Tasks]";
+            string tag = ev.WasMonitorOnly
+                ? "MONITOR"
+                : (_loc.IsSpanish ? "BLOQUEADO" : "BLOCKED");
+            LogActivity($"{prefix} [{tag}] {ev.ProcessName} (PID {ev.Pid}) — {ev.Reason}");
             if (_state.Preferences.ShowNotificationWhenBlocked && !ev.WasMonitorOnly)
                 _trayIcon?.ShowBalloonTip(1800, "Gamer CP", $"{ev.ProcessName} blocked ({ev.Reason})", Forms.ToolTipIcon.Info);
             UpdateCountersUi();
@@ -890,6 +906,9 @@ public partial class MainWindow : Window
     {
         int totalBlocked = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
         SideTotalBlockedText.Text = totalBlocked.ToString();
+        SideFirewallBlockedText.Text = _firewallBlockedCount.ToString();
+        if (_trayHoverPopup != null && _trayHoverPopup.IsVisible)
+            RefreshTrayHoverPopupData(_lastHwSnap);
     }
 
     private void QuickAddProcessBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -1003,6 +1022,9 @@ public partial class MainWindow : Window
         foreach (var t in _ungroupedTasks) t.BlockedCount = 0;
         UpdateCountersUi();
         SaveAllConfig();
+        LogActivity(_loc.IsSpanish
+            ? "[Tareas] Contadores de bloqueos de procesos reiniciados a 0."
+            : "[Tasks] Process block counters reset to 0.");
     }
 
     private void GroupToggle_Click(object sender, RoutedEventArgs e)
@@ -1272,6 +1294,79 @@ public partial class MainWindow : Window
         }
     }
 
+    private async Task LoadBlockedFirewallExecutablesAsync(bool logToFeed = false, bool forceReplaceList = true)
+    {
+        if (_fwIsLoading) return;
+        _fwIsLoading = true;
+        try
+        {
+            if (forceReplaceList)
+            {
+                _fwShowingFolderScan = false;
+                SetStatus(_loc.IsSpanish
+                    ? "Consultando reglas bloqueadas en Windows Firewall..."
+                    : "Loading Windows Firewall blocked executables...");
+            }
+
+            var blocked = await _firewallService.GetManagedBlockedExecutablesAsync(includeAllWindowsBlocks: true);
+            _firewallBlockedCount = blocked.Count;
+            UpdateCountersUi();
+
+            if (forceReplaceList)
+            {
+                _firewallItems.Clear();
+                foreach (var item in blocked)
+                    _firewallItems.Add(item);
+
+                IconExtractorService.ResolveFirewallIconsInBackgroundAsync(blocked, Dispatcher);
+            }
+
+            UpdateFirewallStatusSummary();
+
+            SetStatus(_loc.IsSpanish
+                ? $"Firewall: {_firewallBlockedCount} ejecutables bloqueados activos."
+                : $"Firewall: {_firewallBlockedCount} active blocked executables.");
+
+            if (logToFeed)
+            {
+                int bothCount = blocked.Count(i => i.IsInboundBlocked && i.IsOutboundBlocked);
+                int outOnly = blocked.Count(i => !i.IsInboundBlocked && i.IsOutboundBlocked);
+                int inOnly = blocked.Count(i => i.IsInboundBlocked && !i.IsOutboundBlocked);
+                LogActivity(_loc.IsSpanish
+                    ? $"[Firewall] {_firewallBlockedCount} ejecutable(s) bloqueados en Windows Firewall ({bothCount} Ambas, {outOnly} Salida, {inOnly} Entrada)."
+                    : $"[Firewall] {_firewallBlockedCount} executable(s) blocked in Windows Firewall ({bothCount} Both, {outOnly} Out, {inOnly} In).");
+            }
+        }
+        finally
+        {
+            _fwIsLoading = false;
+        }
+    }
+
+    private void UpdateFirewallStatusSummary()
+    {
+        if (FwStatusCountText == null) return;
+
+        int total = _firewallItems.Count;
+        int bothCount = _firewallItems.Count(i => i.IsInboundBlocked && i.IsOutboundBlocked);
+        int outOnly = _firewallItems.Count(i => !i.IsInboundBlocked && i.IsOutboundBlocked);
+        int inOnly = _firewallItems.Count(i => i.IsInboundBlocked && !i.IsOutboundBlocked);
+        int blockedInView = bothCount + outOnly + inOnly;
+
+        if (_fwShowingFolderScan)
+        {
+            FwStatusCountText.Text = _loc.IsSpanish
+                ? $"{total} .exe · {blockedInView} bloq. (Ambas:{bothCount} Sal:{outOnly} Ent:{inOnly})"
+                : $"{total} .exe · {blockedInView} blocked (Both:{bothCount} Out:{outOnly} In:{inOnly})";
+        }
+        else
+        {
+            FwStatusCountText.Text = _loc.IsSpanish
+                ? $"{blockedInView} bloqueados (Ambas:{bothCount} Sal:{outOnly} Ent:{inOnly})"
+                : $"{blockedInView} blocked (Both:{bothCount} Out:{outOnly} In:{inOnly})";
+        }
+    }
+
     private async void FwScanFolder_Click(object sender, RoutedEventArgs e)
     {
         string folder = FwFolderPathBox.Text.Trim();
@@ -1283,54 +1378,60 @@ public partial class MainWindow : Window
             return;
         }
 
+        _fwShowingFolderScan = true;
         SetStatus(_loc.IsSpanish ? "Escaneando archivos .exe y reglas de Firewall..." : "Scanning .exe files and Windows Firewall status...");
         var scanned = await _firewallService.ScanFolderAsync(folder);
         _firewallItems.Clear();
         foreach (var item in scanned) _firewallItems.Add(item);
-        FwStatusCountText.Text = $"{_firewallItems.Count} executables";
-        SetStatus(_loc.IsSpanish ? $"Escaneo completo: {_firewallItems.Count} ejecutables encontrados." : $"Scan complete: {_firewallItems.Count} executables found.");
+
+        IconExtractorService.ResolveFirewallIconsInBackgroundAsync(scanned, Dispatcher);
+        UpdateFirewallStatusSummary();
+
+        int blockedInFolder = scanned.Count(i => i.IsInboundBlocked || i.IsOutboundBlocked);
+        SetStatus(_loc.IsSpanish
+            ? $"Escaneo completo: {_firewallItems.Count} ejecutables encontrados ({blockedInFolder} bloqueados)."
+            : $"Scan complete: {_firewallItems.Count} executables found ({blockedInFolder} blocked).");
+        LogActivity(_loc.IsSpanish
+            ? $"[Firewall] Carpeta escaneada: {scanned.Count} .exe ({blockedInFolder} con bloqueo) en \"{folder}\"."
+            : $"[Firewall] Folder scanned: {scanned.Count} .exe ({blockedInFolder} blocked) in \"{folder}\".");
     }
 
-    private void FwAddSingleExe_Click(object sender, RoutedEventArgs e)
+    private async void FwAddSingleExe_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Executables (*.exe)|*.exe" };
         if (dlg.ShowDialog() == true)
         {
             if (!_firewallItems.Any(i => string.Equals(i.FullPath, dlg.FileName, StringComparison.OrdinalIgnoreCase)))
             {
-                _firewallItems.Add(new FirewallExeItem
+                var (inBlocked, outBlocked) = await Task.Run(() => _firewallService.GetExecutableStatus(dlg.FileName));
+                var item = new FirewallExeItem
                 {
                     IsSelected = true,
                     FileName = Path.GetFileName(dlg.FileName),
                     FullPath = dlg.FileName,
                     DirectoryPath = Path.GetDirectoryName(dlg.FileName) ?? string.Empty,
+                    IsInboundBlocked = inBlocked,
+                    IsOutboundBlocked = outBlocked,
                     Icon = IconExtractorService.GetIconForProcess(Path.GetFileName(dlg.FileName), dlg.FileName)
-                });
-                FwStatusCountText.Text = $"{_firewallItems.Count} executables";
+                };
+                _firewallItems.Add(item);
+                UpdateFirewallStatusSummary();
+                LogActivity(_loc.IsSpanish
+                    ? $"[Firewall] Ejecutable agregado a la lista: {item.FileName} ({item.StatusText})."
+                    : $"[Firewall] Executable added to list: {item.FileName} ({item.StatusText}).");
             }
         }
     }
 
     private async void FwLoadManaged_Click(object sender, RoutedEventArgs e)
     {
-        SetStatus(_loc.IsSpanish ? "Consultando reglas bloqueadas en Windows Firewall..." : "Loading managed Windows Firewall blocks...");
-        var blocked = await _firewallService.GetManagedBlockedExecutablesAsync();
-        _firewallItems.Clear();
-        foreach (var item in blocked) _firewallItems.Add(item);
-        FwStatusCountText.Text = $"{_firewallItems.Count} blocked";
-        SetStatus(_loc.IsSpanish ? $"{_firewallItems.Count} ejecutables bloqueados cargados." : $"Loaded {_firewallItems.Count} firewall-blocked executables.");
+        await LoadBlockedFirewallExecutablesAsync(logToFeed: true, forceReplaceList: true);
     }
 
     private void FwSelectAll_Click(object sender, RoutedEventArgs e)
     {
         bool anyUnchecked = _firewallItems.Any(i => !i.IsSelected);
         foreach (var i in _firewallItems) i.IsSelected = anyUnchecked;
-    }
-
-    private void FwClearList_Click(object sender, RoutedEventArgs e)
-    {
-        _firewallItems.Clear();
-        FwStatusCountText.Text = "0 executables";
     }
 
     private async void FwBlockSelected_Click(object sender, RoutedEventArgs e)
@@ -1342,10 +1443,30 @@ public partial class MainWindow : Window
             return;
         }
 
-        int count = await _firewallService.BlockExecutablesAsync(selected);
+        string dirTag = GetSelectedComboTag(FwBlockDirectionCombo, "Both");
+        FirewallBlockDirection direction = dirTag switch
+        {
+            "Outbound" or "OutboundOnly" => FirewallBlockDirection.OutboundOnly,
+            "Inbound" or "InboundOnly" => FirewallBlockDirection.InboundOnly,
+            _ => FirewallBlockDirection.Both
+        };
+
+        int count = await _firewallService.BlockExecutablesAsync(selected, direction);
+        await LoadBlockedFirewallExecutablesAsync(logToFeed: false, forceReplaceList: !_fwShowingFolderScan);
+        UpdateFirewallStatusSummary();
+
+        string dirLabel = direction switch
+        {
+            FirewallBlockDirection.OutboundOnly => _loc.IsSpanish ? "Solo Salida" : "Outbound Only",
+            FirewallBlockDirection.InboundOnly => _loc.IsSpanish ? "Solo Entrada" : "Inbound Only",
+            _ => _loc.IsSpanish ? "Entrada y Salida" : "Inbound & Outbound"
+        };
+        string sampleNames = string.Join(", ", selected.Take(3).Select(i => i.FileName));
+        if (selected.Count > 3) sampleNames += $" +{selected.Count - 3}";
+
         string msg = _loc.IsSpanish
-            ? $"Firewall: {count} ejecutable(s) bloqueados (Entrada y Salida)."
-            : $"Firewall: {count} executable(s) blocked (Inbound & Outbound).";
+            ? $"[Firewall] {count} ejecutable(s) bloqueados ({dirLabel}): {sampleNames}."
+            : $"[Firewall] {count} executable(s) blocked ({dirLabel}): {sampleNames}.";
         SetStatus(msg);
         LogActivity(msg);
     }
@@ -1359,10 +1480,16 @@ public partial class MainWindow : Window
             return;
         }
 
+        string sampleNames = string.Join(", ", selected.Take(3).Select(i => i.FileName));
+        if (selected.Count > 3) sampleNames += $" +{selected.Count - 3}";
+
         int count = await _firewallService.RemoveBlocksAsync(selected);
+        await LoadBlockedFirewallExecutablesAsync(logToFeed: false, forceReplaceList: !_fwShowingFolderScan);
+        UpdateFirewallStatusSummary();
+
         string msg = _loc.IsSpanish
-            ? $"Firewall: bloqueo eliminado de {count} ejecutable(s)."
-            : $"Firewall: removed block rules for {count} executable(s).";
+            ? $"[Firewall] Bloqueo eliminado de {count} ejecutable(s): {sampleNames}."
+            : $"[Firewall] Removed block rules for {count} executable(s): {sampleNames}.";
         SetStatus(msg);
         LogActivity(msg);
     }
@@ -2385,6 +2512,7 @@ public partial class MainWindow : Window
             _batteryMonitor.GetCachedBatteries(),
             _engine.IsRunning,
             blockedCount,
+            _firewallBlockedCount,
             _state.Preferences.Overlay.Enabled,
             activeMods,
             _loc.IsSpanish);
@@ -2399,7 +2527,7 @@ public partial class MainWindow : Window
             Hardware = _lastHwSnap,
             Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.19",
+            VersionText = "v1.1.20",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,
@@ -2447,6 +2575,7 @@ public partial class MainWindow : Window
 
         UpdateSearchBarVisibilityAndPlaceholder();
         UpdateEngineStatusUi();
+        UpdateFirewallStatusSummary();
     }
 
     private void UpdateFlagVisual()
