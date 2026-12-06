@@ -3,6 +3,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Windows.Media;
 using GamerCP.Models;
 using GamerCP.Services;
 using GamerCP.Services.Mods;
@@ -11,6 +12,7 @@ namespace GamerCP.Windows;
 
 public partial class MediaIslandWindow : Window
 {
+    private const double BasePillWidth = 358.0;
     private static readonly TimeSpan IdleAutoHideGrace = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan BufferTitleHoldGrace = TimeSpan.FromSeconds(8);
 
@@ -30,6 +32,7 @@ public partial class MediaIslandWindow : Window
     private System.Windows.Media.Color _cachedBgDark = System.Windows.Media.Color.FromRgb(10, 19, 36);
     private System.Windows.Media.Color _themeAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
     private System.Windows.Media.Color _themeBgDark = System.Windows.Media.Color.FromRgb(10, 19, 36);
+    private System.Windows.Media.Color _currentAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
 
     public event Action<double, double>? PositionChanged;
     public event Action? OpenSettingsRequested;
@@ -204,6 +207,7 @@ public partial class MediaIslandWindow : Window
 
         PlayIconPath.Visibility = snap.IsPlaying ? Visibility.Collapsed : Visibility.Visible;
         PauseIconPath.Visibility = snap.IsPlaying ? Visibility.Visible : Visibility.Collapsed;
+        UpdateRepeatShuffleState(snap);
 
         if (!_isScrubbing)
         {
@@ -271,6 +275,9 @@ public partial class MediaIslandWindow : Window
         SeekFillBar.Background = accentBrush;
         SeekThumb.Stroke = accentBrush;
         SeekThumbGlow.Color = accent;
+
+        _currentAccent = accent;
+        UpdateRepeatShuffleVisuals(_currentAccent);
     }
 
     private static (System.Windows.Media.Color Accent, System.Windows.Media.Color BgDark) ExtractAlbumPalette(BitmapSource source)
@@ -601,5 +608,101 @@ public partial class MediaIslandWindow : Window
     {
         e.Handled = true;
         await _mediaService.NextAsync();
+    }
+
+    private async void Shuffle_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        await _mediaService.ToggleShuffleAsync();
+    }
+
+    private async void Repeat_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        await _mediaService.CycleRepeatModeAsync();
+    }
+
+    private void UpdateRepeatShuffleState(MediaSessionSnapshot snap)
+    {
+        bool showShuffle = snap.HasSession && snap.CanShuffle;
+        bool showRepeat = snap.HasSession && snap.CanRepeat;
+
+        ShuffleBtn.Visibility = showShuffle ? Visibility.Visible : Visibility.Collapsed;
+        RepeatBtn.Visibility = showRepeat ? Visibility.Visible : Visibility.Collapsed;
+
+        UpdateAdaptivePillWidth(showShuffle, showRepeat);
+        UpdateRepeatShuffleVisuals(_currentAccent);
+    }
+
+    private void UpdateAdaptivePillWidth(bool showShuffle, bool showRepeat)
+    {
+        double targetWidth = BasePillWidth + (showShuffle ? 25.0 : 0.0) + (showRepeat ? 25.0 : 0.0);
+        if (Math.Abs(Width - targetWidth) < 0.5) return;
+
+        double delta = targetWidth - Width;
+        var work = SystemParameters.WorkArea;
+        double workMidX = work.Left + work.Width / 2.0;
+        double pillCenterX = Left + Width / 2.0;
+
+        if (pillCenterX > workMidX + 80.0)
+            Left -= delta;
+        else if (Math.Abs(pillCenterX - workMidX) <= 80.0)
+            Left -= delta / 2.0;
+
+        Width = targetWidth;
+    }
+
+    private void UpdateRepeatShuffleVisuals(System.Windows.Media.Color accent)
+    {
+        bool es = LocalizationService.Instance.IsSpanish;
+
+        if (_lastSnap.HasSession && _lastSnap.CanShuffle && _lastSnap.IsShuffleActive)
+        {
+            ShuffleBtn.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x54, accent.R, accent.G, accent.B));
+            ShuffleBtn.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xCC, accent.R, accent.G, accent.B));
+            ShuffleIconPath.Fill = System.Windows.Media.Brushes.White;
+            ShuffleBtn.ToolTip = es ? "Aleatorio: Activado" : "Shuffle: On";
+        }
+        else
+        {
+            ShuffleBtn.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+            ShuffleBtn.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x40, 255, 255, 255));
+            ShuffleIconPath.Fill = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xB8, 0xE2, 0xE8, 0xF0));
+            ShuffleBtn.ToolTip = es ? "Aleatorio: Desactivado" : "Shuffle: Off";
+        }
+
+        var mode = _lastSnap.HasSession && _lastSnap.CanRepeat
+            ? _lastSnap.RepeatMode
+            : MediaPlaybackAutoRepeatMode.None;
+
+        switch (mode)
+        {
+            case MediaPlaybackAutoRepeatMode.Track:
+                RepeatAllIconPath.Visibility = Visibility.Collapsed;
+                RepeatOneIconPath.Visibility = Visibility.Visible;
+                RepeatBtn.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x66, accent.R, accent.G, accent.B));
+                RepeatBtn.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xE0, accent.R, accent.G, accent.B));
+                RepeatOneIconPath.Fill = System.Windows.Media.Brushes.White;
+                RepeatBtn.ToolTip = es ? "Repetir: Misma canción" : "Repeat: Same Track";
+                break;
+
+            case MediaPlaybackAutoRepeatMode.List:
+                RepeatAllIconPath.Visibility = Visibility.Visible;
+                RepeatOneIconPath.Visibility = Visibility.Collapsed;
+                RepeatBtn.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x54, accent.R, accent.G, accent.B));
+                RepeatBtn.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xCC, accent.R, accent.G, accent.B));
+                RepeatAllIconPath.Fill = System.Windows.Media.Brushes.White;
+                RepeatBtn.ToolTip = es ? "Repetir: Lista" : "Repeat: All";
+                break;
+
+            default:
+                RepeatAllIconPath.Visibility = Visibility.Visible;
+                RepeatOneIconPath.Visibility = Visibility.Collapsed;
+                RepeatBtn.ClearValue(System.Windows.Controls.Control.BackgroundProperty);
+                RepeatBtn.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x40, 255, 255, 255));
+                RepeatAllIconPath.Fill = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xB8, 0xE2, 0xE8, 0xF0));
+                RepeatBtn.ToolTip = es ? "Repetir: Desactivado" : "Repeat: Off";
+                break;
+        }
     }
 }

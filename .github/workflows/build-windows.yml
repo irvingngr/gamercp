@@ -39,14 +39,14 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.20_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.20_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.20-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.21_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.21_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.21-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.20-Windows-x64-Portable
-          path: publish/GamerCP-v1.1.20-win-x64-Portable.zip
+          name: GamerCP-v1.1.21-Windows-x64-Portable
+          path: publish/GamerCP-v1.1.21-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,12 +57,11 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 🔥 **Firewall Blocker Auto-Load (Zero-Click)**: Opening **Firewall Blocker** (and Gamer CP startup) now automatically loads all blocked Windows Firewall `.exe` rules — no need to click *View Blocked* first!
-            - 📐 **Vertical 2-Line Cards (Zero Horizontal Overflow)**: Redesigned each Firewall list row into a spacious 2-line card showing the executable icon/name, status pill, full path, and separate `↓ Inbound` / `↑ Outbound` direction chips without horizontal scrolling at default window width.
-            - 🎨 **Color-Coded Block States & Direction Selector**: Distinct color coding for **Blocked · In + Out** (Crimson Red), **Blocked · Outbound** (Amber Orange), **Blocked · Inbound** (Violet Purple), and **Allowed** (Emerald Green) — plus a direction dropdown (`In + Out`, `Outbound Only`, `Inbound Only`) next to *Block Selected*.
-            - 📊 **Clear Telemetry & Detailed Activity Logs**: Separated **Blocked Tasks** vs **Firewall Blocked** counts across Sidebar Live Telemetry and the System Tray Hover Card, and upgraded Real-Time Activity Log with automatic line wrapping and categorized entries (`[System]`, `[Tasks]`, `[Firewall]`, `[Alert]`).
-            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.19`? Click **`⬇ v1.1.20`** in the top bar (or *About → Check for Updates*) to update automatically!
+            - 🎨 **Clean `GCP` Header & Sidebar**: Simplified header brand label to **GCP** and removed the redundant *CONTROL PANEL* sidebar label for a cleaner layout.
+            - 🔁 **Adaptive Media Controls (`Shuffle` & `Repeat: Off / All / Same Track`)**: Dynamically displays Shuffle and 3-state Repeat controls on the floating Media Pill whenever the active Windows SMTC audio player exposes repeat/shuffle support, syncing colors with the current album art and hiding unsupported buttons cleanly.
+            - 📸 **Updated Docs & Showcase**: Added full horizontal FPS Overlay layout preview (`24-overlay-horizontal.png`), refreshed Firewall Blocker & dynamic album artwork screenshots, and clarified dynamic color extraction behavior.
+            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.20`? Click **`⬇ v1.1.21`** in the top bar (or *About → Check for Updates*) to update automatically!
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.20-win-x64-Portable.zip
-            publish/GamerCP_v1.1.20_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.21-win-x64-Portable.zip
+            publish/GamerCP_v1.1.21_Portable/GamerCP.exe

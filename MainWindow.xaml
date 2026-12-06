@@ -62,7 +62,7 @@
                                Margin="0,0,10,0"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Gamer CP" Foreground="White" FontWeight="Bold" FontSize="15"/>
+                            <TextBlock Text="GCP" Foreground="White" FontWeight="Bold" FontSize="16"/>
                             <TextBlock Text="{Binding AppSubtitle}" Foreground="#94A3B8" FontSize="10"/>
                         </StackPanel>
                     </StackPanel>
@@ -199,8 +199,6 @@
 
                         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
-                                <TextBlock Text="{Binding ControlPanelHeader}" Foreground="#94A3B8" FontSize="10" FontWeight="Bold" Margin="8,0,0,6"/>
-
                                 <RadioButton x:Name="NavMonitor" Style="{StaticResource NavRadioButtonStyle}" IsChecked="True" Checked="Nav_Checked">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="📊" Margin="0,0,9,0" FontSize="14"/>
@@ -1919,7 +1917,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.20 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.21 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>

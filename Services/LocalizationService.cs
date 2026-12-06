@@ -29,7 +29,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => IsSpanish ? "v1.1.20 Panel de Control Gamer" : "v1.1.20 Gamer Control Panel";
+    public string AppSubtitle => IsSpanish ? "v1.1.21 Panel de Control Gamer" : "v1.1.21 Gamer Control Panel";
     public string HeaderUpdateTooltip => IsSpanish
         ? "Nueva versión disponible en GitHub — Clic para descargar y actualizar automáticamente"
         : "New version available on GitHub — Click to download and update automatically";
@@ -51,7 +51,6 @@ public class LocalizationService : INotifyPropertyChanged
     public string CloseTooltip => IsSpanish ? "Cerrar a Bandeja" : "Close to Tray";
 
     // Sidebar Navigation
-    public string ControlPanelHeader => IsSpanish ? "PANEL DE CONTROL" : "CONTROL PANEL";
     public string NavMonitor => IsSpanish ? "Monitor de Hardware" : "Hardware Monitor";
     public string NavBlockedTasks => IsSpanish ? "Tareas y Grupos" : "Blocked Tasks";
     public string NavFirewall => IsSpanish ? "Firewall Blocker" : "Firewall Blocker";
@@ -214,8 +213,8 @@ public class LocalizationService : INotifyPropertyChanged
         : "Smoothly fades the Windows taskbar down to your hidden opacity (default 30%) when idle and reveals it at 100% on mouse hover.";
     public string ModIslandMediaTitle => IsSpanish ? "Media Controls" : "Media Controls";
     public string ModIslandMediaDesc => IsSpanish
-        ? "Píldora flotante compacta de tamaño fijo con carátula, progreso y controles multimedia (SMTC). Arrastrable y compatible con Lock Overlay."
-        : "Compact fixed-size floating media pill with album artwork, progress bar, and playback controls (Native SMTC). Draggable & respects Lock Overlay.";
+        ? "Píldora flotante compacta con carátula, color dinámico del álbum, barra de progreso y controles SMTC (incluye Repetir/Aleatorio si el reproductor lo soporta)."
+        : "Compact floating media pill with album art, dynamic album colors, progress scrubber, and SMTC playback controls (adaptive Repeat/Shuffle when supported).";
     public string ModDockTitle => IsSpanish ? "Taskbar Dock Animation (Gamer Dock)" : "Taskbar Dock Animation (Gamer Dock)";
     public string ModDockDesc => IsSpanish
         ? "Dock flotante estilo macOS con animación suave al pasar el mouse (Cosine / Linear / Exponential), aplicaciones activas y accesos rápidos."
@@ -302,7 +301,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => IsSpanish ? "＋ Agregar" : "＋ Add";
 
     // About
-    public string AboutHeaderTitle => "Gamer CP v1.1.20 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.21 — Gamer Control Panel";
     public string AboutBadgeText => IsSpanish
         ? "Suite Todo-en-Uno para Windows 10 y Windows 11 (x64)"
         : "All-in-One Suite for Windows 10 & Windows 11 (x64)";
@@ -317,7 +316,7 @@ public class LocalizationService : INotifyPropertyChanged
         : "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.";
     public string CraftedByPrefix => IsSpanish ? "Creado por" : "Crafted by";
     public string CardVersionHeader => IsSpanish ? "VERSIÓN" : "VERSION";
-    public string CardVersionTitle => "v1.1.20";
+    public string CardVersionTitle => "v1.1.21";
     public string CardVersionDesc => IsSpanish
         ? ".NET 8 WPF ReadyToRun + Win32/DWM/ETW/SMTC Nativo"
         : ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC";

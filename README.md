@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Version-1.1.20-38BDF8?style=flat-square&logo=github" alt="v1.1.20" />
+  <img src="https://img.shields.io/badge/Version-1.1.21-38BDF8?style=flat-square&logo=github" alt="v1.1.21" />
   <img src="https://img.shields.io/badge/Memory-~180%20MB%20Full%20Suite-22C55E?style=flat-square" alt="~180 MB RAM" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
@@ -51,14 +51,14 @@
 - **Windows Startup & Task Scheduler**: Manage 64-bit Registry (`HKCU`/`HKLM`), 32-bit WOW64 Registry, User & Common Startup folders, UWP/MSIX packaged startup apps, **and Task Scheduler tasks** (visually highlighted with an amber accent border) natively—complete with **Enabled / Disabled sorting**.
 
 ### 4. 🔥 Firewall Blocker *(Windows Firewall Manager)*
-- Browse any software or game folder and recursively scan all `.exe` executables.
-- View live **Inbound & Outbound** Windows Firewall block status per executable, select individual apps or **Select All**, and **Block Selected** or **Remove Block** in one click—plus inspect all managed blocked executables anytime.
+- Automatically loads active Windows Firewall `.exe` blocks on startup/open into clean **2-line color-coded cards** (Crimson Red = **In + Out**, Amber = **Outbound Only**, Violet = **Inbound Only**, Emerald = **Allowed**).
+- Browse any software or game folder to recursively scan all `.exe` executables, select individual apps or **Select All**, pick a direction (**In + Out**, **Outbound Only**, or **Inbound Only**), and **Block Selected** or **Remove Block** in one click.
 
 ### 5. ✨ Native Windows Visual Mods *(Zero DLL Injection — Anti-Cheat & Defender Safe)*
 Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** or the **System Tray**:
 1. **Translucent Windows**: Native Windows 10/11 DWM `Acrylic Blur (WCA + Tint)`, `Acrylic System`, `Mica`, `Tabbed (Mica Alt)`, or flicker-free `Translucent Glass` across windows & titlebars (with a **Bypassed Apps** exclusion list and auto-skip for fullscreen games).
 2. **Taskbar Auto-Hide (Show on Hover)**: Smoothly fades primary and multi-monitor taskbars down to your configured **Hidden Opacity** (default `30%`, `50 ms` delay, `200 ms` fade) when idle and cleanly restores 100% native appearance on hover or disable.
-3. **Media Controls *(Universal — Browser & Desktop Players)***: Ultra-compact taskbar-height (`44px`) floating pill that works seamlessly with **any media player**—both web browsers (**YouTube, Spotify Web, SoundCloud, Twitch** on Chrome/Edge/Brave/Firefox) and installed desktop apps (**Spotify, Apple Music, VLC, Windows Media Player**) via native Windows SMTC. Replaces bloated standalone desktop media widgets with full-surface blurred album art, **optional Dynamic Album Color theming**, an interactive drag-to-seek scrubber, dedicated drag grip, quick Settings gear, and **Click-Through Lock**.
+3. **Media Controls *(Universal — Browser & Desktop Players)***: Ultra-compact taskbar-height (`44px`) floating pill that works seamlessly with **any media player**—both web browsers (**YouTube, Spotify Web, SoundCloud, Twitch** on Chrome/Edge/Brave/Firefox) and installed desktop apps (**Spotify, Apple Music, VLC, Windows Media Player**) via native Windows SMTC. Replaces bloated standalone desktop media widgets with full-surface blurred album art, **optional Dynamic Album Color theming** (adapting automatically to the currently playing track's artwork), adaptive **Shuffle & Repeat (All / Same Track)** buttons when supported by the active player, an interactive drag-to-seek scrubber, dedicated drag grip, quick Settings gear, and **Click-Through Lock**.
 4. **Taskbar Dock Animation (Gamer Dock)**: Safe native **LiquidGlass2-inspired** floating app dock with **Small / Medium / Large** size presets, smooth 60fps **Cosine / Linear / Exponential** hover magnification, free drag positioning with **Lock position**, live running apps (auto-filtering hidden shell windows), and pinned shortcuts.
 
 ### 6. ⚙ Preferences, System Tools & Ultra-Lightweight Footprint
@@ -72,12 +72,12 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
 
 ## 📸 Screenshots
 
-### Taskbar Overlays in Action (Live FPS HUD + Universal Media Controls with Dynamic Album Colors)
+### Universal Media Controls (Color Dynamically Adapted from Current Album Artwork)
 <p align="center">
-  <img src="docs/screenshots/11-taskbar-overlays-ruby.png" alt="Windows 11 Taskbar — Live FPS Overlay + Media Controls (Dynamic Ruby Theme)" width="100%" />
+  <img src="docs/screenshots/11-taskbar-overlays-ruby.png" alt="Windows 11 Taskbar — Media Controls (Dynamic Album Color Example 1)" width="100%" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/12-taskbar-overlays-olive.png" alt="Windows 11 Taskbar — Live FPS Overlay + Media Controls (Dynamic Olive/Gold Theme)" width="100%" />
+  <img src="docs/screenshots/12-taskbar-overlays-olive.png" alt="Windows 11 Taskbar — Media Controls (Dynamic Album Color Example 2)" width="100%" />
 </p>
 
 ### Full Suite Resource Footprint (`0.1% CPU · 180.1 MB RAM`)
@@ -85,7 +85,11 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
   <img src="docs/screenshots/16-memory-footprint.png" alt="Gamer CP Full Suite Memory Footprint — 0.1% CPU, 180.1 MB RAM" width="85%" />
 </p>
 
-### Floating FPS Overlay Layouts (Vertical, Compact Box & Compact Bar)
+### Floating FPS Overlay Layouts (Horizontal, Vertical, Compact Box & Compact Bar)
+<p align="center">
+  <img src="docs/screenshots/24-overlay-horizontal.png" alt="FPS Overlay Horizontal Mode" width="85%" />
+</p>
+
 | Vertical Mode | Compact Box | Compact Bar |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/13-overlay-vertical.png" alt="FPS Overlay Vertical Mode" /> | <img src="docs/screenshots/14-overlay-compact-box.png" alt="FPS Overlay Compact Box" /> | <img src="docs/screenshots/15-overlay-compact-bar.png" alt="FPS Overlay Compact Bar" /> |
@@ -157,7 +161,7 @@ If **Gamer CP** helps optimize your Windows gaming setup, consider supporting on
 ## 👤 Credits & License
 
 - **Created & Maintained by**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **Version**: `v1.1.20`
+- **Version**: `v1.1.21`
 - **Feature Inspiration & Open-Source Ecosystem**:
   - Hardware monitoring & overlay workflow inspired by **PulseMonitor** (`VaultSoft`)
   - Firewall executable scanning workflow inspired by **FirewallBlocker_Win** (`prince-jacob`)

@@ -282,8 +282,8 @@ public partial class MainWindow : Window
 
         int totalTaskBlocks = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
         LogActivity(_loc.IsSpanish
-            ? $"[Sistema] Gamer CP v1.1.20 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
-            : $"[System] Gamer CP v1.1.20 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
+            ? $"[Sistema] Gamer CP v1.1.21 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
+            : $"[System] Gamer CP v1.1.21 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
 
         _ = LoadBlockedFirewallExecutablesAsync(logToFeed: true, forceReplaceList: true);
 
@@ -2527,7 +2527,7 @@ public partial class MainWindow : Window
             Hardware = _lastHwSnap,
             Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.20",
+            VersionText = "v1.1.21",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,

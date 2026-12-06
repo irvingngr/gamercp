@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Windows.Media;
 using Windows.Media.Control;
 
 namespace GamerCP.Services.Mods;
@@ -15,6 +16,10 @@ public sealed class MediaSessionSnapshot
     public TimeSpan Position { get; set; }
     public TimeSpan Duration { get; set; }
     public ImageSource? Thumbnail { get; set; }
+    public bool CanRepeat { get; set; }
+    public bool CanShuffle { get; set; }
+    public MediaPlaybackAutoRepeatMode RepeatMode { get; set; } = MediaPlaybackAutoRepeatMode.None;
+    public bool IsShuffleActive { get; set; }
 }
 
 /// <summary>
@@ -89,7 +94,18 @@ public sealed class SmtcMediaService : IDisposable
         try
         {
             var playback = session.GetPlaybackInfo();
-            snap.IsPlaying = playback?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            if (playback != null)
+            {
+                snap.IsPlaying = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                snap.RepeatMode = playback.AutoRepeatMode ?? MediaPlaybackAutoRepeatMode.None;
+                snap.IsShuffleActive = playback.IsShuffleActive ?? false;
+                var controls = playback.Controls;
+                if (controls != null)
+                {
+                    snap.CanRepeat = controls.IsRepeatEnabled;
+                    snap.CanShuffle = controls.IsShuffleEnabled;
+                }
+            }
         }
         catch { }
 
@@ -299,6 +315,46 @@ public sealed class SmtcMediaService : IDisposable
             await s.TryChangePlaybackPositionAsync(targetTicks);
 
             // Push a prompt refresh so the scrubber syncs immediately after seeking
+            await Task.Delay(120);
+            var snap = await ReadCurrentSessionAsync();
+            MediaUpdated?.Invoke(snap);
+        }
+        catch { }
+    }
+
+    public async Task CycleRepeatModeAsync()
+    {
+        try
+        {
+            var s = _manager?.GetCurrentSession();
+            var playback = s?.GetPlaybackInfo();
+            if (s == null || playback?.Controls?.IsRepeatEnabled != true) return;
+
+            var next = playback.AutoRepeatMode switch
+            {
+                MediaPlaybackAutoRepeatMode.List => MediaPlaybackAutoRepeatMode.Track,
+                MediaPlaybackAutoRepeatMode.Track => MediaPlaybackAutoRepeatMode.None,
+                _ => MediaPlaybackAutoRepeatMode.List
+            };
+
+            await s.TryChangeAutoRepeatModeAsync(next);
+            await Task.Delay(120);
+            var snap = await ReadCurrentSessionAsync();
+            MediaUpdated?.Invoke(snap);
+        }
+        catch { }
+    }
+
+    public async Task ToggleShuffleAsync()
+    {
+        try
+        {
+            var s = _manager?.GetCurrentSession();
+            var playback = s?.GetPlaybackInfo();
+            if (s == null || playback?.Controls?.IsShuffleEnabled != true) return;
+
+            bool next = !(playback.IsShuffleActive ?? false);
+            await s.TryChangeShuffleActiveAsync(next);
             await Task.Delay(120);
             var snap = await ReadCurrentSessionAsync();
             MediaUpdated?.Invoke(snap);

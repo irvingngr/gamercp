@@ -8,7 +8,7 @@ namespace GamerCP.Services;
 
 public class AppPersistedState
 {
-    public string SchemaVersion { get; set; } = "1.1.20";
+    public string SchemaVersion { get; set; } = "1.1.21";
     public AppPreferences Preferences { get; set; } = new();
     public List<TaskGroup> TaskGroups { get; set; } = new();
     public List<BlockedTaskItem> UngroupedTasks { get; set; } = new();
