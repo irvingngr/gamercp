@@ -129,6 +129,10 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
 | :---: | :---: |
 | <img src="docs/screenshots/06-firewall-blocker.png" alt="Windows Firewall Blocker" width="100%" /> | <img src="docs/screenshots/07-windows-mods.png" alt="Native Windows Mods" width="100%" /> |
 
+| Windows Icons Explorer (`%SystemRoot%\System32\*.dll`) | Pasting Copied DLL Path into Windows Change Icon Dialog |
+| :---: | :---: |
+| <img src="docs/screenshots/26-win-icon-explorer.png" alt="Windows Icons Explorer" width="100%" /> | <img src="docs/screenshots/25-change-icon-win-dialog.png" alt="Windows Change Icon Dialog" width="380" /> |
+
 | Preferences, Crystal Glass & 1-Click Updater | About, Keyboard Shortcuts & Auto-Updater |
 | :---: | :---: |
 | <img src="docs/screenshots/08-preferences-system-tools.png" alt="Preferences, Crystal Glass & 1-Click Updater" width="100%" /> | <img src="docs/screenshots/09-about-credits.png" alt="About, Keyboard Shortcuts & Auto-Updater" width="100%" /> |
