@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Version-1.1.21-38BDF8?style=flat-square&logo=github" alt="v1.1.21" />
+  <img src="https://img.shields.io/badge/Version-1.1.22-38BDF8?style=flat-square&logo=github" alt="v1.1.22" />
   <img src="https://img.shields.io/badge/Memory-~180%20MB%20Full%20Suite-22C55E?style=flat-square" alt="~180 MB RAM" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
@@ -60,6 +60,7 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
 2. **Taskbar Auto-Hide (Show on Hover)**: Smoothly fades primary and multi-monitor taskbars down to your configured **Hidden Opacity** (default `30%`, `50 ms` delay, `200 ms` fade) when idle and cleanly restores 100% native appearance on hover or disable.
 3. **Media Controls *(Universal — Browser & Desktop Players)***: Ultra-compact taskbar-height (`44px`) floating pill that works seamlessly with **any media player**—both web browsers (**YouTube, Spotify Web, SoundCloud, Twitch** on Chrome/Edge/Brave/Firefox) and installed desktop apps (**Spotify, Apple Music, VLC, Windows Media Player**) via native Windows SMTC. Replaces bloated standalone desktop media widgets with full-surface blurred album art, **optional Dynamic Album Color theming** (adapting automatically to the currently playing track's artwork), adaptive **Shuffle & Repeat (All / Same Track)** buttons when supported by the active player, an interactive drag-to-seek scrubber, dedicated drag grip, quick Settings gear, and **Click-Through Lock**.
 4. **Taskbar Dock Animation (Gamer Dock)**: Safe native **LiquidGlass2-inspired** floating app dock with **Small / Medium / Large** size presets, smooth 60fps **Cosine / Linear / Exponential** hover magnification, free drag positioning with **Lock position**, live running apps (auto-filtering hidden shell windows), and pinned shortcuts.
+5. **Windows Icons Explorer**: Built-in graphical browser (accessible from **Windows Mods**) for native Windows system icons across 19 `%SystemRoot%\System32\*.dll` libraries organized into **Main**, **Network, System & Administration**, and **Classic / Retro (Win95/98)** categories — complete with a live **preview size slider (`32–128 px`)**, Dark/Light tile contrast toggle, instant filter, and 1-click clipboard copy (`%SystemRoot%\System32\<dll>` or `,index`).
 
 ### 6. ⚙ Preferences, System Tools & Ultra-Lightweight Footprint
 - **Lightweight All-in-One Footprint**: Running the **entire Gamer CP suite simultaneously** (Hardware Monitor, Live ETW FPS Overlay, Media Controls, Process Blocker, and Native Windows Mods) uses only **~180 MB RAM** and **~0.1% CPU**, replacing multiple heavy background utilities and desktop widgets with one clean control panel.
@@ -161,7 +162,7 @@ If **Gamer CP** helps optimize your Windows gaming setup, consider supporting on
 ## 👤 Credits & License
 
 - **Created & Maintained by**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **Version**: `v1.1.21`
+- **Version**: `v1.1.22`
 - **Feature Inspiration & Open-Source Ecosystem**:
   - Hardware monitoring & overlay workflow inspired by **PulseMonitor** (`VaultSoft`)
   - Firewall executable scanning workflow inspired by **FirewallBlocker_Win** (`prince-jacob`)

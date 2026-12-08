@@ -39,14 +39,14 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.21_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.21_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.21-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.22_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.22_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.22-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.21-Windows-x64-Portable
-          path: publish/GamerCP-v1.1.21-win-x64-Portable.zip
+          name: GamerCP-v1.1.22-Windows-x64-Portable
+          path: publish/GamerCP-v1.1.22-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,11 +57,11 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 🎨 **Clean `GCP` Header & Sidebar**: Simplified header brand label to **GCP** and removed the redundant *CONTROL PANEL* sidebar label for a cleaner layout.
-            - 🔁 **Adaptive Media Controls (`Shuffle` & `Repeat: Off / All / Same Track`)**: Dynamically displays Shuffle and 3-state Repeat controls on the floating Media Pill whenever the active Windows SMTC audio player exposes repeat/shuffle support, syncing colors with the current album art and hiding unsupported buttons cleanly.
-            - 📸 **Updated Docs & Showcase**: Added full horizontal FPS Overlay layout preview (`24-overlay-horizontal.png`), refreshed Firewall Blocker & dynamic album artwork screenshots, and clarified dynamic color extraction behavior.
-            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.20`? Click **`⬇ v1.1.21`** in the top bar (or *About → Check for Updates*) to update automatically!
+            - 🖼 **Windows Icons Explorer (in Windows Mods)**: New graphical browser for native Windows system icons across 19 `%SystemRoot%\System32\*.dll` libraries (with automatic Windows 10/11 `.dll.mun` resolution), organized into **Main**, **Network, System & Administration**, and **Classic / Retro (Win95/98)** categories.
+            - 🔍 **Resizable Preview & Contrast Toggle**: Live icon size slider (`32 px – 128 px`, default `64 px`), Dark/Light tile backdrop switch (for flat white & classic icons), instant DLL/description filter, and grouped category browsing.
+            - 📋 **1-Click Clipboard Copy**: Left-click any icon to copy `%SystemRoot%\System32\<dll>` ready to paste into Windows' *Change Icon* dialog; right-click (or use the footer button) to copy `%SystemRoot%\System32\<dll>,<index>`.
+            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.21`? Click **`⬇ v1.1.22`** in the top bar (or *About → Check for Updates*) to update automatically!
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.21-win-x64-Portable.zip
-            publish/GamerCP_v1.1.21_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.22-win-x64-Portable.zip
+            publish/GamerCP_v1.1.22_Portable/GamerCP.exe

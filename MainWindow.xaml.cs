@@ -55,6 +55,7 @@ public partial class MainWindow : Window
     private readonly GamerDockWindow _gamerDock = new();
     private readonly TrayHoverPopupWindow _trayHoverPopup = new();
     private readonly TrayContextMenuWindow _trayContextMenu = new();
+    private WindowsIconsExplorerWindow? _iconsExplorerWindow;
 
     private readonly bool _isWindowsStartupLaunch;
     private SplashScreen? _splash;
@@ -282,8 +283,8 @@ public partial class MainWindow : Window
 
         int totalTaskBlocks = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
         LogActivity(_loc.IsSpanish
-            ? $"[Sistema] Gamer CP v1.1.21 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
-            : $"[System] Gamer CP v1.1.21 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
+            ? $"[Sistema] Gamer CP v1.1.22 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
+            : $"[System] Gamer CP v1.1.22 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
 
         _ = LoadBlockedFirewallExecutablesAsync(logToFeed: true, forceReplaceList: true);
 
@@ -1661,6 +1662,25 @@ public partial class MainWindow : Window
         SetStatus(_loc.IsSpanish ? "Posición de Gamer Dock restablecida." : "Gamer Dock position reset.");
     }
 
+    private void OpenWindowsIconsExplorer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_iconsExplorerWindow != null && _iconsExplorerWindow.IsLoaded)
+        {
+            if (_iconsExplorerWindow.WindowState == WindowState.Minimized)
+                _iconsExplorerWindow.WindowState = WindowState.Normal;
+            _iconsExplorerWindow.Activate();
+            _iconsExplorerWindow.Focus();
+            return;
+        }
+
+        _iconsExplorerWindow = new WindowsIconsExplorerWindow();
+        _iconsExplorerWindow.ApplyCrystalTheme(
+            GradStop1.Color, GradStop2.Color, GradStop3.Color,
+            _pendingAcrylicAlpha, _pendingAcrylicTintBgr);
+        _iconsExplorerWindow.Closed += (_, _) => _iconsExplorerWindow = null;
+        _iconsExplorerWindow.Show();
+    }
+
     private void SyncTranslucentBypassChips()
     {
         if (ModTranslucentBypassList == null) return;
@@ -2277,6 +2297,7 @@ public partial class MainWindow : Window
         _mediaIsland.SetThemeColors(primaryAccent, islandBgDark);
         _trayHoverPopup.SetAccentColor(primaryAccent);
         _trayContextMenu.SetAccentColor(primaryAccent);
+        _iconsExplorerWindow?.ApplyCrystalTheme(GradStop1.Color, GradStop2.Color, GradStop3.Color, a, tintBgr);
 
         _pendingAcrylicAlpha = a;
         _pendingAcrylicTintBgr = tintBgr;
@@ -2527,7 +2548,7 @@ public partial class MainWindow : Window
             Hardware = _lastHwSnap,
             Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.21",
+            VersionText = "v1.1.22",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,
@@ -2640,6 +2661,7 @@ public partial class MainWindow : Window
         try { _trayHoverPopup.Close(); } catch { }
         try { _trayContextMenu.Close(); } catch { }
         try { _fpsOverlay.Close(); } catch { }
+        try { _iconsExplorerWindow?.Close(); } catch { }
         try { if (_trayIcon != null) { _trayIcon.Visible = false; _trayIcon.Dispose(); } } catch { }
     }
 
