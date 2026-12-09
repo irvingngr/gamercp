@@ -581,21 +581,44 @@
       background: var(--surface);
     }
 
-    .window-dots {
+    .win-title-left {
       display: flex;
-      gap: 6px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
     }
 
-    .window-dots span {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--border-strong);
+    .win-title-left img {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
     }
 
-    .window-dots span:nth-child(1) { background: #ef4444; }
-    .window-dots span:nth-child(2) { background: #f59e0b; }
-    .window-dots span:nth-child(3) { background: #22c55e; }
+    .win-captions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-muted);
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 0.78rem;
+      user-select: none;
+    }
+
+    .win-captions span {
+      width: 24px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 5px;
+    }
+
+    .win-captions span:last-child:hover {
+      background: rgba(239, 68, 68, 0.85);
+      color: #ffffff;
+    }
 
     .preview-tabs {
       display: flex;
@@ -777,37 +800,65 @@
       border-radius: 12px;
       border: 1px solid var(--border-strong);
       background: rgba(10, 17, 32, 0.92);
-      color: #f8fafc;
+    .gcp-hud-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
       margin-bottom: 14px;
+      padding: 16px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.10), rgba(5, 8, 17, 0.92));
+      border: 1px solid var(--border);
+    }
+
+    .gcp-hud-horiz, .gcp-hud-vert {
+      background: rgba(8, 13, 24, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', monospace;
       transition: opacity 0.12s;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
     }
 
-    .hud-grid {
+    .gcp-hud-horiz {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      line-height: 1.3;
+    }
+
+    .gcp-hud-horiz .sep {
+      width: 1px;
+      height: 13px;
+      background: rgba(148, 163, 184, 0.28);
+    }
+
+    .gcp-hud-vert {
+      width: fit-content;
+      min-width: 248px;
+      padding: 12px 15px;
+      border-radius: 14px;
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-top: 10px;
+      grid-template-columns: auto 1fr;
+      gap: 5px 14px;
+      font-size: 0.80rem;
+      line-height: 1.35;
     }
 
-    .hud-stat {
-      padding: 9px 11px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-    }
+    .hud-lbl { font-weight: 800; letter-spacing: 0.02em; }
+    .hud-fps { color: #22c55e; }
+    .hud-cpu { color: #38bdf8; }
+    .hud-gpu { color: #a855f7; }
+    .hud-ram { color: #10b981; }
+    .hud-dsk { color: #f59e0b; }
+    .hud-tme { color: #94a3b8; }
 
-    .hud-stat small {
-      display: block;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
-      color: #94a3b8;
-    }
-
-    .hud-stat strong {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 1rem;
-      color: #38bdf8;
-    }
+    .hud-val b { color: #ffffff; font-weight: 700; }
+    .hud-val span { color: #cbd5e1; font-weight: 500; }
 
     .slider-row {
       display: flex;
@@ -1284,12 +1335,16 @@
         <!-- Interactive Live Preview -->
         <div class="preview-shell">
           <div class="preview-bar">
-            <div class="window-dots" aria-hidden="true">
-              <span></span><span></span><span></span>
+            <div class="win-title-left">
+              <img src="logo.png" alt="GCP" />
+              <span>Gamer CP</span>
             </div>
             <div class="preview-tabs">
               <button type="button" class="ptab active" data-tab="services" data-i18n="tabServices">Services Optimizer</button>
               <button type="button" class="ptab" data-tab="hud" data-i18n="tabHud">FPS Overlay</button>
+            </div>
+            <div class="win-captions" aria-hidden="true">
+              <span>─</span><span>□</span><span>✕</span>
             </div>
           </div>
 
@@ -1353,21 +1408,33 @@
             <!-- Tab 2: Live ETW FPS HUD Demo -->
             <div class="preview-pane" id="pane-hud">
               <div class="preview-sub" data-i18n="previewSub">Live ETW HUD Preview · Drag &amp; Click-Through Lock</div>
-              <div class="hud-demo-box" id="hudDemoBox">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <strong class="mono" style="font-size:0.82rem; color:#22c55e;">● GAMER CP ETW HUD</strong>
-                  <span class="mono" style="font-size:0.76rem; color:#94a3b8;">DirectX 12 · 0-Hook</span>
+              <div class="gcp-hud-stage">
+                <div class="gcp-hud-horiz" id="hudDemoHoriz">
+                  <span class="hud-val"><span class="hud-lbl hud-fps">FPS</span> <b>296</b> <span>3.4ms</span></span>
+                  <span class="sep"></span>
+                  <span class="hud-val"><span class="hud-lbl hud-cpu">CPU</span> <b>3%</b> <span>58°C</span></span>
+                  <span class="sep"></span>
+                  <span class="hud-val"><span class="hud-lbl hud-gpu">GPU</span> <b>0%</b> <span>51°C 2.2/24G</span></span>
+                  <span class="sep"></span>
+                  <span class="hud-val"><span class="hud-lbl hud-ram">RAM</span> <b>17%</b> <span>11.2G</span></span>
+                  <span class="sep"></span>
+                  <span class="hud-val"><span class="hud-lbl hud-dsk">DISK</span> <b>R:0 W:0</b> <span>MB/s</span></span>
+                  <span class="sep"></span>
+                  <span class="hud-val"><span class="hud-lbl hud-tme">TIME</span> <b>19:36</b></span>
                 </div>
-                <div class="hud-grid">
-                  <div class="hud-stat"><small>FRAME RATE</small><strong>144 FPS · 6.9 ms</strong></div>
-                  <div class="hud-stat"><small>CPU LOAD / TEMP</small><strong>31% · 60°C</strong></div>
-                  <div class="hud-stat"><small>GPU UTIL / VRAM</small><strong>96% · 7.4 GB</strong></div>
-                  <div class="hud-stat"><small>SYSTEM RAM</small><strong>13.8 / 32.0 GB</strong></div>
+
+                <div class="gcp-hud-vert" id="hudDemoVert">
+                  <span class="hud-lbl hud-fps">FPS</span>   <span class="hud-val"><b>296</b> <span>3.4ms</span></span>
+                  <span class="hud-lbl hud-cpu">CPU</span>   <span class="hud-val"><b>4%</b> <span>64°C</span></span>
+                  <span class="hud-lbl hud-gpu">GPU</span>   <span class="hud-val"><b>0%</b> <span>53°C 2.1/24G</span></span>
+                  <span class="hud-lbl hud-ram">RAM</span>   <span class="hud-val"><b>17%</b> <span>11.0G</span></span>
+                  <span class="hud-lbl hud-dsk">DISK</span>  <span class="hud-val"><b>R:0 W:0</b> <span>MB/s</span></span>
+                  <span class="hud-lbl hud-tme">TIME</span>  <span class="hud-val"><b>19:34</b></span>
                 </div>
               </div>
               <div class="slider-row">
                 <label for="hudOpacitySlider" data-i18n="sliderLabel">Overlay Opacity:</label>
-                <input type="range" id="hudOpacitySlider" min="35" max="100" value="95" />
+                <input type="range" id="hudOpacitySlider" min="10" max="100" value="95" />
                 <span class="mono" id="hudOpacityVal">95%</span>
               </div>
             </div>
@@ -1540,7 +1607,7 @@
         </div>
 
         <div class="filter-bar" id="shotFilters">
-          <button type="button" class="filter-btn active" data-filter="all" data-i18n="filterAll">All (27)</button>
+          <button type="button" class="filter-btn active" data-filter="all" data-i18n="filterAll">All (29)</button>
           <button type="button" class="filter-btn" data-filter="svc" data-i18n="filterSvc">Services, Firewall &amp; Blocker</button>
           <button type="button" class="filter-btn" data-filter="hud" data-i18n="filterHud">Hardware &amp; FPS HUD</button>
           <button type="button" class="filter-btn" data-filter="mods" data-i18n="filterMods">Windows Mods &amp; Icons</button>
@@ -1654,6 +1721,14 @@
           <figure class="shot-card" data-cat="svc" data-full="screenshots/28.png" data-title="28 · Configure Custom Service Group Modal">
             <img src="screenshots/28.png" alt="Configure Custom Service Group" loading="lazy" />
             <figcaption class="shot-cap">28 · Configure Custom Service Group</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/Screenshot 2026-12-09 193433.png" data-title="29 · FPS Overlay Vertical Box (Real Windows Capture)">
+            <img src="screenshots/Screenshot 2026-12-09 193433.png" alt="FPS Overlay Vertical Box" loading="lazy" />
+            <figcaption class="shot-cap">29 · FPS Overlay (Vertical Box)</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/Screenshot 2026-12-09 193647.png" data-title="30 · FPS Overlay Horizontal Pill (Real Windows Capture)">
+            <img src="screenshots/Screenshot 2026-12-09 193647.png" alt="FPS Overlay Horizontal Pill" loading="lazy" />
+            <figcaption class="shot-cap">30 · FPS Overlay (Horizontal Pill)</figcaption>
           </figure>
         </div>
       </div>
@@ -1900,10 +1975,13 @@
 
       // HUD opacity slider
       const hudSlider = document.getElementById('hudOpacitySlider');
-      const hudBox = document.getElementById('hudDemoBox');
+      const hudHoriz = document.getElementById('hudDemoHoriz');
+      const hudVert = document.getElementById('hudDemoVert');
       const hudVal = document.getElementById('hudOpacityVal');
       hudSlider.addEventListener('input', () => {
-        hudBox.style.opacity = (hudSlider.value / 100).toFixed(2);
+        const op = (hudSlider.value / 100).toFixed(2);
+        hudHoriz.style.opacity = op;
+        hudVert.style.opacity = op;
         hudVal.textContent = hudSlider.value + '%';
       });
 
