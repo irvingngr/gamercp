@@ -5,7 +5,7 @@
 <h1 align="center">Gamer CP — Gamer Control Panel</h1>
 
 <p align="center">
-  <strong>Lightweight, ultra-fast all-in-one Windows 10 &amp; Windows 11 control panel (~180 MB RAM &amp; ~0.1% CPU for the entire suite): real-time Hardware Monitor, customizable FPS Overlay, Universal Media Controls, Blocked Tasks, Firewall Blocker, Startup Manager, Windows Services Optimizer (Easy Service Optimizer successor), Hosts Manager, 32 languages, and native zero-injection Windows Visual Mods.</strong>
+  <strong>Lightweight, ultra-fast all-in-one Windows 10 &amp; Windows 11 control panel (~250 MB RAM &amp; ~0.1% CPU for the entire suite): real-time Hardware Monitor, customizable FPS Overlay, Universal Media Controls, Blocked Tasks, Firewall Blocker, Startup Manager, Windows Services Optimizer (Easy Service Optimizer successor), Hosts Manager, 32 languages, and native zero-injection Windows Visual Mods.</strong>
 </p>
 
 > *"Originally created as a personal alternative to running multiple gaming tools on my PC, this project has evolved into an all-in-one utility suite. Shared on GitHub in hopes that others find it helpful."*
@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
   <img src="https://img.shields.io/badge/Version-1.1.24-38BDF8?style=flat-square&logo=github" alt="v1.1.24" />
-  <img src="https://img.shields.io/badge/Memory-~180%20MB%20Full%20Suite-22C55E?style=flat-square" alt="~180 MB RAM" />
+  <img src="https://img.shields.io/badge/Memory-~250%20MB%20Full%20Suite-22C55E?style=flat-square" alt="~250 MB RAM" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
 </p>
@@ -66,7 +66,7 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
 5. **Windows Icons Explorer**: Built-in graphical browser (accessible from **Windows Mods**) for native Windows system icons across 19 `%SystemRoot%\System32\*.dll` libraries organized into **Main**, **Network, System & Administration**, and **Classic / Retro (Win95/98)** categories — complete with a live **preview size slider (`32–128 px`)**, Dark/Light tile contrast toggle, instant filter, and 1-click clipboard copy (`%SystemRoot%\System32\<dll>` or `,index`).
 
 ### 6. ⚙ Preferences, System Tools & Ultra-Lightweight Footprint
-- **Lightweight All-in-One Footprint**: Running the **entire Gamer CP suite simultaneously** (Hardware Monitor, Live ETW FPS Overlay, Media Controls, Process Blocker, and Native Windows Mods) uses only **~180 MB RAM** and **~0.1% CPU**, replacing multiple heavy background utilities and desktop widgets with one clean control panel.
+- **Lightweight All-in-One Footprint**: Running the **entire Gamer CP suite simultaneously** (Hardware Monitor, Live ETW FPS Overlay, Media Controls, Process Blocker, and Native Windows Mods) uses only **~250 MB RAM** and **~0.1% CPU**, replacing multiple heavy background utilities and desktop widgets with one clean control panel.
 - **Quick System Tools (Win+R Replacements)**: One-click Basic (`winver`, `msinfo32`, `dxdiag`, `cleanmgr`, `appwiz.cpl`, `devmgmt.msc`, `diskmgmt.msc`, `msconfig`, `taskschd.msc`) and Advanced (`services.msc`, `ncpa.cpl`, `resmon`, `perfmon /rel`, `mdsched`, `mrt`) shortcuts with descriptions.
 - **Native Acrylic Glass, 1-Click Auto-Updater & Dark System Tray**:
   - **5 Crystal Themes** (including live **Windows Accent** sync), live opacity slider, right-click header quick-navigation shortcuts, and **1-Click In-App GitHub Auto-Updater** (`⬇ v1.x.x` banner in header & About).
@@ -84,9 +84,12 @@ Toggle 4 built-in Windows enhancements on or off directly from **Windows Mods** 
   <img src="docs/screenshots/12-taskbar-overlays-olive.png" alt="Windows 11 Taskbar — Media Controls (Dynamic Album Color Example 2)" width="100%" />
 </p>
 
-### Full Suite Resource Footprint (`0.1% CPU · 180.1 MB RAM`)
+### Windows Services Optimizer (5 Profiles, Custom Service Groups & Registry ACL Lock)
 <p align="center">
-  <img src="docs/screenshots/16-memory-footprint.png" alt="Gamer CP Full Suite Memory Footprint — 0.1% CPU, 180.1 MB RAM" width="85%" />
+  <img src="docs/screenshots/27.png" alt="Windows Services Optimizer — 5 Profiles, Custom Groups and Registry ACL Lock" width="85%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/28.png" alt="Configure Custom Service Group Modal" width="85%" />
 </p>
 
 ### Floating FPS Overlay Layouts (Horizontal, Vertical, Compact Box & Compact Bar)
