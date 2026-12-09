@@ -25,7 +25,7 @@ public sealed class TrayMenuSnapshot
     public HardwareSnapshot? Hardware { get; init; }
     public IReadOnlyList<ConnectedBatteryInfo> Batteries { get; init; } = Array.Empty<ConnectedBatteryInfo>();
     public bool IsSpanish { get; init; }
-    public string VersionText { get; init; } = "v1.1.23";
+    public string VersionText { get; init; } = "v1.1.24";
     public string? AvailableUpdateTag { get; init; }
 
     public bool BlockerRunning { get; init; }
@@ -258,7 +258,7 @@ public partial class TrayContextMenuWindow : Window
         AddSubmenuButton(loc.NavBlockedTasks, false, "#34D399", "M8,1.5 L13.5,3.8 L13,9.2 L8,14.2 L3,9.2 L2.5,3.8 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Blocked"); });
         AddSubmenuButton(loc.NavHosts, false, "#38BDF8", "M8,2 A6,6 0 1 0 8,14 A6,6 0 1 0 8,2 M2,8 H14", () => { Dismiss(); QuickJumpRequested?.Invoke("Hosts"); });
         AddSubmenuButton(loc.NavStartup, false, "#FBBF24", "M9.5,1.8 L4.2,9 H8 L6.5,14.2 L11.8,7 H8 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Startup"); });
-        AddSubmenuButton(loc.NavServicesOptimizer, false, "#38BDF8", "M8,5.2 A2.8,2.8 0 1 0 8,10.8 A2.8,2.8 0 1 0 8,5.2 M8,1.8 V3.4 M8,12.6 V14.2 M1.8,8 H3.4 M12.6,8 H14.2", () => { Dismiss(); QuickJumpRequested?.Invoke("Services"); });
+        AddSubmenuButton(loc.NavServicesOptimizer, false, "#38BDF8", "M2,4 H14 M2,8 H14 M2,12 H14 M5,2.5 V5.5 M11,6.5 V9.5 M7,10.5 V13.5", () => { Dismiss(); QuickJumpRequested?.Invoke("Services"); });
         AddSubmenuButton(loc.NavFirewall, false, "#F87171", "M8,1.5 C12.5,5.5 13,11 8,14.2 C3,11 3.5,5.5 8,1.5 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Firewall"); });
         AddSubmenuButton(loc.NavWindowsMods, false, "#C084FC", "M7,2 L8.6,5.8 L12.5,7.2 L8.6,8.6 L7,12.5 L5.4,8.6 L1.5,7.2 L5.4,5.8 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Mods"); });
         AddSubmenuButton(loc.NavPreferences, false, "#CBD5E1", "M8,5 A3,3 0 1 0 8,11 A3,3 0 1 0 8,5 M8,1.5 V3.5 M8,12.5 V14.5 M1.5,8 H3.5 M12.5,8 H14.5", () => { Dismiss(); QuickJumpRequested?.Invoke("Preferences"); });

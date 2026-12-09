@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Gamer Configuratiescherm",
+  "AppSubtitle": "v1.1.24 Gamer Configuratiescherm",
   "HeaderUpdateTooltip": "Nieuwe versie op GitHub beschikbaar — Klik om automatisch te downloaden en bij te werken",
   "ProtectionActive": "Blokker Aan",
   "EnginePaused": "Blokker Uit",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "actief",
   "TrayUpdateAvailable": "Update beschikbaar",
   "TrayBlockerOn": "BLOKKER AAN",
-  "TrayBlockerOff": "BLOKKER UIT"
+  "TrayBlockerOff": "BLOKKER UIT",
+  "SvcProfileCustom": "Aangepast",
+  "SvcProfileCustomTooltip": "Uw persoonlijke profiel — behoudt huidige Windows-servicestatussen tenzij aangepast",
+  "SvcAllGroupsTooltip": "Alle services weergeven zonder groepsfilter"
 }

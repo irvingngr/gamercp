@@ -243,10 +243,12 @@ public partial class MainWindow : Window
         // Bind Preferences, Overlay, Mods, Language Selector, and Services Optimizer UI
         InitializeLanguageSelector();
         BindPreferencesToUi();
+        WirePreferenceDirtyTracking();
         SyncOverlayControlsFromPrefs();
         SyncModsControlsFromPrefs();
         ApplyDashboardWidgetVisibility();
         InitializeServicesOptimizerUi();
+        PreviewKeyDown += MainWindow_PreviewKeyDown;
 
         // Apply Crystal Theme & Opacity (ensures slider & DWM blur match immediately on first open)
         ApplyCrystalThemeAndOpacity(_state.Preferences.AccentTheme, _state.Preferences.GlassOpacity, saveNow: false);
@@ -285,8 +287,8 @@ public partial class MainWindow : Window
 
         int totalTaskBlocks = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
         LogActivity(_loc.IsSpanish
-            ? $"[Sistema] Gamer CP v1.1.23 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
-            : $"[System] Gamer CP v1.1.23 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
+            ? $"[Sistema] Gamer CP v1.1.24 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
+            : $"[System] Gamer CP v1.1.24 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
 
         _ = LoadBlockedFirewallExecutablesAsync(logToFeed: true, forceReplaceList: true);
 
@@ -1173,18 +1175,26 @@ public partial class MainWindow : Window
 
     private void ModalCancelAdd_Click(object sender, RoutedEventArgs e) => AddTaskModalOverlay.Visibility = Visibility.Collapsed;
 
+    private bool _isSyncingRuleModal;
+
     // Group & Single-App Conditional Rule Editor Modal
     private void OpenNewGroupModal_Click(object sender, RoutedEventArgs e)
     {
         _editingGroup = null;
         _editingSingleTask = null;
-        RuleModalTitleText.Text = _loc.IsSpanish ? "Crear Nuevo Grupo con Regla" : "Create New App Group & Rule";
-        RuleModalGroupNameRow.Visibility = Visibility.Visible;
-        RuleModalAppsRow.Visibility = Visibility.Visible;
-        RuleNameInput.Text = string.Empty;
-        SelectComboByTag(RuleModeCombo, "BlockWhenParentInactive");
-        RuleAnchorsInput.Text = string.Empty;
-        RuleGroupAppsInput.Text = string.Empty;
+        _isSyncingRuleModal = true;
+        try
+        {
+            RuleModalTitleText.Text = _loc.IsSpanish ? "Crear Nuevo Grupo con Regla" : "Create New App Group & Rule";
+            RuleModalGroupNameRow.Visibility = Visibility.Visible;
+            RuleModalAppsRow.Visibility = Visibility.Visible;
+            RuleNameInput.Text = string.Empty;
+            SelectComboByTag(RuleModeCombo, "BlockWhenParentInactive");
+            RuleAnchorsInput.Text = string.Empty;
+            RuleGroupAppsInput.Text = string.Empty;
+            if (RuleModalSaveBtn != null) RuleModalSaveBtn.Tag = null;
+        }
+        finally { _isSyncingRuleModal = false; }
         RuleEditorModalOverlay.Visibility = Visibility.Visible;
     }
 
@@ -1193,13 +1203,19 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { Tag: TaskGroup grp }) return;
         _editingGroup = grp;
         _editingSingleTask = null;
-        RuleModalTitleText.Text = (_loc.IsSpanish ? "Editar Regla del Grupo: " : "Edit Group Rule: ") + grp.Name;
-        RuleModalGroupNameRow.Visibility = Visibility.Visible;
-        RuleModalAppsRow.Visibility = Visibility.Visible;
-        RuleNameInput.Text = grp.Name;
-        SelectComboByTag(RuleModeCombo, grp.Mode.ToString());
-        RuleAnchorsInput.Text = string.Join(", ", grp.AnchorProcesses);
-        RuleGroupAppsInput.Text = string.Join(", ", grp.Tasks.Select(t => t.ProcessName));
+        _isSyncingRuleModal = true;
+        try
+        {
+            RuleModalTitleText.Text = (_loc.IsSpanish ? "Editar Regla del Grupo: " : "Edit Group Rule: ") + grp.Name;
+            RuleModalGroupNameRow.Visibility = Visibility.Visible;
+            RuleModalAppsRow.Visibility = Visibility.Visible;
+            RuleNameInput.Text = grp.Name;
+            SelectComboByTag(RuleModeCombo, grp.Mode.ToString());
+            RuleAnchorsInput.Text = string.Join(", ", grp.AnchorProcesses);
+            RuleGroupAppsInput.Text = string.Join(", ", grp.Tasks.Select(t => t.ProcessName));
+            if (RuleModalSaveBtn != null) RuleModalSaveBtn.Tag = null;
+        }
+        finally { _isSyncingRuleModal = false; }
         RuleEditorModalOverlay.Visibility = Visibility.Visible;
     }
 
@@ -1208,18 +1224,41 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { Tag: BlockedTaskItem task }) return;
         _editingGroup = null;
         _editingSingleTask = task;
-        RuleModalTitleText.Text = (_loc.IsSpanish ? "Regla Individual: " : "Single App Rule: ") + task.ProcessName;
-        RuleModalGroupNameRow.Visibility = Visibility.Collapsed;
-        RuleModalAppsRow.Visibility = Visibility.Collapsed;
-        SelectComboByTag(RuleModeCombo, task.RuleMode.ToString());
-        RuleAnchorsInput.Text = task.AnchorProcessesRaw;
+        _isSyncingRuleModal = true;
+        try
+        {
+            RuleModalTitleText.Text = (_loc.IsSpanish ? "Regla Individual: " : "Single App Rule: ") + task.ProcessName;
+            RuleModalGroupNameRow.Visibility = Visibility.Collapsed;
+            RuleModalAppsRow.Visibility = Visibility.Collapsed;
+            SelectComboByTag(RuleModeCombo, task.RuleMode.ToString());
+            RuleAnchorsInput.Text = task.AnchorProcessesRaw;
+            if (RuleModalSaveBtn != null) RuleModalSaveBtn.Tag = null;
+        }
+        finally { _isSyncingRuleModal = false; }
         RuleEditorModalOverlay.Visibility = Visibility.Visible;
     }
 
-    private void RuleModalCancel_Click(object sender, RoutedEventArgs e) => RuleEditorModalOverlay.Visibility = Visibility.Collapsed;
+    private void RuleEditorField_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_isSyncingRuleModal || RuleEditorModalOverlay?.Visibility != Visibility.Visible) return;
+        if (RuleModalSaveBtn != null) RuleModalSaveBtn.Tag = "Dirty";
+    }
+
+    private void RuleEditorCombo_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isSyncingRuleModal || RuleEditorModalOverlay?.Visibility != Visibility.Visible) return;
+        if (RuleModalSaveBtn != null) RuleModalSaveBtn.Tag = "Dirty";
+    }
+
+    private void RuleModalCancel_Click(object sender, RoutedEventArgs e)
+    {
+        if (RuleModalSaveBtn != null) RuleModalSaveBtn.Tag = null;
+        RuleEditorModalOverlay.Visibility = Visibility.Collapsed;
+    }
 
     private void RuleModalSave_Click(object sender, RoutedEventArgs e)
     {
+        if (RuleModalSaveBtn != null) RuleModalSaveBtn.Tag = null;
         string modeTag = GetSelectedComboTag(RuleModeCombo, "AlwaysBlock");
         TaskRuleMode mode = Enum.TryParse<TaskRuleMode>(modeTag, out var parsed) ? parsed : TaskRuleMode.AlwaysBlock;
 
@@ -1972,6 +2011,7 @@ public partial class MainWindow : Window
             {
                 _hostEntries.Clear();
                 foreach (var h in entries) _hostEntries.Add(h);
+                if (HostsSaveBtn != null) HostsSaveBtn.Tag = null;
             });
         });
     }
@@ -1991,12 +2031,21 @@ public partial class MainWindow : Window
         });
         HostDomainInput.Text = string.Empty;
         HostCommentInput.Text = string.Empty;
+        if (HostsSaveBtn != null) HostsSaveBtn.Tag = "Dirty";
+    }
+
+    private void HostsRowToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (HostsSaveBtn != null) HostsSaveBtn.Tag = "Dirty";
     }
 
     private void HostsDeleteEntry_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: HostEntryItem item })
+        {
             _hostEntries.Remove(item);
+            if (HostsSaveBtn != null) HostsSaveBtn.Tag = "Dirty";
+        }
     }
 
     private void HostsBackup_Click(object sender, RoutedEventArgs e)
@@ -2010,6 +2059,7 @@ public partial class MainWindow : Window
         if (_hostsService.RestoreLastBackup())
         {
             RefreshHostsEntriesList();
+            if (HostsSaveBtn != null) HostsSaveBtn.Tag = null;
             SetStatus(_loc.IsSpanish ? "Archivo Hosts restaurado desde el respaldo." : "Hosts file restored from backup.");
         }
     }
@@ -2019,6 +2069,7 @@ public partial class MainWindow : Window
         try
         {
             _hostsService.SaveEntries(_hostEntries);
+            if (HostsSaveBtn != null) HostsSaveBtn.Tag = null;
             SetStatus(_loc.IsSpanish ? "Archivo Hosts guardado y caché DNS limpiada." : "Hosts file saved and DNS cache flushed.");
         }
         catch (Exception ex)
@@ -2029,36 +2080,113 @@ public partial class MainWindow : Window
 
     // ==================== PREFERENCES & CRYSTAL GLASS (OPACITY BUG FIXED) ====================
 
+    private bool _isSyncingPreferencesUi;
+
+    private void WirePreferenceDirtyTracking()
+    {
+        System.Windows.Controls.CheckBox[] checks =
+        [
+            PrefLaunchStartup, PrefStartMinimized, PrefShowForeground, PrefMinimizeTray,
+            PrefStartMonitoring, PrefShowNotification, PrefMonitorMode, PrefRealtime, PrefEnableLog,
+            PrefDashCpu, PrefDashGpu, PrefDashRam, PrefDashFps, PrefDashCharts, PrefDashDrives
+        ];
+        foreach (var cb in checks)
+        {
+            cb.Checked += (_, _) => MarkPreferencesDirty();
+            cb.Unchecked += (_, _) => MarkPreferencesDirty();
+        }
+
+        System.Windows.Controls.TextBox[] boxes =
+        [
+            PrefPollMsBox, PrefAlertTempBox, PrefAlertCpuBox, PrefAlertGpuBox, PrefAlertRamBox, PrefAlertDiskBox
+        ];
+        foreach (var tb in boxes)
+            tb.TextChanged += (_, _) => MarkPreferencesDirty();
+
+        PrefAlertSoundCombo.SelectionChanged += (_, _) => MarkPreferencesDirty();
+    }
+
+    private void MarkPreferencesDirty()
+    {
+        if (_isInitializing || _isSyncingPreferencesUi) return;
+        if (SavePrefsBtn != null) SavePrefsBtn.Tag = "Dirty";
+    }
+
+    private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape) return;
+
+        if (ServiceEditorModalOverlay.Visibility == Visibility.Visible)
+        {
+            SvcEditCancelBtn_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (AddServiceModalOverlay.Visibility == Visibility.Visible)
+        {
+            AddSvcCancelBtn_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (ServiceGroupModalOverlay.Visibility == Visibility.Visible)
+        {
+            SvcGroupCancelBtn_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (RuleEditorModalOverlay.Visibility == Visibility.Visible)
+        {
+            RuleModalCancel_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (TranslucentBypassModalOverlay.Visibility == Visibility.Visible)
+        {
+            BypassModalCancel_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (AddTaskModalOverlay.Visibility == Visibility.Visible)
+        {
+            ModalCancelAdd_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
+    }
+
     private void BindPreferencesToUi()
     {
-        var p = _state.Preferences;
-        PrefLaunchStartup.IsChecked = p.LaunchAtWindowsStartup;
-        PrefStartMinimized.IsChecked = p.StartMinimizedOnWindowsStartup;
-        PrefShowForeground.IsChecked = p.ShowInForegroundOnStart;
-        PrefMinimizeTray.IsChecked = p.MinimizeToTrayOnClose;
-        PrefStartMonitoring.IsChecked = p.StartMonitoringOnAppStart;
-        PrefShowNotification.IsChecked = p.ShowNotificationWhenBlocked;
-        PrefMonitorMode.IsChecked = p.MonitorModeOnly;
-        PrefRealtime.IsChecked = p.FastRealtimeCheck;
-        PrefEnableLog.IsChecked = p.EnableLogOnFile;
+        _isSyncingPreferencesUi = true;
+        try
+        {
+            var p = _state.Preferences;
+            PrefLaunchStartup.IsChecked = p.LaunchAtWindowsStartup;
+            PrefStartMinimized.IsChecked = p.StartMinimizedOnWindowsStartup;
+            PrefShowForeground.IsChecked = p.ShowInForegroundOnStart;
+            PrefMinimizeTray.IsChecked = p.MinimizeToTrayOnClose;
+            PrefStartMonitoring.IsChecked = p.StartMonitoringOnAppStart;
+            PrefShowNotification.IsChecked = p.ShowNotificationWhenBlocked;
+            PrefMonitorMode.IsChecked = p.MonitorModeOnly;
+            PrefRealtime.IsChecked = p.FastRealtimeCheck;
+            PrefEnableLog.IsChecked = p.EnableLogOnFile;
 
-        PrefPollMsBox.Text = p.MonitorPollMs.ToString();
-        PrefAlertTempBox.Text = p.AlertTempC.ToString();
-        PrefAlertCpuBox.Text = p.AlertCpuPct.ToString();
-        PrefAlertGpuBox.Text = p.AlertGpuPct.ToString();
-        PrefAlertRamBox.Text = p.AlertRamPct.ToString();
-        PrefAlertDiskBox.Text = p.AlertDiskFreePct.ToString();
-        SelectComboByTag(PrefAlertSoundCombo, p.AlertSound);
+            PrefPollMsBox.Text = p.MonitorPollMs.ToString();
+            PrefAlertTempBox.Text = p.AlertTempC.ToString();
+            PrefAlertCpuBox.Text = p.AlertCpuPct.ToString();
+            PrefAlertGpuBox.Text = p.AlertGpuPct.ToString();
+            PrefAlertRamBox.Text = p.AlertRamPct.ToString();
+            PrefAlertDiskBox.Text = p.AlertDiskFreePct.ToString();
+            SelectComboByTag(PrefAlertSoundCombo, p.AlertSound);
 
-        PrefDashCpu.IsChecked = p.DashShowCpu;
-        PrefDashGpu.IsChecked = p.DashShowGpu;
-        PrefDashRam.IsChecked = p.DashShowRam;
-        PrefDashFps.IsChecked = p.DashShowFps;
-        PrefDashCharts.IsChecked = p.DashShowCharts;
-        PrefDashDrives.IsChecked = p.DashShowDrives;
+            PrefDashCpu.IsChecked = p.DashShowCpu;
+            PrefDashGpu.IsChecked = p.DashShowGpu;
+            PrefDashRam.IsChecked = p.DashShowRam;
+            PrefDashFps.IsChecked = p.DashShowFps;
+            PrefDashCharts.IsChecked = p.DashShowCharts;
+            PrefDashDrives.IsChecked = p.DashShowDrives;
 
-        GlassOpacitySlider.Value = Math.Clamp(p.GlassOpacity, 0.15, 0.95);
-        GlassOpacityPercentText.Text = $"{(int)Math.Round(GlassOpacitySlider.Value * 100)}%";
+            GlassOpacitySlider.Value = Math.Clamp(p.GlassOpacity, 0.15, 0.95);
+            GlassOpacityPercentText.Text = $"{(int)Math.Round(GlassOpacitySlider.Value * 100)}%";
+            if (SavePrefsBtn != null) SavePrefsBtn.Tag = null;
+        }
+        finally
+        {
+            _isSyncingPreferencesUi = false;
+        }
     }
 
     private void SavePreferences_Click(object sender, RoutedEventArgs e)
@@ -2093,6 +2221,7 @@ public partial class MainWindow : Window
         StartupManagerService.SetSelfStartup(p.LaunchAtWindowsStartup, p.StartMinimizedOnWindowsStartup);
         _hwMonitor.Configure(p);
         SaveAllConfig();
+        if (SavePrefsBtn != null) SavePrefsBtn.Tag = null;
 
         SetStatus(_loc.IsSpanish ? "Preferencias guardadas correctamente." : "Preferences saved successfully.");
     }
@@ -2559,7 +2688,7 @@ public partial class MainWindow : Window
             Hardware = _lastHwSnap,
             Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.23",
+            VersionText = "v1.1.24",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,

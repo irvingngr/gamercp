@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Panou de Control Gamer",
+  "AppSubtitle": "v1.1.24 Panou de Control Gamer",
   "HeaderUpdateTooltip": "Versiune nouă disponibilă pe GitHub — Clic pentru descărcare și actualizare automată",
   "ProtectionActive": "Blocare Activă",
   "EnginePaused": "Blocare Pauză",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "active",
   "TrayUpdateAvailable": "Actualizare disponibilă",
   "TrayBlockerOn": "BLOCARE ON",
-  "TrayBlockerOff": "BLOCARE OFF"
+  "TrayBlockerOff": "BLOCARE OFF",
+  "SvcProfileCustom": "Personal",
+  "SvcProfileCustomTooltip": "Profilul tău personal — păstrează starea actuală cu excepția serviciilor editate",
+  "SvcAllGroupsTooltip": "Afișează toate serviciile fără filtrare pe grupuri"
 }

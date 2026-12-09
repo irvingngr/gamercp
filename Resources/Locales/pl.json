@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Panel Sterowania Gracza",
+  "AppSubtitle": "v1.1.24 Panel Sterowania Gracza",
   "HeaderUpdateTooltip": "Nowa wersja dostępna na GitHubie — Kliknij, aby pobrać i zaktualizować automatycznie",
   "ProtectionActive": "Blokada Włączona",
   "EnginePaused": "Blokada Wstrzymana",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktywne",
   "TrayUpdateAvailable": "Dostępna aktualizacja",
   "TrayBlockerOn": "BLOKER ON",
-  "TrayBlockerOff": "BLOKER OFF"
+  "TrayBlockerOff": "BLOKER OFF",
+  "SvcProfileCustom": "Własny",
+  "SvcProfileCustomTooltip": "Twój profil — zachowuje bieżące ustawienia usług, dopóki ich nie zmienisz",
+  "SvcAllGroupsTooltip": "Pokaż wszystkie usługi bez filtrowania grup"
 }

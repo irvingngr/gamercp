@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Mänguri Juhtpaneel",
+  "AppSubtitle": "v1.1.24 Mänguri Juhtpaneel",
   "HeaderUpdateTooltip": "GitHubis on saadaval uus versioon — Klõpsake automaatseks allalaadimiseks ja värskendamiseks",
   "ProtectionActive": "Blokeerija SEES",
   "EnginePaused": "Blokeerija VÄLJAS",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktiivne",
   "TrayUpdateAvailable": "Uuendus saadaval",
   "TrayBlockerOn": "BLOKEERIJA SEES",
-  "TrayBlockerOff": "BLOKEERIJA VÄLJAS"
+  "TrayBlockerOff": "BLOKEERIJA VÄLJAS",
+  "SvcProfileCustom": "Kohand.",
+  "SvcProfileCustomTooltip": "Isiklik profiil — säilitab praegused teenuste olekud, kui te neid ei muuda",
+  "SvcAllGroupsTooltip": "Kuva kõik teenused ilma grupifiltrita"
 }

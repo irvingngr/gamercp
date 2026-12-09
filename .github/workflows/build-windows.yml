@@ -39,14 +39,14 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.23_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.23_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.23-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.24_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.24_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.24-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.23-Windows-x64-Portable
-          path: publish/GamerCP-v1.1.23-win-x64-Portable.zip
+          name: GamerCP-v1.1.24-Windows-x64-Portable
+          path: publish/GamerCP-v1.1.24-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,13 +57,14 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - ⚙️ **Services Optimizer (below Windows Startup)**: Complete Easy Service Optimizer (`ESO v1.2`) replacement with a built-in compiled catalog covering Windows 10/11 (up to `25H2`), all `111` ESO `[Services_NT10.0]` rules, and 3rd-party/OEM services (`NVIDIA`, `AMD`, `Intel`, `Lenovo`, `ASUS`, `Dell`, `HP`, `MSI`, `Razer`, `Logitech`, `Corsair`, `Steam`, `Epic`, Anti-Cheat).
-            - 🎛 **4 Profiles + Custom Service Groups + Full Control**: Switch between **Default / Safe / Tweaked / Extreme**, inspect side-by-side **Status / Current / Target / Descriptions**, toggle **Read All Windows Services** & **Hide Not Installed**, and create **Custom Service Groups** with 1-click enable/disable.
-            - 🔒 **Registry ACL Lock Protection (Windows Update Blocker style)**: Lock individual services or batches against unwanted automatic resets by Windows Update or 3rd-party updaters (`HKLM\...\Services\<name>`), safely reversible anytime.
-            - 📥 **ESO `.ini` Importer, `.ini`/`.reg` Export & CLI**: Import legacy ESO `.ini` lists directly into Gamer CP's persistent settings (no external `.ini` required afterward), export `.ini` or `.reg` backups, open the config folder, and run silent CLI automation (`/A`, `/R`, `/G=1..4`, `<list.ini>`).
-            - 🌍 **32-Language Suite + Searchable Vector-Flag Dropdown**: Full localization across 32 languages with crisp WPF vector flags in a searchable header dropdown.
-            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.22`? Click **`⬇ v1.1.23`** in the top bar (or *About → Check for Updates*) to update automatically!
-            - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
+            - 🎛 **Distinct Services Optimizer Icon**: Replaced the shared gear icon with a dedicated sliders icon (`🎛`) across sidebar navigation and tray Quick Jump menus.
+            - 🛠 **Full-Screen Modal Fix (`Edit Service`, `Add Service`, `Custom Groups`)**: Fixed modal overlays clipping inside the 54px titlebar row — editing, adding services, and configuring custom groups now open smoothly (`Escape` closes any open modal).
+            - ✅ **Reliable Mark All / Unmark All & Vertical Custom Groups**: Synchronized bulk checkboxes with virtualization and persisted rules, plus taller vertically scrollable 2-row Custom Group cards (`2/2 ON` counter + `▶` / `■` / `✎` controls below the title) and explanatory tooltip on **All Services**.
+            - 👤 **5th `Custom` Profile**: Preserves each service's current Windows startup state (`KeepCurrent`) unless explicitly edited per profile inside *Edit Service*; resolves raw `@oem*.inf,...` display names cleanly with friendly catalog names.
+            - 💚 **Vibrant Green Pulsing `Save` / `Apply` Buttons**: Save & Apply buttons across Services Optimizer, Hosts, Preferences, and modals turn vibrant emerald green and pulse whenever pending/unsaved changes exist.
+            - 🌐 **Website Overhaul (`docs/`)**: SEO + JSON-LD structured data targeting *Easy Service Optimizer (ESO)* alternatives on Windows 11 25H2, searchable 32-language SVG flag selector, System/Light/Dark themes, and interactive Services/HUD preview.
+            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.23`? Click **`⬇ v1.1.24`** in the top bar (or *About → Check for Updates*) to update automatically!
+            - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/S6S31X18T3)
           files: |
-            publish/GamerCP-v1.1.23-win-x64-Portable.zip
-            publish/GamerCP_v1.1.23_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.24-win-x64-Portable.zip
+            publish/GamerCP_v1.1.24_Portable/GamerCP.exe

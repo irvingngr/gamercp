@@ -1,91 +1,215 @@
 <!DOCTYPE html>
-<html lang="en" data-theme-choice="default">
+<html lang="en" dir="ltr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gamer CP — Gamer Control Panel for Windows 10 &amp; 11</title>
-  <meta name="description" content="Lightweight, zero-injection Windows 10/11 control panel: Hardware Monitor, customizable FPS Overlay, Grouped Process Blocker, Firewall Blocker, Startup Manager, Hosts Manager &amp; native Windows Mods." />
-  <link rel="icon" href="favicon.ico?v=2" type="image/x-icon" />
-  <link rel="icon" href="logo.png?v=2" type="image/png" />
-  <link rel="apple-touch-icon" href="logo.png?v=2" />
-  <meta property="og:image" content="https://irvingngr.github.io/gamercp/logo.png?v=2" />
-  <script>
-    (function () {
-      var saved = localStorage.getItem('gamercp-theme') || 'default';
-      document.documentElement.setAttribute('data-theme-choice', saved);
-      var dark = saved === 'dark' || (saved === 'default' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      document.documentElement.setAttribute('data-resolved-theme', dark ? 'dark' : 'light');
-    })();
+  <title>Gamer CP v1.1.24 — Modern Easy Service Optimizer (ESO) Alternative &amp; Windows 11 25H2 Gaming Control Panel</title>
+  <meta name="description" content="Open-source MIT alternative to Easy Service Optimizer (ESO) for Windows 10 &amp; 11 25H2: 5 service profiles (incl. Custom), Registry ACL Lock, Custom Groups, ESO .ini import, ETW FPS HUD, Blocked Tasks, Firewall Blocker, Hosts Manager, Translucent Windows &amp; 32 languages in one ~180 MB portable app." />
+  <meta name="keywords" content="Gamer CP, Easy Service Optimizer alternative, ESO Windows 11 25H2, Windows services optimizer, protect service settings ACL, Windows Update Blocker alternative, Black Viper Windows 11, ETW FPS overlay, hardware monitor, firewall blocker, startup manager, translucent windows, System32 icon explorer, portable PC gaming tool" />
+  <meta name="author" content="Irving Ngr" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://irvingngr.github.io/gamercp/" />
+  <link rel="icon" href="favicon.ico" type="image/x-icon" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Gamer CP" />
+  <meta property="og:title" content="Gamer CP v1.1.24 — Modern Successor to Easy Service Optimizer &amp; PC Gaming Suite" />
+  <meta property="og:description" content="Replace 6 utilities with one fast portable Windows 10/11 25H2 suite: Services Optimizer (ESO .ini import + ACL lock + Custom groups), ETW FPS HUD, Process &amp; Firewall Blocker, Hosts &amp; Startup Manager, plus zero-injection Windows Mods in 32 languages." />
+  <meta property="og:url" content="https://irvingngr.github.io/gamercp/" />
+  <meta property="og:image" content="https://irvingngr.github.io/gamercp/screenshots/01-hardware-monitor-dashboard.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Gamer CP v1.1.24 — Windows 11 25H2 Services Optimizer &amp; Gaming Suite" />
+  <meta name="twitter:description" content="Modern open-source successor to Easy Service Optimizer (ESO v1.2) + real-time Hardware &amp; ETW FPS HUD, Blocker, Startup, Firewall, Hosts &amp; Visual Mods." />
+  <meta name="twitter:image" content="https://irvingngr.github.io/gamercp/screenshots/01-hardware-monitor-dashboard.png" />
+
+  <!-- JSON-LD Structured Data (SoftwareApplication + FAQPage) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Gamer CP",
+        "alternateName": ["Gamer Control Panel", "GamerCP Services Optimizer", "Easy Service Optimizer Alternative"],
+        "softwareVersion": "1.1.24",
+        "operatingSystem": "Windows 10, Windows 11 (25H2 x64)",
+        "applicationCategory": "UtilitiesApplication",
+        "applicationSubCategory": "System Optimization & PC Gaming Utility",
+        "isAccessibleForFree": true,
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://irvingngr.github.io/gamercp/",
+        "downloadUrl": "https://github.com/irvingngr/gamercp/releases/latest",
+        "codeRepository": "https://github.com/irvingngr/gamercp",
+        "screenshot": "https://irvingngr.github.io/gamercp/screenshots/01-hardware-monitor-dashboard.png",
+        "inLanguage": ["en","es","tr","de","sv","ja","vi","fr","pt-BR","pt-PT","hu","ru","it","pl","zh-CN","zh-TW","sl","et","id","el","ko","nl","uk","fi","th","ar","bg","he","az","ro","ca","lt"],
+        "author": {
+          "@type": "Person",
+          "name": "Irving Ngr",
+          "url": "https://github.com/irvingngr"
+        },
+        "featureList": [
+          "Windows 10 & Windows 11 25H2 Services Optimizer (5 profiles: Default, Safe, Tweaked, Extreme, Custom)",
+          "Protect Service Settings via Registry ACL Lock",
+          "Custom Service Groups & Live Windows Service Reader",
+          "Easy Service Optimizer (ESO) .ini Importer & CLI (/A /R /G=1..5)",
+          "Real-time Hardware Monitor & Zero-Injection ETW FPS HUD",
+          "Blocked Tasks Groups & Conditional Rules",
+          "Windows Firewall Folder Blocker & Hosts Manager",
+          "Windows Startup & Task Scheduler Control",
+          "Translucent Windows, Auto-Hide Taskbar, SMTC Media Controls, Gamer Dock & System32 Icons Explorer"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is Gamer CP a safe replacement for Sordum's Easy Service Optimizer (ESO) on Windows 11 25H2?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. ESO stopped updating in April 2017, missing modern Windows 10/11 services (UsoSvc, WaaSMedicSvc, GameInputSvc, per-user _LUID services) and third-party vendor services. Gamer CP includes all 111 classic [Services_NT10.0] ESO definitions plus 80+ Windows 11 25H2 and OEM services, automatic startup backups, and direct ESO .ini import."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does 'Protect Service Settings' prevent Windows Update or updaters from reverting services?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Like Windows Update Blocker, clicking the lock icon applies an explicit Registry ACL deny-write rule on HKLM\\SYSTEM\\CurrentControlSet\\Services\\<name> so background updaters cannot silently change Start values, while Administrators retain full ownership and can unlock anytime in one click."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will the Custom profile overwrite services I already configured manually?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The 5th Custom profile preserves every installed service's exact current Windows startup type unless you explicitly edit its Custom target inside the Service Editor modal."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do Translucent Windows, FPS Overlay, or Media Controls trigger game anti-cheats?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Gamer CP never injects DLLs or hooks DirectX/Vulkan in game processes. FPS metrics use passive Windows ETW tracing, overlays use WS_EX_TRANSPARENT native layered windows, and Mods use public DWM/SMTC Windows APIs."
+            }
+          }
+        ]
+      }
+    ]
+  }
   </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
   <style>
     :root {
-      --accent: #38bdf8;
-      --accent-strong: #0284c7;
-      --kofi: #5864ff;
-      --red: #ef4444;
-      --green: #22c55e;
-      --radius: 16px;
-      --transition: 0.22s ease;
-    }
-
-    html[data-resolved-theme="dark"] {
       --bg: #070b14;
-      --bg-glow-1: rgba(56, 189, 248, 0.14);
-      --bg-glow-2: rgba(239, 68, 68, 0.10);
-      --surface: rgba(15, 23, 42, 0.72);
-      --surface-hover: rgba(30, 41, 59, 0.85);
-      --border: rgba(148, 163, 184, 0.18);
+      --bg-elevated: #0c1220;
+      --surface: #111827;
+      --surface-hover: #172033;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(56, 189, 248, 0.35);
       --text: #f8fafc;
+      --text-secondary: #cbd5e1;
       --text-muted: #94a3b8;
-      --nav-bg: rgba(7, 11, 20, 0.78);
-      --pill-bg: rgba(255, 255, 255, 0.06);
-      --shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #22c55e;
+      --green-dark: #16a34a;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      --nav-bg: rgba(7, 11, 20, 0.85);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --max-w: 1200px;
     }
 
-    html[data-resolved-theme="light"] {
-      --bg: #f1f5f9;
-      --bg-glow-1: rgba(2, 132, 199, 0.12);
-      --bg-glow-2: rgba(88, 100, 255, 0.09);
-      --surface: rgba(255, 255, 255, 0.86);
-      --surface-hover: #ffffff;
-      --border: rgba(15, 23, 42, 0.11);
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elevated: #ffffff;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(2, 132, 199, 0.38);
       --text: #0f172a;
-      --text-muted: #475569;
-      --nav-bg: rgba(248, 250, 252, 0.85);
-      --pill-bg: rgba(15, 23, 42, 0.05);
-      --shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --green-soft: rgba(22, 163, 74, 0.11);
+      --amber: #d97706;
+      --red: #dc2626;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+      --nav-bg: rgba(248, 250, 252, 0.88);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
 
     body {
-      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background-color: var(--bg);
       background-image:
-        radial-gradient(circle at 12% 10%, var(--bg-glow-1), transparent 40%),
-        radial-gradient(circle at 88% 15%, var(--bg-glow-2), transparent 36%);
+        radial-gradient(ellipse 75% 50% at 15% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 88% 8%, rgba(34, 197, 94, 0.09), transparent 55%);
       color: var(--text);
       line-height: 1.6;
-      transition: background-color var(--transition), color var(--transition);
-      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
-    a { color: inherit; text-decoration: none; }
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
 
     .container {
-      width: min(1140px, 92vw);
+      width: 100%;
+      max-width: var(--max-w);
       margin: 0 auto;
+      padding: 0 24px;
     }
 
-    /* Navbar */
-    header {
+    /* Sticky Navbar */
+    .navbar {
       position: sticky;
       top: 0;
-      z-index: 50;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      z-index: 100;
       background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
     }
 
@@ -93,9 +217,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 12px 0;
-      flex-wrap: wrap;
+      gap: 16px;
+      min-height: 68px;
     }
 
     .brand {
@@ -103,924 +226,1732 @@
       align-items: center;
       gap: 10px;
       font-weight: 800;
-      font-size: 1.15rem;
+      font-size: 1.08rem;
       letter-spacing: -0.02em;
+      white-space: nowrap;
     }
 
     .brand img {
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
-      background: transparent;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+    }
+
+    .brand-ver {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border-strong);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
     }
 
     .nav-controls {
       display: flex;
       align-items: center;
       gap: 10px;
-      flex-wrap: wrap;
     }
 
-    .theme-switcher {
-      display: inline-flex;
-      background: var(--pill-bg);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 3px;
-      gap: 2px;
+    /* Language Selector with SVG Vector Flags */
+    .lang-picker {
+      position: relative;
     }
 
-    .theme-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 6px 11px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all var(--transition);
-    }
-
-    .theme-btn.active {
-      background: var(--accent-strong);
-      color: #ffffff;
-    }
-
-    .lang-btn {
+    .lang-trigger, .theme-btn {
       display: inline-flex;
       align-items: center;
       gap: 7px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: var(--pill-bg);
+      background: var(--surface);
       color: var(--text);
+      font-family: inherit;
       font-size: 0.82rem;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 999px;
+      font-weight: 600;
       cursor: pointer;
-      transition: border-color var(--transition);
+      transition: border-color 0.16s, background 0.16s;
+      white-space: nowrap;
     }
 
-    .lang-btn:hover { border-color: var(--accent); }
+    .lang-trigger:hover, .theme-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
 
-    .flag-svg {
-      width: 18px;
-      height: 12px;
-      border-radius: 2px;
-      display: block;
+    .flag-box {
+      display: inline-flex;
+      width: 20px;
+      height: 14px;
+      border-radius: 3px;
+      overflow: hidden;
       flex-shrink: 0;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
+    }
+
+    .flag-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .lang-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      inset-inline-end: 0;
+      width: 390px;
+      max-width: 92vw;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px;
+      display: none;
+      z-index: 150;
+    }
+
+    .lang-menu.open {
+      display: block;
+    }
+
+    .lang-search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .lang-search {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .lang-search:focus {
+      border-color: var(--accent);
+    }
+
+    .lang-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding-inline-end: 2px;
+    }
+
+    .lang-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-align: start;
+      cursor: pointer;
+    }
+
+    .lang-item:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .lang-item.active {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .lang-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, background 0.18s, border-color 0.18s;
+      white-space: nowrap;
+    }
+
+    .btn-sm {
+      height: 36px;
+      padding: 0 14px;
+      font-size: 0.84rem;
+    }
+
+    .btn-lg {
+      height: 46px;
+      padding: 0 22px;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #031525;
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+      transform: translateY(-1px);
+    }
+
+    html[data-theme="light"] .btn-primary {
+      color: #ffffff;
+    }
+
+    html[data-theme="light"] .btn-primary:hover {
+      background: #0369a1;
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #041d0d;
+      border-color: rgba(74, 222, 128, 0.45);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.32);
+    }
+
+    .btn-green.pulse-dirty {
+      animation: greenPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes greenPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55), 0 6px 18px rgba(34, 197, 94, 0.30);
+      }
+      50% {
+        box-shadow: 0 0 0 7px rgba(34, 197, 94, 0), 0 8px 24px rgba(34, 197, 94, 0.55);
+      }
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .btn-kofi {
+      background: #ff5e5b;
+      color: #ffffff;
+    }
+
+    .btn-kofi:hover {
+      background: #ff4743;
+      transform: translateY(-1px);
     }
 
     /* Hero */
     .hero {
-      padding: 64px 0 42px;
+      padding: 58px 0 64px;
+    }
+
+    .hero-grid {
       display: grid;
-      grid-template-columns: 1.2fr 0.9fr;
-      gap: 36px;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 44px;
       align-items: center;
     }
 
-    @media (max-width: 860px) {
-      .hero { grid-template-columns: 1fr; text-align: center; padding-top: 40px; }
-      .hero-actions, .badges { justify-content: center; }
-    }
-
-    .badges {
+    .spec-strip {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .badge {
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 4px 11px;
-      border-radius: 999px;
-      background: var(--pill-bg);
-      border: 1px solid var(--border);
+      gap: 10px 18px;
+      margin-bottom: 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
       color: var(--accent);
     }
 
-    .badge.safe { color: var(--green); }
+    .spec-strip span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
 
-    h1 {
-      font-size: clamp(2rem, 4.2vw, 3.2rem);
-      line-height: 1.12;
-      font-weight: 900;
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2rem, 3.7vw, 3.05rem);
+      font-weight: 800;
+      line-height: 1.13;
       letter-spacing: -0.03em;
-      margin-bottom: 14px;
+      color: var(--text);
     }
 
-    h1 span {
-      background: linear-gradient(90deg, var(--accent), var(--kofi), var(--red));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
+    .hero-desc {
+      margin: 0 0 22px;
+      font-size: 1.04rem;
+      color: var(--text-secondary);
+      max-width: 60ch;
     }
 
-    .hero p {
-      color: var(--text-muted);
-      font-size: 1.05rem;
-      max-width: 58ch;
-      margin-bottom: 24px;
+    .origin-quote {
+      margin: 0 0 26px;
+      padding: 14px 18px;
+      border-inline-start: 3px solid var(--green);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-inline-end: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    html[dir="rtl"] .origin-quote {
+      border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    }
+
+    .origin-quote cite {
+      display: block;
+      margin-top: 6px;
+      font-style: normal;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--green);
     }
 
     .hero-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
-      align-items: center;
     }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 20px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: transform 0.15s ease, filter 0.15s ease, border-color 0.15s ease;
-    }
-
-    .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
-    .btn-primary { background: linear-gradient(135deg, var(--accent-strong), #1d4ed8); color: #fff; box-shadow: 0 10px 24px rgba(2, 132, 199, 0.35); }
-    .btn-ghost { background: var(--surface); border-color: var(--border); color: var(--text); }
-    .btn-kofi { background: var(--kofi); color: #fff; box-shadow: 0 10px 24px rgba(88, 100, 255, 0.32); }
-
-    /* Hero Preview Card */
-    .preview-card {
-      background: var(--surface);
+    /* Interactive App Preview Frame */
+    .preview-shell {
+      background: var(--bg-elevated);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 22px;
+      border-radius: 16px;
       box-shadow: var(--shadow);
-      backdrop-filter: blur(16px);
+      overflow: hidden;
     }
 
-    .preview-top {
+    .preview-bar {
       display: flex;
       align-items: center;
-      gap: 14px;
-      margin-bottom: 18px;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
     }
 
-    .preview-top img {
-      width: 72px;
-      height: 72px;
-      object-fit: contain;
+    .window-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .window-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    .window-dots span:nth-child(1) { background: #ef4444; }
+    .window-dots span:nth-child(2) { background: #f59e0b; }
+    .window-dots span:nth-child(3) { background: #22c55e; }
+
+    .preview-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .ptab {
+      padding: 5px 12px;
+      border-radius: 7px;
+      border: 1px solid transparent;
       background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
-    /* Interactive Overlay Demo inside preview card */
-    .hud-demo {
-      border-radius: 12px;
-      padding: 12px 14px;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      background: rgba(11, 19, 36, 0.85);
-      color: #f8fafc;
+    .ptab.active {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      color: var(--accent);
+    }
+
+    .preview-body {
+      padding: 18px;
+    }
+
+    .preview-pane {
+      display: none;
+    }
+
+    .preview-pane.active {
+      display: block;
+    }
+
+    .preview-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    /* Interactive Services Optimizer Mock */
+    .profile-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .ppill {
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ppill.active {
+      background: var(--accent);
+      color: #031525;
+      border-color: var(--accent);
+    }
+
+    html[data-theme="light"] .ppill.active {
+      color: #ffffff;
+    }
+
+    .group-chips-demo {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .gchip {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .gchip-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      font-family: Consolas, monospace;
-      font-size: 0.85rem;
-      margin-bottom: 14px;
-      transition: opacity 0.1s linear;
+      font-size: 0.76rem;
+      font-weight: 700;
     }
 
-    .hud-demo b { font-size: 0.96rem; }
-    .hud-fps { color: #22c55e; }
-    .hud-cpu { color: #38bdf8; }
-    .hud-gpu { color: #c084fc; }
-    .hud-ram { color: #34d399; }
+    .gchip-bot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--green);
+    }
+
+    .svc-table {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .svc-row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.75fr 0.85fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+
+    .svc-name strong {
+      display: block;
+      font-size: 0.79rem;
+    }
+
+    .svc-name span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.69rem;
+      color: var(--text-muted);
+    }
+
+    .badge-mode {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      text-align: center;
+    }
+
+    .m-auto { background: rgba(34, 197, 94, 0.14); color: var(--green); }
+    .m-man { background: rgba(56, 189, 248, 0.14); color: var(--accent); }
+    .m-dis { background: rgba(239, 68, 68, 0.14); color: var(--red); }
+
+    .lock-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .lock-btn.locked {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--amber);
+    }
+
+    .svc-footer-demo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-demo-box {
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(10, 17, 32, 0.92);
+      color: #f8fafc;
+      margin-bottom: 14px;
+      transition: opacity 0.12s;
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .hud-stat {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .hud-stat small {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: #94a3b8;
+    }
+
+    .hud-stat strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      color: #38bdf8;
+    }
 
     .slider-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 12px;
       font-size: 0.82rem;
-      color: var(--text-muted);
+      color: var(--text-secondary);
     }
 
-    .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
 
-    /* Features Grid */
-    .section-title {
-      font-size: 1.65rem;
+    /* Sections */
+    section {
+      padding: 68px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      max-width: 760px;
+      margin-bottom: 36px;
+    }
+
+    .section-head h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.55rem, 2.7vw, 2.2rem);
       font-weight: 800;
-      margin: 48px 0 8px;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
     }
 
-    .section-sub {
+    .section-head p {
+      margin: 0;
       color: var(--text-muted);
-      margin-bottom: 24px;
-      font-size: 0.98rem;
+      font-size: 1rem;
     }
 
-    .grid {
+    /* ESO Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    table.eso-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      text-align: start;
+    }
+
+    .eso-table th, .eso-table td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eso-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .eso-table thead th {
+      background: var(--bg-elevated);
+      font-weight: 800;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    .eso-table th.new-col {
+      color: var(--green);
+    }
+
+    .status-no {
+      color: var(--red);
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+    }
+
+    .status-yes {
+      color: var(--green);
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+    }
+
+    .cli-strip {
+      margin-top: 16px;
+      padding: 13px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* Feature & Mods Grids */
+    .cards-grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .cards-grid-mods {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
     }
 
     .card {
+      padding: 24px;
+      border-radius: var(--radius);
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: var(--shadow);
-      transition: transform var(--transition), border-color var(--transition), background var(--transition);
+      transition: border-color 0.2s, transform 0.2s;
     }
 
     .card:hover {
-      transform: translateY(-3px);
-      border-color: var(--accent);
-      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
     }
 
     .card-icon {
-      font-size: 1.55rem;
-      margin-bottom: 10px;
-      display: inline-block;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .card-icon.green {
+      background: var(--green-soft);
+      color: var(--green);
     }
 
     .card h3 {
+      margin: 0 0 8px;
       font-size: 1.06rem;
       font-weight: 700;
-      margin-bottom: 6px;
+      letter-spacing: -0.01em;
     }
 
     .card p {
+      margin: 0;
       font-size: 0.9rem;
       color: var(--text-muted);
     }
 
-    /* Mods Bar */
-    .mods-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 12px;
-      margin-top: 14px;
+    /* Screenshots Gallery */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 24px;
     }
 
-    .mod-pill {
-      background: var(--surface);
+    .filter-btn {
+      padding: 8px 16px;
+      border-radius: 9px;
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px;
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
-    .mod-pill strong { display: block; margin-bottom: 4px; font-size: 0.95rem; }
-    .mod-pill span { font-size: 0.85rem; color: var(--text-muted); }
+    .filter-btn.active {
+      background: var(--accent);
+      color: #031525;
+      border-color: var(--accent);
+    }
 
-    /* Screenshots Gallery & Lightbox */
-    .gallery-grid {
+    html[data-theme="light"] .filter-btn.active {
+      color: #ffffff;
+    }
+
+    .shots-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 16px;
-      margin-top: 16px;
     }
 
     .shot-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
       overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
       cursor: zoom-in;
-      transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+      transition: transform 0.18s, border-color 0.18s;
+    }
+
+    .shot-card.hidden {
+      display: none;
     }
 
     .shot-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--accent);
-      box-shadow: var(--shadow);
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
     }
 
     .shot-card img {
-      display: block;
       width: 100%;
-      height: auto;
       aspect-ratio: 16 / 10;
       object-fit: cover;
-      object-position: top;
+      background: #0a0f1d;
     }
 
-    .shot-card figcaption {
-      padding: 10px 14px;
-      font-size: 0.86rem;
+    .shot-cap {
+      padding: 10px 12px;
+      font-size: 0.81rem;
       font-weight: 600;
-      color: var(--text);
+      color: var(--text-secondary);
       border-top: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .shot-card.wide-strip {
-      grid-column: 1 / -1;
+    /* FAQ */
+    .faq-list {
+      display: grid;
+      gap: 12px;
+      max-width: 900px;
     }
 
-    .shot-card.wide-strip img {
-      aspect-ratio: auto;
-      object-fit: contain;
-      background: #070b14;
-      padding: 10px 14px;
-      max-height: 110px;
-      margin: 0 auto;
+    details.faq-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      padding: 16px 20px;
     }
 
-    .shot-card.hud-sample img {
-      aspect-ratio: 16 / 9;
-      object-fit: contain;
-      background: #070b14;
-      padding: 18px;
+    details.faq-item summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
     }
 
-    .shot-card.tray-sample img {
-      aspect-ratio: 16 / 10;
-      object-fit: contain;
-      background: #070b14;
-      padding: 14px;
+    details.faq-item summary::after {
+      content: "+";
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.2rem;
+      color: var(--accent);
     }
 
+    details.faq-item[open] summary::after {
+      content: "−";
+    }
+
+    details.faq-item p {
+      margin: 12px 0 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    /* CTA & Footer */
+    .cta-box {
+      padding: 40px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .cta-box h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+      font-weight: 800;
+    }
+
+    .cta-box p {
+      margin: 0;
+      color: var(--text-muted);
+      max-width: 58ch;
+    }
+
+    footer {
+      padding: 30px 0 44px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.86rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    /* Lightbox */
     .lightbox {
       position: fixed;
       inset: 0;
-      z-index: 999;
-      background: rgba(2, 6, 23, 0.88);
+      z-index: 200;
+      background: rgba(3, 7, 15, 0.90);
       backdrop-filter: blur(8px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 24px;
-      cursor: zoom-out;
     }
 
-    .lightbox.open { display: flex; }
+    .lightbox.open {
+      display: flex;
+    }
 
     .lightbox-inner {
-      max-width: min(1220px, 95vw);
-      max-height: 92vh;
+      position: relative;
+      max-width: 1120px;
+      width: 100%;
       text-align: center;
     }
 
     .lightbox-inner img {
-      max-width: 100%;
       max-height: 82vh;
+      margin: 0 auto;
       border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
     }
 
     .lightbox-caption {
-      margin-top: 10px;
+      margin-top: 12px;
       color: #e2e8f0;
-      font-size: 0.95rem;
       font-weight: 600;
+      font-size: 0.95rem;
     }
 
-    /* Support & Footer */
-    .cta-banner {
-      margin: 54px 0 36px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-      flex-wrap: wrap;
-      box-shadow: var(--shadow);
+    .lb-btn {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 1.3rem;
+      cursor: pointer;
     }
 
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 26px 0 40px;
-      color: var(--text-muted);
-      font-size: 0.86rem;
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
+    .lb-prev { inset-inline-start: 18px; }
+    .lb-next { inset-inline-end: 18px; }
+
+    .lb-close {
+      position: fixed;
+      top: 18px;
+      inset-inline-end: 22px;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 1.25rem;
+      cursor: pointer;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid, .cards-grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .lang-grid {
+        grid-template-columns: 1fr;
+      }
+      .cta-box {
+        padding: 26px 20px;
+      }
     }
   </style>
 </head>
 <body>
-  <header>
+
+  <!-- Header -->
+  <header class="navbar">
     <div class="container nav-inner">
       <a href="#" class="brand">
-        <img src="logo.png?v=2" alt="Gamer CP Logo" />
+        <img src="logo.png" alt="Gamer CP logo" />
         <span>Gamer CP</span>
+        <span class="brand-ver">v1.1.24</span>
       </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#eso-successor" data-i18n="navEso">ESO Alternative</a>
+        <a href="#features" data-i18n="navFeatures">Features</a>
+        <a href="#mods" data-i18n="navMods">Windows Mods</a>
+        <a href="#screenshots" data-i18n="navShots">Screenshots</a>
+        <a href="#faq" data-i18n="navFaq">FAQ</a>
+      </nav>
+
       <div class="nav-controls">
-        <div class="theme-switcher" role="group" aria-label="Theme mode">
-          <button class="theme-btn" data-theme="light" data-i18n="themeLight">☀ Light</button>
-          <button class="theme-btn" data-theme="default" data-i18n="themeDefault">🖥 Default</button>
-          <button class="theme-btn" data-theme="dark" data-i18n="themeDark">🌙 Dark</button>
+        <!-- 32-Language Flag Selector -->
+        <div class="lang-picker" id="langPicker">
+          <button type="button" class="lang-trigger" id="langTrigger" aria-expanded="false" aria-haspopup="listbox">
+            <span class="flag-box" id="currentFlagBox"></span>
+            <span id="currentLangCode">EN</span>
+            <span>▾</span>
+          </button>
+          <div class="lang-menu" id="langMenu" role="listbox" aria-label="Select Language">
+            <div class="lang-search-wrap">
+              <input type="text" class="lang-search" id="langSearch" data-i18n-placeholder="langSearch" placeholder="Search language..." />
+            </div>
+            <div class="lang-grid" id="langGrid"></div>
+          </div>
         </div>
-        <button id="langToggleBtn" class="lang-btn" title="Switch language">
-          <svg id="flagUs" class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
-            <rect width="24" height="16" fill="#fff"/>
-            <rect y="0" width="24" height="2.4" fill="#b22234"/>
-            <rect y="4.5" width="24" height="2.4" fill="#b22234"/>
-            <rect y="9" width="24" height="2.4" fill="#b22234"/>
-            <rect y="13.5" width="24" height="2.5" fill="#b22234"/>
-            <rect width="10.5" height="8.8" fill="#3c3b6e"/>
-            <circle cx="2.8" cy="2.4" r="0.8" fill="#fff"/>
-            <circle cx="7.4" cy="2.4" r="0.8" fill="#fff"/>
-            <circle cx="5.1" cy="4.4" r="0.8" fill="#fff"/>
-            <circle cx="2.8" cy="6.4" r="0.8" fill="#fff"/>
-            <circle cx="7.4" cy="6.4" r="0.8" fill="#fff"/>
-          </svg>
-          <svg id="flagEs" class="flag-svg" viewBox="0 0 24 16" style="display:none" aria-hidden="true">
-            <rect width="24" height="4" y="0" fill="#aa151b"/>
-            <rect width="24" height="8" y="4" fill="#f1bf00"/>
-            <rect width="24" height="4" y="12" fill="#aa151b"/>
-            <rect x="5" y="5.5" width="3" height="5" rx="0.6" fill="#aa151b"/>
-          </svg>
-          <span id="langCodeLabel">EN</span>
-        </button>
+
+        <button type="button" class="theme-btn" id="themeToggle" title="Switch Theme">🌙 Dark</button>
+
+        <a href="https://github.com/irvingngr/gamercp/releases/latest" class="btn btn-sm btn-primary" data-i18n="btnDownload">⬇ Download v1.1.24 Portable</a>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <div>
-        <div class="badges">
-          <span class="badge">Windows 10 &amp; 11 (x64)</span>
-          <span class="badge">.NET 8 ReadyToRun</span>
-          <span class="badge safe" data-i18n="badgeMem">~180 MB RAM Full Suite</span>
-          <span class="badge safe" data-i18n="badgeSafe">Zero-Injection · Anti-Cheat Safe</span>
-          <span class="badge">v1.1.23</span>
-        </div>
-        <h1 data-i18n="heroTitle">Your All-in-One <span>Gamer Control Panel</span></h1>
-        <p data-i18n="heroDesc">
-          Monitor CPU, GPU, RAM, Storage &amp; live FPS with a customizable floating overlay, control any browser or desktop media player with dynamic album colors, block background apps &amp; firewall .exe access, manage Windows startup, and toggle native visual mods — replacing multiple heavy widgets with one lightweight ~180 MB suite.
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/irvingngr/gamercp/releases/latest" target="_blank" rel="noopener" data-i18n="btnDownload">⬇ Download v1.1.23 Portable</a>
-          <a class="btn btn-ghost" href="https://github.com/irvingngr/gamercp" target="_blank" rel="noopener">GitHub Repo</a>
-          <a class="btn btn-kofi" href="https://ko-fi.com/irvingngr" target="_blank" rel="noopener">☕ Support me on Ko-fi</a>
-        </div>
-      </div>
+  <main>
+    <!-- Hero -->
+    <section class="hero" style="border-top: none;">
+      <div class="container hero-grid">
+        <div>
+          <div class="spec-strip">
+            <span data-i18n="badgeOs">Windows 10 &amp; 11 (25H2 · x64)</span>
+            <span>·</span>
+            <span data-i18n="badgeMem">~180 MB RAM Full Suite</span>
+            <span>·</span>
+            <span data-i18n="badgeSafe">Zero-Injection · Anti-Cheat Safe</span>
+          </div>
 
-      <div class="preview-card">
-        <div class="preview-top">
-          <img src="logo.png?v=2" alt="Gamer CP Logo" />
-          <div>
-            <strong style="font-size:1.1rem;">Gamer CP v1.1.23</strong>
-            <div style="font-size:0.85rem; color:var(--text-muted);" data-i18n="previewSub">
-              Live HUD Preview · Drag &amp; Click-Through Lock
+          <h1 data-i18n="heroTitle">The All-in-One Control Panel &amp; Modern Successor to Easy Service Optimizer</h1>
+          <p class="hero-desc" data-i18n="heroDesc">Optimize Windows 10 &amp; 11 services (up to 25H2) with ACL lock protection and ESO .ini import, monitor real-time CPU/GPU/RAM &amp; ETW FPS, block background bloat and firewall .exe apps, manage startup tasks, and toggle zero-injection visual mods — in one fast ~180 MB portable app.</p>
+
+          <blockquote class="origin-quote">
+            <span data-i18n="heroQuote">“Originally created as a personal alternative to running multiple gaming tools on my PC, this project has evolved into an all-in-one utility suite. Shared on GitHub in hopes that others find it helpful.”</span>
+            <cite>— Irving Ngr · Creator of Gamer CP</cite>
+          </blockquote>
+
+          <div class="hero-actions">
+            <a href="https://github.com/irvingngr/gamercp/releases/latest" class="btn btn-lg btn-green pulse-dirty" data-i18n="btnDownload">⬇ Download v1.1.24 Portable</a>
+            <a href="https://github.com/irvingngr/gamercp" target="_blank" rel="noopener" class="btn btn-lg btn-outline" data-i18n="btnRepo">GitHub Repo</a>
+            <a href="https://ko-fi.com/S6S31X18T3" target="_blank" rel="noopener" class="btn btn-lg btn-kofi" data-i18n="btnKofi">☕ Support me on Ko-fi</a>
+          </div>
+        </div>
+
+        <!-- Interactive Live Preview -->
+        <div class="preview-shell">
+          <div class="preview-bar">
+            <div class="window-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="preview-tabs">
+              <button type="button" class="ptab active" data-tab="services" data-i18n="tabServices">Services Optimizer</button>
+              <button type="button" class="ptab" data-tab="hud" data-i18n="tabHud">FPS Overlay</button>
+            </div>
+          </div>
+
+          <div class="preview-body">
+            <!-- Tab 1: Services Optimizer Interactive Demo -->
+            <div class="preview-pane active" id="pane-services">
+              <div class="preview-sub" data-i18n="svcPreviewSub">Windows 11 25H2 · 5 Profiles + Custom Groups + Registry Lock</div>
+
+              <div class="profile-pills" id="demoProfileBar">
+                <button type="button" class="ppill" data-p="default" data-i18n="pDef">Default</button>
+                <button type="button" class="ppill" data-p="safe" data-i18n="pSafe">Safe</button>
+                <button type="button" class="ppill active" data-p="tweaked" data-i18n="pTwk">Tweaked</button>
+                <button type="button" class="ppill" data-p="extreme" data-i18n="pExt">Extreme</button>
+                <button type="button" class="ppill" data-p="custom" data-i18n="pCus">Custom</button>
+              </div>
+
+              <div class="group-chips-demo">
+                <div class="gchip">
+                  <div class="gchip-top"><span>🎮 Gaming &amp; Xbox</span><span>▶ ■</span></div>
+                  <div class="gchip-bot"><span>3/3 ON</span><span>Active</span></div>
+                </div>
+                <div class="gchip">
+                  <div class="gchip-top"><span>🖨 Print &amp; Bluetooth</span><span>▶ ■</span></div>
+                  <div class="gchip-bot" style="color:var(--text-muted)"><span>0/2 OFF</span><span>Stopped</span></div>
+                </div>
+              </div>
+
+              <div class="svc-table" id="demoSvcTable">
+                <div class="svc-row" data-targets="Manual,Manual,Disabled,Disabled,Keep">
+                  <div class="svc-name"><strong>Update Orchestrator (Win 11)</strong><span>UsoSvc</span></div>
+                  <span class="badge-mode m-man">Manual</span>
+                  <span class="badge-mode m-dis demo-target">→ Disabled</span>
+                  <button type="button" class="lock-btn locked" title="ACL Protect">🔒</button>
+                </div>
+                <div class="svc-row" data-targets="Manual,Manual,Manual,Disabled,Keep">
+                  <div class="svc-name"><strong>Bluetooth Support</strong><span>bthserv</span></div>
+                  <span class="badge-mode m-man">Manual</span>
+                  <span class="badge-mode m-man demo-target">→ Manual</span>
+                  <button type="button" class="lock-btn" title="ACL Protect">🔓</button>
+                </div>
+                <div class="svc-row" data-targets="Automatic,Manual,Disabled,Disabled,Keep">
+                  <div class="svc-name"><strong>Print Spooler</strong><span>Spooler</span></div>
+                  <span class="badge-mode m-auto">Automatic</span>
+                  <span class="badge-mode m-dis demo-target">→ Disabled</span>
+                  <button type="button" class="lock-btn locked" title="ACL Protect">🔒</button>
+                </div>
+                <div class="svc-row" data-targets="Manual,Manual,Manual,Manual,Keep">
+                  <div class="svc-name"><strong>GameInput Service (25H2)</strong><span>GameInputSvc</span></div>
+                  <span class="badge-mode m-man">Manual</span>
+                  <span class="badge-mode m-man demo-target">→ Manual</span>
+                  <button type="button" class="lock-btn" title="ACL Protect">🔓</button>
+                </div>
+              </div>
+
+              <div class="svc-footer-demo">
+                <span class="mono" style="font-size:0.74rem; color:var(--text-muted)">ACL Lock · 190+ Win 10/11 &amp; OEM Services</span>
+                <button type="button" class="btn btn-sm btn-green pulse-dirty" id="demoApplyBtn" data-i18n="svcPreviewApply">🚀 Apply Marked</button>
+              </div>
+            </div>
+
+            <!-- Tab 2: Live ETW FPS HUD Demo -->
+            <div class="preview-pane" id="pane-hud">
+              <div class="preview-sub" data-i18n="previewSub">Live ETW HUD Preview · Drag &amp; Click-Through Lock</div>
+              <div class="hud-demo-box" id="hudDemoBox">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong class="mono" style="font-size:0.82rem; color:#22c55e;">● GAMER CP ETW HUD</strong>
+                  <span class="mono" style="font-size:0.76rem; color:#94a3b8;">DirectX 12 · 0-Hook</span>
+                </div>
+                <div class="hud-grid">
+                  <div class="hud-stat"><small>FRAME RATE</small><strong>144 FPS · 6.9 ms</strong></div>
+                  <div class="hud-stat"><small>CPU LOAD / TEMP</small><strong>31% · 60°C</strong></div>
+                  <div class="hud-stat"><small>GPU UTIL / VRAM</small><strong>96% · 7.4 GB</strong></div>
+                  <div class="hud-stat"><small>SYSTEM RAM</small><strong>13.8 / 32.0 GB</strong></div>
+                </div>
+              </div>
+              <div class="slider-row">
+                <label for="hudOpacitySlider" data-i18n="sliderLabel">Overlay Opacity:</label>
+                <input type="range" id="hudOpacitySlider" min="35" max="100" value="95" />
+                <span class="mono" id="hudOpacityVal">95%</span>
+              </div>
             </div>
           </div>
         </div>
-        <div class="hud-demo" id="hudDemo">
-          <span><b class="hud-fps">FPS</b> 165 <small>6.1ms</small></span>
-          <span><b class="hud-cpu">CPU</b> 28% <small>58°C</small></span>
-          <span><b class="hud-gpu">GPU</b> 74% <small>64°C</small></span>
-          <span><b class="hud-ram">RAM</b> 46%</span>
+      </div>
+    </section>
+
+    <!-- ESO Successor Comparison -->
+    <section id="eso-successor">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="esoTitle">Built as the Modern Successor to Easy Service Optimizer (ESO v1.2)</h2>
+          <p data-i18n="esoSub">Easy Service Optimizer stopped receiving updates in 2017. Gamer CP preserves everything users loved — Default, Safe, Tweaked, Extreme, .ini import &amp; CLI automation — while adding everything requested for Windows 10/11 25H2.</p>
         </div>
-        <div class="slider-row">
-          <span data-i18n="sliderLabel">Overlay Opacity:</span>
-          <input type="range" id="demoOpacity" min="15" max="100" value="85" />
-          <strong id="demoOpacityVal">85%</strong>
+
+        <div class="table-wrap">
+          <table class="eso-table">
+            <thead>
+              <tr>
+                <th data-i18n="esoColFeature">Capability</th>
+                <th data-i18n="esoColOld">Easy Service Optimizer v1.2 (2017)</th>
+                <th class="new-col" data-i18n="esoColNew">Gamer CP Services Optimizer (v1.1.24)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="esoRow1">Windows 10 / 11 (up to 25H2) + UsoSvc / wuauserv / GameInputSvc</td>
+                <td><span class="status-no">✗ 2017 Creators Update only</span></td>
+                <td><span class="status-yes">✓ Windows 10 &amp; 11 25H2 + Per-User _LUID</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="esoRow2">3rd-Party &amp; OEM Vendors (NVIDIA, AMD, Intel, Lenovo, ASUS, Dell, Razer, MSI)</td>
+                <td><span class="status-no">✗ Manual add required</span></td>
+                <td><span class="status-yes">✓ Built-in OEM Catalog + Read All</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="esoRow3">Custom Service Groups (1-click toggle &amp; filter related services)</td>
+                <td><span class="status-no">✗ Not supported</span></td>
+                <td><span class="status-yes">✓ Unlimited Groups (Start / Stop / Filter)</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="esoRow4">Protect Service Settings (Registry ACL lock against auto-resets)</td>
+                <td><span class="status-no">✗ Reverted by Updates</span></td>
+                <td><span class="status-yes">✓ 1-Click Registry ACL Deny-Write</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="esoRow5">Side-by-Side Current vs Target + Live Descriptions + Custom Profile</td>
+                <td><span class="status-no">✗ Single list column</span></td>
+                <td><span class="status-yes">✓ Live Compare + 5th Custom Profile</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="esoRow6">Import Legacy ESO .ini Lists into Built-in Config + Export .reg / .ini</td>
+                <td><span class="status-yes">✓ External .ini only</span></td>
+                <td><span class="status-yes">✓ Embedded + Import .ini + Export .reg</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="esoRow7">32 Languages + Modern Acrylic Crystal UI + Silent CLI (/A /R /G=1..5)</td>
+                <td><span class="status-no">✗ Legacy Win32 UI</span></td>
+                <td><span class="status-yes">✓ Native WPF Dark/Light + Full CLI</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cli-strip">
+          CLI: <code>GamerCP.exe /S /A /G=3</code> &nbsp;|&nbsp;
+          <code>/G=1</code> Default · <code>/G=2</code> Safe · <code>/G=3</code> Tweaked · <code>/G=4</code> Extreme · <code>/G=5</code> Custom &nbsp;|&nbsp;
+          <code>/R</code> Restore Backup
         </div>
       </div>
     </section>
 
-    <h2 class="section-title" data-i18n="featTitle">Built for Speed, Control &amp; Gaming</h2>
-    <p class="section-sub" data-i18n="featSub">Zero DLL injection, ~1% background CPU footprint, native Windows telemetry, and silent System Tray startup.</p>
+    <!-- Core Modules -->
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="featTitle">Everything Your Gaming PC Needs in One ~180 MB Suite</h2>
+          <p data-i18n="featSub">Replace 6 separate utilities with one native .NET 8 WPF ReadyToRun executable (~0.1% background CPU).</p>
+        </div>
 
-    <section class="grid">
-      <article class="card">
-        <span class="card-icon">📊</span>
-        <h3 data-i18n="f1Title">Hardware Monitor &amp; FPS Overlay</h3>
-        <p data-i18n="f1Desc">Real-time CPU per-core load &amp; temps, GPU load/VRAM/temps, RAM, Storage I/O, alerts, CSV export, and a customizable ETW FPS HUD with percentage transparency slider &amp; Ctrl+Shift+M hotkey.</p>
-      </article>
-      <article class="card">
-        <span class="card-icon">🛡</span>
-        <h3 data-i18n="f2Title">Grouped Blocked Tasks &amp; Rules</h3>
-        <p data-i18n="f2Desc">Group 1 or multiple apps and assign conditional rules (Always Block, When Parent App Is Closed, or Gaming Mode) with zero-delay Win32 process reading.</p>
-      </article>
-      <article class="card">
-        <span class="card-icon">🔥</span>
-        <h3 data-i18n="f3Title">Windows Firewall Blocker</h3>
-        <p data-i18n="f3Desc">Auto-loads active Windows Firewall blocks into color-coded 2-line cards (In + Out, Outbound, Inbound) and scans folders to block or unblock .exe files in one click.</p>
-      </article>
-      <article class="card">
-        <span class="card-icon">🚀</span>
-        <h3 data-i18n="f4Title">Full Startup &amp; Hosts Manager</h3>
-        <p data-i18n="f4Desc">Manage 64/32-bit Registry Run, User &amp; ProgramData Startup folders, and UWP/MSIX apps, plus edit Windows Hosts with one-click backup &amp; DNS flush.</p>
-      </article>
-      <article class="card">
-        <span class="card-icon">💠</span>
-        <h3 data-i18n="f5Title">Acrylic Glass, Dark Tray &amp; Device Batteries</h3>
-        <p data-i18n="f5Desc">Native DWM Acrylic Blur with 5 crystal themes (including live Windows Accent), 1-click GitHub auto-updater, and a custom WPF dark System Tray hover card &amp; menu showing Laptop, Xbox, DualSense &amp; Bluetooth device batteries.</p>
-      </article>
-      <article class="card">
-        <span class="card-icon">⚡</span>
-        <h3 data-i18n="f6Title">Single-File Portable · ~180 MB RAM</h3>
-        <p data-i18n="f6Desc">Running the entire suite simultaneously uses only ~180 MB RAM and ~0.1% CPU — replacing multiple standalone utilities and widgets in one ReadyToRun .exe.</p>
-      </article>
-    </section>
+        <div class="cards-grid-3">
+          <article class="card">
+            <div class="card-icon green">🎛</div>
+            <h3 data-i18n="f_svc_title">Windows Services Optimizer (ESO)</h3>
+            <p data-i18n="f_svc_desc">Optimize Windows 10/11 (25H2) &amp; OEM services with 5 profiles (incl. Custom), Custom Groups, ACL Lock &amp; ESO .ini import.</p>
+          </article>
 
-    <h2 class="section-title" data-i18n="modsTitle">4 Native Windows Visual Mods (Toggle Switches)</h2>
-    <p class="section-sub" data-i18n="modsSub">Implemented natively via DWM, WS_EX_LAYERED, WinRT SMTC, and WPF — never injects into explorer.exe or game processes.</p>
+          <article class="card">
+            <div class="card-icon">📊</div>
+            <h3 data-i18n="f_mon_title">Hardware Monitor &amp; ETW FPS HUD</h3>
+            <p data-i18n="f_mon_desc">Real-time CPU per-core load &amp; temps, GPU VRAM/temps, RAM, Storage I/O, My Rig inventory, CSV export &amp; 4 FPS overlay modes.</p>
+          </article>
 
-    <section class="mods-list">
-      <div class="mod-pill">
-        <strong>✨ Translucent Windows</strong>
-        <span data-i18n="m1Desc">Native DWM Acrylic, Mica, Tabbed &amp; Translucent Glass for desktop &amp; Explorer windows, skipping fullscreen games.</span>
-      </div>
-      <div class="mod-pill">
-        <strong>👁 Taskbar Auto-Hide (Show on Hover)</strong>
-        <span data-i18n="m2Desc">Smoothly dims the taskbar to hidden opacity when idle and cleanly restores 100% native appearance on hover or disable.</span>
-      </div>
-      <div class="mod-pill">
-        <strong>🎵 Media Controls</strong>
-        <span data-i18n="m3Desc">Works with any browser (YouTube, Spotify Web, SoundCloud) or desktop player (Spotify, VLC, Apple Music) via Windows SMTC — full-surface blurred album art, dynamic album colors, adaptive Repeat/Shuffle when supported, drag-to-seek scrubber &amp; Click-Through.</span>
-      </div>
-      <div class="mod-pill">
-        <strong>🚀 Taskbar Dock Animation</strong>
-        <span data-i18n="m4Desc">LiquidGlass2-inspired floating Gamer Dock with Small/Medium/Large sizes, free drag positioning + lock, and smooth 60fps hover magnification.</span>
-      </div>
-      <div class="mod-pill">
-        <strong>🖼 Windows Icons Explorer</strong>
-        <span data-i18n="m5Desc">Graphical browser for 19 %SystemRoot%\System32\*.dll icon packs across Main, Network/Admin &amp; Classic Retro categories — with live size slider (32–128 px), Dark/Light tiles &amp; 1-click path copy.</span>
+          <article class="card">
+            <div class="card-icon">🛡</div>
+            <h3 data-i18n="f_blk_title">Blocked Tasks &amp; Conditional Rules</h3>
+            <p data-i18n="f_blk_desc">Group one or multiple background apps and terminate them always, when parent app closes, or only during games.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🔥</div>
+            <h3 data-i18n="f_fw_title">Windows Firewall Blocker</h3>
+            <p data-i18n="f_fw_desc">Scan folders recursively for .exe apps and block Inbound, Outbound, or Both directions in one click.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🚀</div>
+            <h3 data-i18n="f_st_title">Windows Startup &amp; Task Scheduler</h3>
+            <p data-i18n="f_st_desc">Control 64/32-bit Registry Run, Startup folders, UWP/MSIX packaged apps &amp; scheduled tasks natively.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🌐</div>
+            <h3 data-i18n="f_hst_title">Admin Hosts Manager</h3>
+            <p data-i18n="f_hst_desc">Edit C:\Windows\System32\drivers\etc\hosts safely with instant backup, revert &amp; DNS cache flush.</p>
+          </article>
+        </div>
       </div>
     </section>
 
-    <h2 class="section-title" data-i18n="shotsTitle">Screenshots</h2>
-    <p class="section-sub" data-i18n="shotsSub">Real Windows 11 captures of Gamer CP v1.1.23 — click any image to zoom in.</p>
+    <!-- Windows Mods & Icon Explorer -->
+    <section id="mods">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="modsTitle">4 Native Windows Visual Mods + System32 Icons Explorer</h2>
+          <p data-i18n="modsSub">Zero DLL injection into explorer.exe or games — 100% compatible with Vanguard, EAC, BattlEye &amp; Windows Defender.</p>
+        </div>
 
-    <section class="gallery-grid" id="shotsGallery">
-      <figure class="shot-card wide-strip">
-        <img src="screenshots/11-taskbar-overlays-ruby.png?v=1.1.21" alt="Windows 11 Taskbar — Media Controls (Dynamic Album Color Example 1)" loading="lazy" />
-        <figcaption data-i18n="s11">Windows 11 Taskbar — Universal Media Controls (Color dynamically adapted from current album)</figcaption>
-      </figure>
-      <figure class="shot-card wide-strip">
-        <img src="screenshots/12-taskbar-overlays-olive.png?v=1.1.21" alt="Windows 11 Taskbar — Media Controls (Dynamic Album Color Example 2)" loading="lazy" />
-        <figcaption data-i18n="s12">Windows 11 Taskbar — Universal Media Controls (Color dynamically adapted from another album)</figcaption>
-      </figure>
-      <figure class="shot-card wide-strip">
-        <img src="screenshots/16-memory-footprint.png" alt="Task Manager Footprint — 0.1% CPU &amp; 180.1 MB RAM" loading="lazy" />
-        <figcaption data-i18n="s16">Full Suite Running in Task Manager — Only 0.1% CPU &amp; 180.1 MB RAM</figcaption>
-      </figure>
-      <figure class="shot-card wide-strip">
-        <img src="screenshots/24-overlay-horizontal.png?v=1.1.21" alt="FPS Overlay Horizontal Layout" loading="lazy" />
-        <figcaption data-i18n="s24">FPS Overlay — Horizontal Mode</figcaption>
-      </figure>
-      <figure class="shot-card hud-sample">
-        <img src="screenshots/13-overlay-vertical.png" alt="FPS Overlay Vertical Layout" loading="lazy" />
-        <figcaption data-i18n="s13">FPS Overlay — Vertical Mode</figcaption>
-      </figure>
-      <figure class="shot-card hud-sample">
-        <img src="screenshots/14-overlay-compact-box.png" alt="FPS Overlay Compact Box Layout" loading="lazy" />
-        <figcaption data-i18n="s14">FPS Overlay — Compact Box Mode</figcaption>
-      </figure>
-      <figure class="shot-card hud-sample">
-        <img src="screenshots/15-overlay-compact-bar.png" alt="FPS Overlay Compact Bar Layout" loading="lazy" />
-        <figcaption data-i18n="s15">FPS Overlay — Compact Bar Mode</figcaption>
-      </figure>
-      <figure class="shot-card tray-sample">
-        <img src="screenshots/22-system-tray-hover-card.png?v=1.1.20" alt="System Tray Hover Card — Live Telemetry &amp; Connected Device Batteries" loading="lazy" />
-        <figcaption data-i18n="s22">System Tray Hover Card — Live Telemetry &amp; Connected Device Batteries</figcaption>
-      </figure>
-      <figure class="shot-card tray-sample">
-        <img src="screenshots/23-system-tray-context-menu.png?v=1.1.20" alt="System Tray Dark Flyout Menu — Quick Controls &amp; Device Batteries" loading="lazy" />
-        <figcaption data-i18n="s23">System Tray Dark Flyout Menu — Quick Controls &amp; Device Batteries</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/01-hardware-monitor-dashboard.png?v=1.1.20" alt="Hardware Monitor Dashboard" loading="lazy" />
-        <figcaption data-i18n="s1">Hardware Monitor Dashboard &amp; Live Telemetry</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/17-hardware-cpu-cores.png?v=1.1.20" alt="CPU Per-Core Live Load &amp; Clocks" loading="lazy" />
-        <figcaption data-i18n="s17">CPU Monitor — Per-Core Live Load &amp; Clocks</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/18-hardware-memory.png?v=1.1.21" alt="System Memory RAM Monitor" loading="lazy" />
-        <figcaption data-i18n="s18">System Memory (RAM) Telemetry</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/19-hardware-gpu.png" alt="GPU Live Telemetry" loading="lazy" />
-        <figcaption data-i18n="s19">GPU Telemetry — Load, Temp, Clock &amp; VRAM</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/20-hardware-storage.png" alt="Storage Drives &amp; Live R/W Speeds" loading="lazy" />
-        <figcaption data-i18n="s20">Storage Drives &amp; Live Read/Write Speeds</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/10-my-rig-inventory.png?v=1.1.20" alt="My Rig Hardware Inventory" loading="lazy" />
-        <figcaption data-i18n="s10">My Rig — Complete Hardware Inventory</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/02-fps-overlay-customizer.png?v=1.1.20" alt="Floating FPS Overlay Customizer" loading="lazy" />
-        <figcaption data-i18n="s2">Floating FPS Overlay Customizer</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/03-blocked-tasks-groups.png?v=1.1.20" alt="Blocked Tasks &amp; Grouped Conditional Rules" loading="lazy" />
-        <figcaption data-i18n="s3">Blocked Tasks &amp; Grouped Conditional Rules</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/21-add-app-process-picker.png" alt="Active Process Picker Modal" loading="lazy" />
-        <figcaption data-i18n="s21">Zero-Delay Active Process Picker Modal</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/04-hosts-manager.png?v=1.1.20" alt="Hosts File Manager" loading="lazy" />
-        <figcaption data-i18n="s4">Hosts File Manager (Admin)</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/05-windows-startup-tasks.png?v=1.1.20" alt="Windows Startup &amp; Scheduled Tasks" loading="lazy" />
-        <figcaption data-i18n="s5">Windows Startup &amp; Scheduled Tasks</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/06-firewall-blocker.png?v=1.1.21" alt="Windows Firewall Blocker" loading="lazy" />
-        <figcaption data-i18n="s6">Windows Firewall Blocker</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/07-windows-mods.png?v=1.1.23" alt="Native Windows Mods" loading="lazy" />
-        <figcaption data-i18n="s7">Native Windows Mods (Zero-Injection)</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/26-win-icon-explorer.png?v=1.1.23" alt="Windows Icons Explorer" loading="lazy" />
-        <figcaption data-i18n="s26">Windows Icons Explorer — 19 System32 DLLs, Live Size Slider &amp; 1-Click Copy</figcaption>
-      </figure>
-      <figure class="shot-card tray-sample">
-        <img src="screenshots/25-change-icon-win-dialog.png?v=1.1.23" alt="Windows Change Icon Dialog" loading="lazy" />
-        <figcaption data-i18n="s25">Pasting Copied %SystemRoot%\System32\*.dll Path into Windows Change Icon</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/08-preferences-system-tools.png?v=1.1.20" alt="Preferences, Crystal Glass &amp; 1-Click Auto-Updater" loading="lazy" />
-        <figcaption data-i18n="s8">Preferences, Crystal Glass &amp; 1-Click Auto-Updater</figcaption>
-      </figure>
-      <figure class="shot-card">
-        <img src="screenshots/09-about-credits.png?v=1.1.20" alt="About, Keyboard Shortcuts &amp; Auto-Updater" loading="lazy" />
-        <figcaption data-i18n="s9">About, Keyboard Shortcuts &amp; Auto-Updater</figcaption>
-      </figure>
-    </section>
+        <div class="cards-grid-mods">
+          <article class="card">
+            <div class="card-icon">💎</div>
+            <h3 data-i18n="m1Title">Translucent Windows</h3>
+            <p data-i18n="m1Desc">Native Windows 10/11 DWM Acrylic Blur (WCA + Tint), Acrylic System, Mica, Tabbed &amp; Glass with bypassed apps &amp; fullscreen auto-skip.</p>
+          </article>
 
-    <section class="cta-banner">
-      <div>
-        <h3 style="font-size:1.25rem; margin-bottom:4px;" data-i18n="ctaTitle">Enjoying Gamer CP?</h3>
-        <p style="color:var(--text-muted); font-size:0.92rem;" data-i18n="ctaDesc">Support independent open-source development on Ko-fi and help keep updates coming!</p>
-      </div>
-      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-        <script type="text/javascript" src="https://storage.ko-fi.com/cdn/widget/Widget_2.js"></script>
-        <script type="text/javascript">
-          if (typeof kofiwidget2 !== 'undefined') {
-            kofiwidget2.init('Support me on Ko-fi', '#5864ff', 'X5K42BI1A9');
-            kofiwidget2.draw();
-          }
-        </script>
-        <noscript>
-          <a class="btn btn-kofi" href="https://ko-fi.com/irvingngr" target="_blank" rel="noopener">☕ Support me on Ko-fi</a>
-        </noscript>
+          <article class="card">
+            <div class="card-icon">🪄</div>
+            <h3 data-i18n="m2Title">Taskbar Auto-Hide (Show on Hover)</h3>
+            <p data-i18n="m2Desc">Smoothly fades primary and multi-monitor taskbars down to hidden opacity when idle and restores 100% on hover.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🎵</div>
+            <h3 data-i18n="m3Title">Universal Media Controls</h3>
+            <p data-i18n="m3Desc">Works with browsers (YouTube, Spotify Web) and desktop players via SMTC — dynamic album colors, blurred cover, scrubber &amp; Click-Through.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🚀</div>
+            <h3 data-i18n="m4Title">Gamer Dock (macOS-Style Taskbar)</h3>
+            <p data-i18n="m4Desc">Floating customizable app dock with Small/Medium/Large sizes, free positioning lock &amp; 60fps hover magnification.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon green">🎨</div>
+            <h3 data-i18n="m5Title">Windows Icons Explorer (19 DLL Packs)</h3>
+            <p data-i18n="m5Desc">Visually browse System32 DLL icons (.dll.mun aware) with size slider (32–128 px), Dark/Light tiles &amp; 1-click clipboard copy.</p>
+          </article>
+        </div>
       </div>
     </section>
 
-    <footer>
-      <span style="display:inline-flex; align-items:center; gap:6px;">
-        © 2026 <strong>Irving Ngr</strong>
-        <svg width="18" height="12" viewBox="0 0 20 13" style="border-radius:2px; vertical-align:middle;" aria-label="Venezuela" title="Venezuela">
-          <rect width="20" height="4.3" y="0" fill="#F7D117"/>
-          <rect width="20" height="4.4" y="4.3" fill="#0033A0"/>
-          <rect width="20" height="4.3" y="8.7" fill="#CF142B"/>
-          <circle cx="6.5" cy="7.0" r="0.6" fill="#fff"/>
-          <circle cx="8.2" cy="6.1" r="0.6" fill="#fff"/>
-          <circle cx="10.0" cy="5.8" r="0.6" fill="#fff"/>
-          <circle cx="11.8" cy="6.1" r="0.6" fill="#fff"/>
-          <circle cx="13.5" cy="7.0" r="0.6" fill="#fff"/>
-        </svg>
-        · Gamer CP v1.1.23 (MIT License)
-      </span>
-      <span>
-        <a href="https://github.com/irvingngr/gamercp" target="_blank" rel="noopener">GitHub</a> ·
-        <a href="https://github.com/irvingngr/gamercp/releases" target="_blank" rel="noopener">Releases</a> ·
-        <a href="https://ko-fi.com/irvingngr" target="_blank" rel="noopener">Ko-fi</a>
-      </span>
-    </footer>
+    <!-- Screenshots Gallery -->
+    <section id="screenshots">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="shotsTitle">Real Windows 11 Screenshots</h2>
+          <p data-i18n="shotsSub">Click any capture to zoom in or filter by category.</p>
+        </div>
+
+        <div class="filter-bar" id="shotFilters">
+          <button type="button" class="filter-btn active" data-filter="all" data-i18n="filterAll">All (26)</button>
+          <button type="button" class="filter-btn" data-filter="svc" data-i18n="filterSvc">Services, Firewall &amp; Blocker</button>
+          <button type="button" class="filter-btn" data-filter="hud" data-i18n="filterHud">Hardware &amp; FPS HUD</button>
+          <button type="button" class="filter-btn" data-filter="mods" data-i18n="filterMods">Windows Mods &amp; Icons</button>
+        </div>
+
+        <div class="shots-grid" id="shotsGrid">
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/01-hardware-monitor-dashboard.png" data-title="01 · Hardware Monitor &amp; ETW FPS HUD">
+            <img src="screenshots/01-hardware-monitor-dashboard.png" alt="Hardware Monitor Dashboard" loading="lazy" />
+            <figcaption class="shot-cap">01 · Hardware Monitor Dashboard</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/02-fps-overlay-customizer.png" data-title="02 · FPS Overlay Customizer">
+            <img src="screenshots/02-fps-overlay-customizer.png" alt="FPS Overlay Customizer" loading="lazy" />
+            <figcaption class="shot-cap">02 · FPS Overlay Customizer</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="svc" data-full="screenshots/03-blocked-tasks-groups.png" data-title="03 · Blocked Tasks &amp; Groups">
+            <img src="screenshots/03-blocked-tasks-groups.png" alt="Blocked Tasks Groups" loading="lazy" />
+            <figcaption class="shot-cap">03 · Blocked Tasks &amp; Groups</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="svc" data-full="screenshots/04-hosts-manager.png" data-title="04 · Admin Hosts Manager">
+            <img src="screenshots/04-hosts-manager.png" alt="Admin Hosts Manager" loading="lazy" />
+            <figcaption class="shot-cap">04 · Admin Hosts Manager</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="svc" data-full="screenshots/05-windows-startup-tasks.png" data-title="05 · Windows Startup &amp; Scheduled Tasks">
+            <img src="screenshots/05-windows-startup-tasks.png" alt="Windows Startup &amp; Tasks" loading="lazy" />
+            <figcaption class="shot-cap">05 · Windows Startup &amp; Tasks</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="svc" data-full="screenshots/06-firewall-blocker.png" data-title="06 · Windows Firewall Blocker">
+            <img src="screenshots/06-firewall-blocker.png" alt="Windows Firewall Blocker" loading="lazy" />
+            <figcaption class="shot-cap">06 · Windows Firewall Blocker</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="mods" data-full="screenshots/07-windows-mods.png" data-title="07 · Zero-Injection Windows Mods">
+            <img src="screenshots/07-windows-mods.png" alt="Windows Mods Suite" loading="lazy" />
+            <figcaption class="shot-cap">07 · Windows Mods Suite</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="svc" data-full="screenshots/08-preferences-system-tools.png" data-title="08 · Preferences &amp; System Tools">
+            <img src="screenshots/08-preferences-system-tools.png" alt="Preferences &amp; System Tools" loading="lazy" />
+            <figcaption class="shot-cap">08 · Preferences &amp; System Tools</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="svc" data-full="screenshots/09-about-credits.png" data-title="09 · About &amp; Open-Source Credits">
+            <img src="screenshots/09-about-credits.png" alt="About &amp; Credits" loading="lazy" />
+            <figcaption class="shot-cap">09 · About &amp; Credits</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/10-my-rig-inventory.png" data-title="10 · My Rig Hardware Inventory">
+            <img src="screenshots/10-my-rig-inventory.png" alt="My Rig Inventory" loading="lazy" />
+            <figcaption class="shot-cap">10 · My Rig Inventory</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="mods" data-full="screenshots/11-taskbar-overlays-ruby.png" data-title="11 · SMTC Media Controls &amp; Gamer Dock (Ruby)">
+            <img src="screenshots/11-taskbar-overlays-ruby.png" alt="Taskbar Overlays Ruby" loading="lazy" />
+            <figcaption class="shot-cap">11 · Taskbar Overlays (Ruby)</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="mods" data-full="screenshots/12-taskbar-overlays-olive.png" data-title="12 · SMTC Media Controls &amp; Gamer Dock (Olive)">
+            <img src="screenshots/12-taskbar-overlays-olive.png" alt="Taskbar Overlays Olive" loading="lazy" />
+            <figcaption class="shot-cap">12 · Taskbar Overlays (Olive)</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/13-overlay-vertical.png" data-title="13 · FPS Overlay Vertical Mode">
+            <img src="screenshots/13-overlay-vertical.png" alt="FPS Overlay Vertical" loading="lazy" />
+            <figcaption class="shot-cap">13 · FPS Overlay (Vertical)</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/14-overlay-compact-box.png" data-title="14 · FPS Overlay Compact Box">
+            <img src="screenshots/14-overlay-compact-box.png" alt="FPS Overlay Compact Box" loading="lazy" />
+            <figcaption class="shot-cap">14 · FPS Overlay (Compact Box)</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/15-overlay-compact-bar.png" data-title="15 · FPS Overlay Compact Bar">
+            <img src="screenshots/15-overlay-compact-bar.png" alt="FPS Overlay Compact Bar" loading="lazy" />
+            <figcaption class="shot-cap">15 · FPS Overlay (Compact Bar)</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/16-memory-footprint.png" data-title="16 · Low Memory Footprint (~180 MB)">
+            <img src="screenshots/16-memory-footprint.png" alt="Memory Footprint" loading="lazy" />
+            <figcaption class="shot-cap">16 · Low Memory Footprint</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/17-hardware-cpu-cores.png" data-title="17 · CPU Per-Core Telemetry">
+            <img src="screenshots/17-hardware-cpu-cores.png" alt="CPU Per-Core Metrics" loading="lazy" />
+            <figcaption class="shot-cap">17 · CPU Per-Core Telemetry</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/18-hardware-memory.png" data-title="18 · Memory Modules &amp; Speed">
+            <img src="screenshots/18-hardware-memory.png" alt="Memory Details" loading="lazy" />
+            <figcaption class="shot-cap">18 · Memory &amp; Timings</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/19-hardware-gpu.png" data-title="19 · GPU Clocks, VRAM &amp; Temps">
+            <img src="screenshots/19-hardware-gpu.png" alt="GPU Metrics" loading="lazy" />
+            <figcaption class="shot-cap">19 · GPU Clocks &amp; VRAM</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/20-hardware-storage.png" data-title="20 · NVMe &amp; SATA Storage Health">
+            <img src="screenshots/20-hardware-storage.png" alt="Storage Telemetry" loading="lazy" />
+            <figcaption class="shot-cap">20 · Storage Telemetry</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="svc" data-full="screenshots/21-add-app-process-picker.png" data-title="21 · Running Process Picker">
+            <img src="screenshots/21-add-app-process-picker.png" alt="Process Picker" loading="lazy" />
+            <figcaption class="shot-cap">21 · Running Process Picker</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="mods" data-full="screenshots/22-system-tray-hover-card.png" data-title="22 · System Tray Hover Summary Card">
+            <img src="screenshots/22-system-tray-hover-card.png" alt="Tray Hover Card" loading="lazy" />
+            <figcaption class="shot-cap">22 · Tray Hover Card</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="mods" data-full="screenshots/23-system-tray-context-menu.png" data-title="23 · System Tray Quick-Jump Menu">
+            <img src="screenshots/23-system-tray-context-menu.png" alt="Tray Context Menu" loading="lazy" />
+            <figcaption class="shot-cap">23 · Tray Quick-Jump Menu</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="hud" data-full="screenshots/24-overlay-horizontal.png" data-title="24 · FPS Overlay Horizontal Mode">
+            <img src="screenshots/24-overlay-horizontal.png" alt="FPS Overlay Horizontal" loading="lazy" />
+            <figcaption class="shot-cap">24 · FPS Overlay (Horizontal)</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="mods" data-full="screenshots/25-change-icon-win-dialog.png" data-title="25 · Windows Custom Folder Icon Dialog">
+            <img src="screenshots/25-change-icon-win-dialog.png" alt="Change Icon Dialog" loading="lazy" />
+            <figcaption class="shot-cap">25 · Windows Change Icon Dialog</figcaption>
+          </figure>
+          <figure class="shot-card" data-cat="mods" data-full="screenshots/26-win-icon-explorer.png" data-title="26 · Windows Icons Explorer (19 System32 DLLs)">
+            <img src="screenshots/26-win-icon-explorer.png" alt="Windows Icons Explorer" loading="lazy" />
+            <figcaption class="shot-cap">26 · Windows Icons Explorer (19 DLLs)</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="container">
+        <div class="section-head">
+          <h2 data-i18n="faqTitle">Frequently Asked Questions</h2>
+          <p data-i18n="faqSub">Common questions about migrating from Easy Service Optimizer, safety &amp; performance.</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary data-i18n="faq1Q">Is Gamer CP a safe replacement for Sordum's Easy Service Optimizer (ESO) on Windows 11 25H2?</summary>
+            <p data-i18n="faq1A">Yes. ESO stopped updating in April 2017, missing modern Windows 10/11 services (UsoSvc, WaaSMedicSvc, GameInputSvc, per-user _LUID services) and third-party vendor services. Gamer CP includes all 111 classic [Services_NT10.0] ESO definitions plus 80+ Windows 11 25H2 and OEM services, automatic startup backups, and direct ESO .ini import.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="faq2Q">How does 'Protect Service Settings' prevent Windows Update or updaters from reverting services?</summary>
+            <p data-i18n="faq2A">Like Windows Update Blocker, clicking the lock icon applies an explicit Registry ACL deny-write rule on HKLM\SYSTEM\CurrentControlSet\Services\&lt;name&gt; so background updaters cannot silently change Start values, while Administrators retain full ownership and can unlock anytime in one click.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="faq3Q">Will the Custom profile overwrite services I already configured manually?</summary>
+            <p data-i18n="faq3A">No. The 5th Custom profile preserves every installed service's exact current Windows startup type unless you explicitly edit its Custom target inside the Service Editor modal.</p>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="faq4Q">Do Translucent Windows, FPS Overlay, or Media Controls trigger game anti-cheats?</summary>
+            <p data-i18n="faq4A">No. Gamer CP never injects DLLs or hooks DirectX/Vulkan in game processes. FPS metrics use passive Windows ETW tracing, overlays use WS_EX_TRANSPARENT native layered windows, and Mods use public DWM/SMTC Windows APIs.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section>
+      <div class="container">
+        <div class="cta-box">
+          <div>
+            <h2 data-i18n="ctaTitle">Replace Multiple Utilities with One Fast Portable Tool</h2>
+            <p data-i18n="ctaDesc">Free, open-source MIT software crafted by Irving Ngr. Support ongoing Windows 11 updates &amp; new features on Ko-fi!</p>
+          </div>
+          <div class="hero-actions">
+            <a href="https://github.com/irvingngr/gamercp/releases/latest" class="btn btn-lg btn-green pulse-dirty" data-i18n="btnDownload">⬇ Download v1.1.24 Portable</a>
+            <a href="https://ko-fi.com/S6S31X18T3" target="_blank" rel="noopener" class="btn btn-lg btn-kofi" data-i18n="btnKofi">☕ Support me on Ko-fi</a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
-    <div class="lightbox-inner">
-      <img id="lightboxImg" src="" alt="" />
-      <div class="lightbox-caption" id="lightboxCaption"></div>
+  <footer>
+    <div class="container footer-inner">
+      <div>Gamer CP v1.1.24 · MIT License · Crafted by <a href="https://github.com/irvingngr" target="_blank" rel="noopener" style="color:var(--accent); font-weight:700;">Irving Ngr</a></div>
+      <div>
+        <a href="https://github.com/irvingngr/gamercp" target="_blank" rel="noopener">GitHub</a> ·
+        <a href="https://github.com/irvingngr/gamercp/releases" target="_blank" rel="noopener">Releases</a> ·
+        <a href="https://ko-fi.com/S6S31X18T3" target="_blank" rel="noopener">Ko-fi</a>
+      </div>
     </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot Zoom">
+    <button type="button" class="lb-close" id="lbClose" aria-label="Close">✕</button>
+    <button type="button" class="lb-btn lb-prev" id="lbPrev" aria-label="Previous">‹</button>
+    <div class="lightbox-inner">
+      <img id="lbImg" src="" alt="" />
+      <div class="lightbox-caption" id="lbCaption"></div>
+    </div>
+    <button type="button" class="lb-btn lb-next" id="lbNext" aria-label="Next">›</button>
   </div>
 
+  <script src="i18n.js?v=1.1.24"></script>
   <script>
     (function () {
-      var html = document.documentElement;
-      var mq = window.matchMedia('(prefers-color-scheme: dark)');
-      var themeButtons = document.querySelectorAll('.theme-btn');
+      const langs = window.GCP_LANGUAGES || [];
+      const dictMap = window.GCP_TRANSLATIONS || {};
+      const langByCode = Object.fromEntries(langs.map(l => [l.code, l]));
 
-      function applyTheme(choice) {
-        localStorage.setItem('gamercp-theme', choice);
-        html.setAttribute('data-theme-choice', choice);
-        var resolved = choice === 'default' ? (mq.matches ? 'dark' : 'light') : choice;
-        html.setAttribute('data-resolved-theme', resolved);
-        themeButtons.forEach(function (btn) {
-          btn.classList.toggle('active', btn.getAttribute('data-theme') === choice);
+      // Theme switching (System Default -> Light -> Dark)
+      const THEME_ORDER = ['default', 'light', 'dark'];
+      let themePref = localStorage.getItem('gcp_theme') || 'default';
+      if (!THEME_ORDER.includes(themePref)) themePref = 'default';
+
+      const themeBtn = document.getElementById('themeToggle');
+      function resolveSystemTheme() {
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      function applyTheme() {
+        const effective = themePref === 'default' ? resolveSystemTheme() : themePref;
+        document.documentElement.setAttribute('data-theme', effective);
+        const t = dictMap[currentLang] || dictMap.en || {};
+        if (themePref === 'light') themeBtn.textContent = t.themeLight || '☀ Light';
+        else if (themePref === 'dark') themeBtn.textContent = t.themeDark || '🌙 Dark';
+        else themeBtn.textContent = t.themeDefault || '🖥 System';
+      }
+      themeBtn.addEventListener('click', () => {
+        themePref = THEME_ORDER[(THEME_ORDER.indexOf(themePref) + 1) % THEME_ORDER.length];
+        localStorage.setItem('gcp_theme', themePref);
+        applyTheme();
+      });
+      if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+          if (themePref === 'default') applyTheme();
         });
       }
 
-      themeButtons.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          applyTheme(btn.getAttribute('data-theme'));
+      // Detect initial language
+      function detectLanguage() {
+        const saved = localStorage.getItem('gcp_lang');
+        if (saved && langByCode[saved]) return saved;
+        const nav = (navigator.language || 'en').trim();
+        if (langByCode[nav]) return nav;
+        const base = nav.split('-')[0].toLowerCase();
+        if (nav.toLowerCase() === 'zh-tw' || nav.toLowerCase() === 'zh-hk') return 'zh-TW';
+        if (base === 'zh') return 'zh-CN';
+        if (base === 'pt') return nav.toLowerCase().includes('br') ? 'pt-BR' : 'pt-PT';
+        const match = langs.find(l => l.code.toLowerCase() === base);
+        return match ? match.code : 'en';
+      }
+
+      let currentLang = detectLanguage();
+      const langPicker = document.getElementById('langPicker');
+      const langTrigger = document.getElementById('langTrigger');
+      const langMenu = document.getElementById('langMenu');
+      const langSearch = document.getElementById('langSearch');
+      const langGrid = document.getElementById('langGrid');
+      const currentFlagBox = document.getElementById('currentFlagBox');
+      const currentLangCode = document.getElementById('currentLangCode');
+
+      function applyLanguage(code) {
+        if (!langByCode[code]) code = 'en';
+        currentLang = code;
+        localStorage.setItem('gcp_lang', code);
+        const meta = langByCode[code];
+        document.documentElement.lang = code;
+        document.documentElement.dir = meta.rtl ? 'rtl' : 'ltr';
+
+        currentFlagBox.innerHTML = meta.svg;
+        currentLangCode.textContent = meta.short;
+
+        const t = Object.assign({}, dictMap.en || {}, dictMap[code] || {});
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (t[key]) el.textContent = t[key];
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          const key = el.getAttribute('data-i18n-placeholder');
+          if (t[key]) el.placeholder = t[key];
+        });
+
+        applyTheme();
+        renderLanguageGrid(langSearch.value);
+      }
+
+      function renderLanguageGrid(query) {
+        const q = (query || '').trim().toLowerCase();
+        langGrid.innerHTML = '';
+        langs.forEach(item => {
+          if (q && !item.native.toLowerCase().includes(q) && !item.en.toLowerCase().includes(q) && !item.code.toLowerCase().includes(q)) {
+            return;
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lang-item' + (item.code === currentLang ? ' active' : '');
+          btn.innerHTML = '<span class="flag-box">' + item.svg + '</span><span class="lang-name">' + item.native + '</span>';
+          btn.addEventListener('click', () => {
+            applyLanguage(item.code);
+            closeLangMenu();
+          });
+          langGrid.appendChild(btn);
+        });
+      }
+
+      function openLangMenu() {
+        langMenu.classList.add('open');
+        langTrigger.setAttribute('aria-expanded', 'true');
+        langSearch.value = '';
+        renderLanguageGrid('');
+        setTimeout(() => langSearch.focus(), 20);
+      }
+
+      function closeLangMenu() {
+        langMenu.classList.remove('open');
+        langTrigger.setAttribute('aria-expanded', 'false');
+      }
+
+      langTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        langMenu.classList.contains('open') ? closeLangMenu() : openLangMenu();
+      });
+      langSearch.addEventListener('input', () => renderLanguageGrid(langSearch.value));
+      document.addEventListener('click', (e) => {
+        if (!langPicker.contains(e.target)) closeLangMenu();
+      });
+
+      applyLanguage(currentLang);
+
+      // Hero interactive preview tabs
+      document.querySelectorAll('.ptab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.ptab').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.preview-pane').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
         });
       });
 
-      mq.addEventListener('change', function () {
-        if ((localStorage.getItem('gamercp-theme') || 'default') === 'default') {
-          applyTheme('default');
-        }
-      });
-
-      applyTheme(localStorage.getItem('gamercp-theme') || 'default');
-
-      var slider = document.getElementById('demoOpacity');
-      var hud = document.getElementById('hudDemo');
-      var valLbl = document.getElementById('demoOpacityVal');
-      slider.addEventListener('input', function () {
-        var v = slider.value;
-        hud.style.opacity = (v / 100).toFixed(2);
-        valLbl.textContent = v + '%';
-      });
-
-      var lightbox = document.getElementById('lightbox');
-      var lightboxImg = document.getElementById('lightboxImg');
-      var lightboxCap = document.getElementById('lightboxCaption');
-      document.querySelectorAll('#shotsGallery .shot-card').forEach(function (card) {
-        card.addEventListener('click', function () {
-          var img = card.querySelector('img');
-          var cap = card.querySelector('figcaption');
-          lightboxImg.src = img.src;
-          lightboxImg.alt = img.alt;
-          lightboxCap.textContent = cap ? cap.textContent : img.alt;
-          lightbox.classList.add('open');
+      // Interactive Services Optimizer profile preview
+      const profileIdx = { default: 0, safe: 1, tweaked: 2, extreme: 3, custom: 4 };
+      const applyBtnDemo = document.getElementById('demoApplyBtn');
+      document.querySelectorAll('#demoProfileBar .ppill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#demoProfileBar .ppill').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const idx = profileIdx[btn.dataset.p] ?? 2;
+          let pending = 0;
+          document.querySelectorAll('#demoSvcTable .svc-row').forEach(row => {
+            const list = row.dataset.targets.split(',');
+            const val = list[idx] || 'Manual';
+            const badge = row.querySelector('.demo-target');
+            badge.className = 'badge-mode demo-target ' + (val === 'Automatic' ? 'm-auto' : val === 'Disabled' ? 'm-dis' : 'm-man');
+            if (val === 'Keep') {
+              badge.textContent = '✓ KeepCurrent';
+            } else {
+              badge.textContent = '→ ' + val;
+              if (idx !== 0) pending++;
+            }
+          });
+          applyBtnDemo.classList.toggle('pulse-dirty', pending > 0);
         });
       });
-      lightbox.addEventListener('click', function () {
-        lightbox.classList.remove('open');
+
+      document.querySelectorAll('#demoSvcTable .lock-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const locked = btn.classList.toggle('locked');
+          btn.textContent = locked ? '🔒' : '🔓';
+        });
       });
-      document.addEventListener('keydown', function (e) {
+
+      // HUD opacity slider
+      const hudSlider = document.getElementById('hudOpacitySlider');
+      const hudBox = document.getElementById('hudDemoBox');
+      const hudVal = document.getElementById('hudOpacityVal');
+      hudSlider.addEventListener('input', () => {
+        hudBox.style.opacity = (hudSlider.value / 100).toFixed(2);
+        hudVal.textContent = hudSlider.value + '%';
+      });
+
+      // Screenshot category filter + lightbox
+      const cards = Array.from(document.querySelectorAll('.shot-card'));
+      let visibleCards = cards.slice();
+      let lbIndex = 0;
+
+      document.querySelectorAll('#shotFilters .filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#shotFilters .filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const filter = btn.dataset.filter;
+          cards.forEach(c => c.classList.toggle('hidden', filter !== 'all' && c.dataset.cat !== filter));
+          visibleCards = cards.filter(c => !c.classList.contains('hidden'));
+        });
+      });
+
+      const lightbox = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lbImg');
+      const lbCaption = document.getElementById('lbCaption');
+
+      function showLightbox(idx) {
+        if (!visibleCards.length) return;
+        lbIndex = (idx + visibleCards.length) % visibleCards.length;
+        const c = visibleCards[lbIndex];
+        lbImg.src = c.dataset.full;
+        lbImg.alt = c.dataset.title;
+        lbCaption.textContent = c.dataset.title;
+        lightbox.classList.add('open');
+      }
+
+      cards.forEach(card => {
+        card.addEventListener('click', () => {
+          const idx = visibleCards.indexOf(card);
+          showLightbox(idx >= 0 ? idx : 0);
+        });
+      });
+
+      document.getElementById('lbClose').addEventListener('click', () => lightbox.classList.remove('open'));
+      document.getElementById('lbPrev').addEventListener('click', () => showLightbox(lbIndex - 1));
+      document.getElementById('lbNext').addEventListener('click', () => showLightbox(lbIndex + 1));
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) lightbox.classList.remove('open');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!lightbox.classList.contains('open')) return;
         if (e.key === 'Escape') lightbox.classList.remove('open');
+        else if (e.key === 'ArrowLeft') showLightbox(lbIndex - 1);
+        else if (e.key === 'ArrowRight') showLightbox(lbIndex + 1);
       });
-
-      var dict = {
-        en: {
-          themeLight: '☀ Light',
-          themeDefault: '🖥 Default',
-          themeDark: '🌙 Dark',
-          badgeMem: '~180 MB RAM Full Suite',
-          badgeSafe: 'Zero-Injection · Anti-Cheat Safe',
-          heroTitle: 'Your All-in-One <span>Gamer Control Panel</span>',
-          heroDesc: 'Monitor CPU, GPU, RAM, Storage & live FPS with a customizable floating overlay, control any browser or desktop media player with dynamic album colors, block background apps & firewall .exe access, manage Windows startup, and toggle native visual mods — replacing multiple heavy widgets with one lightweight ~180 MB suite.',
-          btnDownload: '⬇ Download v1.1.23 Portable',
-          previewSub: 'Live HUD Preview · Drag & Click-Through Lock',
-          sliderLabel: 'Overlay Opacity:',
-          featTitle: 'Built for Speed, Control & Gaming',
-          featSub: 'Zero DLL injection, ~0.1% CPU & ~180 MB RAM for the entire suite running together, native Windows telemetry, and silent System Tray startup.',
-          f1Title: 'Hardware Monitor & FPS Overlay',
-          f1Desc: 'Real-time CPU per-core load & temps, GPU load/VRAM/temps, RAM, Storage I/O, My Rig inventory, CSV export, and a customizable ETW FPS HUD in Horizontal, Vertical, Compact Box & Compact Bar layouts.',
-          f2Title: 'Grouped Blocked Tasks & Rules',
-          f2Desc: 'Group 1 or multiple apps and assign conditional rules (Always Block, When Parent App Is Closed, or Gaming Mode) with zero-delay Win32 process reading.',
-          f3Title: 'Windows Firewall Blocker',
-          f3Desc: 'Auto-loads active Windows Firewall blocks into color-coded 2-line cards (In + Out, Outbound, Inbound) and scans folders to block or unblock .exe files in one click.',
-          f4Title: 'Full Startup & Hosts Manager',
-          f4Desc: 'Manage 64/32-bit Registry Run, Startup folders, UWP/MSIX apps & highlighted Task Scheduler tasks, plus edit Windows Hosts with backup & DNS flush.',
-          f5Title: 'Acrylic Glass, Dark Tray & Device Batteries',
-          f5Desc: 'Native DWM Acrylic Blur with 5 crystal themes (including live Windows Accent), 1-click GitHub auto-updater, and a custom WPF dark System Tray hover card & menu showing Laptop, Xbox, DualSense & Bluetooth device batteries.',
-          f6Title: 'Single-File Portable · ~180 MB RAM',
-          f6Desc: 'Running the entire suite simultaneously uses only ~180 MB RAM and ~0.1% CPU — replacing multiple standalone utilities and widgets in one ReadyToRun .exe.',
-          modsTitle: '4 Native Windows Visual Mods (Toggle Switches)',
-          modsSub: 'Implemented natively via DWM, WS_EX_LAYERED, WinRT SMTC, and WPF — never injects into explorer.exe or game processes.',
-          m1Desc: 'Native DWM Acrylic, Mica, Tabbed & Translucent Glass for desktop & Explorer windows — with a visual Bypassed Apps list and auto-skip for fullscreen games.',
-          m2Desc: 'Smoothly dims the taskbar to hidden opacity when idle and cleanly restores 100% native appearance on hover or disable.',
-          m3Desc: 'Works with any browser (YouTube, Spotify Web, SoundCloud) or desktop player (Spotify, VLC, Apple Music) via Windows SMTC — full-surface blurred album art, dynamic album colors, Crystal/Windows Accent idle sync, adaptive Repeat/Shuffle when supported, drag-to-seek scrubber & Click-Through.',
-          m4Desc: 'LiquidGlass2-inspired floating Gamer Dock with Small/Medium/Large sizes, free drag positioning + lock, and smooth 60fps hover magnification.',
-          m5Desc: 'Graphical browser for 19 %SystemRoot%\\System32\\*.dll icon packs across Main, Network/Admin & Classic Retro categories — with live size slider (32–128 px), Dark/Light tiles & 1-click path copy.',
-          shotsTitle: 'Screenshots',
-          shotsSub: 'Real Windows 11 captures of Gamer CP v1.1.23 — click any image to zoom in.',
-          s11: 'Windows 11 Taskbar — Universal Media Controls (Color dynamically adapted from current album)',
-          s12: 'Windows 11 Taskbar — Universal Media Controls (Color dynamically adapted from another album)',
-          s16: 'Full Suite Running in Task Manager — Only 0.1% CPU & 180.1 MB RAM',
-          s24: 'FPS Overlay — Horizontal Mode',
-          s13: 'FPS Overlay — Vertical Mode',
-          s14: 'FPS Overlay — Compact Box Mode',
-          s15: 'FPS Overlay — Compact Bar Mode',
-          s22: 'System Tray Hover Card — Live Telemetry & Connected Device Batteries',
-          s23: 'System Tray Dark Flyout Menu — Quick Controls & Device Batteries',
-          s1: 'Hardware Monitor Dashboard & Live Telemetry',
-          s17: 'CPU Monitor — Per-Core Live Load & Clocks',
-          s18: 'System Memory (RAM) Telemetry',
-          s19: 'GPU Telemetry — Load, Temp, Clock & VRAM',
-          s20: 'Storage Drives & Live Read/Write Speeds',
-          s10: 'My Rig — Complete Hardware Inventory',
-          s2: 'Floating FPS Overlay Customizer',
-          s3: 'Blocked Tasks & Grouped Conditional Rules',
-          s21: 'Zero-Delay Active Process Picker Modal',
-          s4: 'Hosts File Manager (Admin)',
-          s5: 'Windows Startup & Scheduled Tasks',
-          s6: 'Windows Firewall Blocker',
-          s7: 'Native Windows Mods (Zero-Injection)',
-          s26: 'Windows Icons Explorer — 19 System32 DLLs, Live Size Slider & 1-Click Copy',
-          s25: 'Pasting Copied %SystemRoot%\\System32\\*.dll Path into Windows Change Icon',
-          s8: 'Preferences, Crystal Glass & 1-Click Auto-Updater',
-          s9: 'About, Keyboard Shortcuts & Auto-Updater',
-          ctaTitle: 'Enjoying Gamer CP?',
-          ctaDesc: 'Support independent open-source development on Ko-fi and help keep updates coming!'
-        },
-        es: {
-          themeLight: '☀ Claro',
-          themeDefault: '🖥 Sistema',
-          themeDark: '🌙 Oscuro',
-          badgeMem: '~180 MB RAM Suite Completa',
-          badgeSafe: 'Cero Inyección · Seguro para Anti-Cheats',
-          heroTitle: 'Tu <span>Panel de Control Gamer</span> Todo-en-Uno',
-          heroDesc: 'Monitorea CPU, GPU, RAM, Almacenamiento y FPS en vivo con un visor flotante personalizable, controla cualquier reproductor web o instalado con colores dinámicos del álbum, bloquea procesos y Firewall, gestiona el inicio de Windows y activa mods nativos — sustituyendo múltiples widgets pesados por un solo panel ligero de ~180 MB.',
-          btnDownload: '⬇ Descargar v1.1.23 Portátil',
-          previewSub: 'Vista previa del HUD · Arrastrable y Click-Through',
-          sliderLabel: 'Transparencia del Overlay:',
-          featTitle: 'Diseñado para Velocidad, Control y Gaming',
-          featSub: 'Cero inyección de DLLs, ~0.1% CPU y ~180 MB de RAM corriendo la suite completa, telemetría nativa de Windows y arranque silencioso en System Tray.',
-          f1Title: 'Monitor de Hardware y Overlay FPS',
-          f1Desc: 'Carga por núcleo y temperaturas de CPU/GPU, VRAM, RAM, discos, inventario My Rig + tarjeta lateral, exportación CSV y HUD FPS vía ETW en 4 modos.',
-          f2Title: 'Tareas Bloqueadas por Grupos y Reglas',
-          f2Desc: 'Agrupa una o varias apps y configura reglas condicionales (Siempre, Si el Padre está cerrado o Modo Juego) con lectura instantánea Win32 sin delay.',
-          f3Title: 'Firewall Blocker de Windows',
-          f3Desc: 'Carga automáticamente las apps bloqueadas en tarjetas de 2 líneas codificadas por color (Ambas, Salida, Entrada) y escanea carpetas para bloquear o desbloquear .exe en un clic.',
-          f4Title: 'Inicio de Windows y Archivo Hosts',
-          f4Desc: 'Control total del inicio (Registro 64/32-bit, Carpetas Startup, apps UWP/MSIX y tareas destacadas del Programador de Tareas) y editor de Hosts con respaldo y limpieza DNS.',
-          f5Title: 'Cristal Acrílico, Tray Oscuro y Baterías',
-          f5Desc: 'Efecto DWM Acrylic nativo con 5 temas (incluyendo Acento de Windows en vivo), actualizador en 1 clic desde GitHub y System Tray WPF oscuro (hover y menú) con baterías de portátil, Xbox, DualSense y dispositivos Bluetooth.',
-          f6Title: 'Portátil en 1 Archivo · ~180 MB RAM',
-          f6Desc: 'Gamer CP completo corriendo al mismo tiempo ocupa solo ~180 MB de RAM y ~0.1% de CPU — sustituyendo múltiples utilidades y widgets adicionales en un solo .exe.',
-          modsTitle: '4 Mods Nativos de Windows (Switches ON/OFF)',
-          modsSub: 'Implementados nativamente con DWM, WS_EX_LAYERED, WinRT SMTC y WPF — sin inyectar código en explorer.exe ni juegos.',
-          m1Desc: 'Translucidez DWM Acrylic, Mica, Tabbed o Translucent Glass para ventanas y Explorador — con lista visual de apps omitidas (bypass) y exclusión de pantalla completa.',
-          m2Desc: 'Atenúa suavemente la barra de tareas cuando no se usa y restaura su apariencia nativa al 100% al pasar el mouse o desactivar.',
-          m3Desc: 'Funciona con cualquier reproductor — navegador (YouTube, Spotify Web, SoundCloud) o app instalada (Spotify, VLC, Apple Music) vía SMTC — portada difuminada a fondo completo, colores dinámicos del álbum, Repetir/Aleatorio adaptativo si el reproductor lo soporta, tema Crystal en reposo y Click-Through.',
-          m4Desc: 'Gamer Dock flotante estilo LiquidGlass2 con tamaños Pequeño/Mediano/Grande, arrastre libre + bloqueo y ampliación suave a 60fps.',
-          m5Desc: 'Explorador visual de 19 bibliotecas %SystemRoot%\\System32\\*.dll en categorías Principales, Redes/Admin y Clásicos Retro — con slider de tamaño (32–128 px), fondo claro/oscuro y copia en 1 clic.',
-          shotsTitle: 'Capturas de Pantalla',
-          shotsSub: 'Capturas reales de Gamer CP v1.1.23 en Windows 11 — haz clic en cualquier imagen para ampliarla.',
-          s11: 'Barra de tareas Windows 11 — Media Controls (Color adaptado dinámicamente según la carátula)',
-          s12: 'Barra de tareas Windows 11 — Media Controls (Color adaptado dinámicamente según otro álbum)',
-          s16: 'Suite completa en el Administrador de Tareas — Solo 0.1% CPU y 180.1 MB RAM',
-          s24: 'Overlay FPS — Modo Horizontal',
-          s13: 'Overlay FPS — Modo Vertical',
-          s14: 'Overlay FPS — Modo Compact Box',
-          s15: 'Overlay FPS — Modo Compact Bar',
-          s22: 'Tarjeta Hover del System Tray — Telemetría y Baterías Conectadas',
-          s23: 'Menú Oscuro del System Tray — Controles Rápidos y Baterías',
-          s1: 'Dashboard del Monitor de Hardware y Telemetría en Vivo',
-          s17: 'Monitor de CPU — Carga y Frecuencias por Núcleo',
-          s18: 'Memoria del Sistema (RAM)',
-          s19: 'Telemetría GPU — Carga, Temp, Reloj y VRAM',
-          s20: 'Unidades de Almacenamiento y Velocidades R/W',
-          s10: 'My Rig — Inventario Completo de Hardware',
-          s2: 'Personalizador del Overlay FPS Flotante',
-          s3: 'Tareas Bloqueadas y Reglas Condicionales por Grupo',
-          s21: 'Selector Instantáneo de Procesos Activos',
-          s4: 'Gestor del Archivo Hosts (Admin)',
-          s5: 'Inicio de Windows y Programador de Tareas',
-          s6: 'Firewall Blocker de Windows',
-          s7: 'Mods Nativos de Windows (Sin Inyección)',
-          s26: 'Explorador de Iconos de Windows — 19 DLLs de System32, Slider de Tamaño y Copia en 1 Clic',
-          s25: 'Pegando la ruta %SystemRoot%\\System32\\*.dll copiada en Cambiar icono de Windows',
-          s8: 'Preferencias, Cristal Acrílico y Actualizador en 1 Clic',
-          s9: 'Acerca de, Atajos de Teclado y Actualizador',
-          ctaTitle: '¿Te gusta Gamer CP?',
-          ctaDesc: '¡Apoya el desarrollo open-source en Ko-fi para seguir sumando funciones!'
-        }
-      };
-
-      var currentLang = localStorage.getItem('gamercp-lang') || (navigator.language && navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en');
-      function applyLang(lang) {
-        currentLang = lang;
-        localStorage.setItem('gamercp-lang', lang);
-        var t = dict[lang] || dict.en;
-        document.querySelectorAll('[data-i18n]').forEach(function (el) {
-          var key = el.getAttribute('data-i18n');
-          if (t[key]) el.innerHTML = t[key];
-        });
-        document.getElementById('flagUs').style.display = lang === 'es' ? 'none' : 'block';
-        document.getElementById('flagEs').style.display = lang === 'es' ? 'block' : 'none';
-        document.getElementById('langCodeLabel').textContent = lang === 'es' ? 'ES' : 'EN';
-      }
-
-      document.getElementById('langToggleBtn').addEventListener('click', function () {
-        applyLang(currentLang === 'en' ? 'es' : 'en');
-      });
-      applyLang(currentLang);
     })();
   </script>
 </body>

@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Геймърски контролен панел",
+  "AppSubtitle": "v1.1.24 Геймърски контролен панел",
   "HeaderUpdateTooltip": "Налична е нова версия в GitHub — Кликнете за автоматично обновяване",
   "ProtectionActive": "Блокер Вкл.",
   "EnginePaused": "Блокер Пауза",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "активни",
   "TrayUpdateAvailable": "Налично обновление",
   "TrayBlockerOn": "БЛОКЕР ВКЛ.",
-  "TrayBlockerOff": "БЛОКЕР ИЗКЛ."
+  "TrayBlockerOff": "БЛОКЕР ИЗКЛ.",
+  "SvcProfileCustom": "Потреб.",
+  "SvcProfileCustomTooltip": "Вашият личен профил — запазва текущите настройки освен редактираните",
+  "SvcAllGroupsTooltip": "Показване на всички услуги без филтър по група"
 }

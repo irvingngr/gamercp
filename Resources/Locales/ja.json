@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 ゲーマーコントロールパネル",
+  "AppSubtitle": "v1.1.24 ゲーマーコントロールパネル",
   "HeaderUpdateTooltip": "GitHubで新しいバージョンが利用可能です — クリックして自動ダウンロード＆更新",
   "ProtectionActive": "ブロッカー ON",
   "EnginePaused": "ブロッカー 停止",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "有効",
   "TrayUpdateAvailable": "更新あり",
   "TrayBlockerOn": "ブロッカー ON",
-  "TrayBlockerOff": "ブロッカー OFF"
+  "TrayBlockerOff": "ブロッカー OFF",
+  "SvcProfileCustom": "カスタム",
+  "SvcProfileCustomTooltip": "個人設定プロフィール — 編集したサービス以外は現在のWindows設定を維持します",
+  "SvcAllGroupsTooltip": "グループ絞り込みなしで全サービスを表示"
 }

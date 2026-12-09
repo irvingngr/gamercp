@@ -22,7 +22,8 @@ public enum ServiceOptimizerProfile
     Default = 0,
     Safe = 1,
     Tweaked = 2,
-    Extreme = 3
+    Extreme = 3,
+    Custom = 4
 }
 
 public enum ServiceRunState
@@ -49,6 +50,7 @@ public class PersistedServiceRule
     public ServiceStartModeOption SafeStart { get; set; } = ServiceStartModeOption.Manual;
     public ServiceStartModeOption TweakedStart { get; set; } = ServiceStartModeOption.Manual;
     public ServiceStartModeOption ExtremeStart { get; set; } = ServiceStartModeOption.Manual;
+    public ServiceStartModeOption CustomStart { get; set; } = ServiceStartModeOption.KeepCurrent;
     public ServiceStartModeOption BackupStart { get; set; } = ServiceStartModeOption.KeepCurrent;
     public bool IsUserAdded { get; set; }
     public bool IsHiddenByUser { get; set; }
@@ -60,6 +62,7 @@ public class PersistedServiceRule
         ServiceOptimizerProfile.Safe => SafeStart,
         ServiceOptimizerProfile.Tweaked => TweakedStart,
         ServiceOptimizerProfile.Extreme => ExtremeStart,
+        ServiceOptimizerProfile.Custom => CustomStart,
         _ => SafeStart
     };
 
@@ -79,6 +82,9 @@ public class PersistedServiceRule
             case ServiceOptimizerProfile.Extreme:
                 ExtremeStart = mode;
                 break;
+            case ServiceOptimizerProfile.Custom:
+                CustomStart = mode;
+                break;
         }
     }
 
@@ -93,6 +99,7 @@ public class PersistedServiceRule
         SafeStart = SafeStart,
         TweakedStart = TweakedStart,
         ExtremeStart = ExtremeStart,
+        CustomStart = CustomStart,
         BackupStart = BackupStart,
         IsUserAdded = IsUserAdded,
         IsHiddenByUser = IsHiddenByUser,
@@ -374,7 +381,9 @@ public class ServiceItemViewModel : INotifyPropertyChanged
     public string CurrentStartText => IsInstalled
         ? FormatStartMode(CurrentStartMode)
         : LocalizationService.Instance.SvcStatusNotInstalled;
-    public string TargetStartText => FormatStartMode(TargetStartMode);
+    public string TargetStartText => TargetStartMode == ServiceStartModeOption.KeepCurrent
+        ? (IsInstalled ? CurrentStartText : "—")
+        : FormatStartMode(TargetStartMode);
 
     public string BackupStartText => Rule.BackupStart == ServiceStartModeOption.KeepCurrent
         ? "—"
@@ -410,8 +419,12 @@ public class ServiceItemViewModel : INotifyPropertyChanged
 
     public MediaBrush CurrentModeBg => GetModeBg(CurrentStartMode);
     public MediaBrush CurrentModeFg => GetModeFg(CurrentStartMode);
-    public MediaBrush TargetModeBg => GetModeBg(TargetStartMode);
-    public MediaBrush TargetModeFg => GetModeFg(TargetStartMode);
+    private ServiceStartModeOption EffectiveTargetVisual =>
+        TargetStartMode == ServiceStartModeOption.KeepCurrent && IsInstalled
+            ? CurrentStartMode
+            : TargetStartMode;
+    public MediaBrush TargetModeBg => GetModeBg(EffectiveTargetVisual);
+    public MediaBrush TargetModeFg => GetModeFg(EffectiveTargetVisual);
     public MediaBrush LockBadgeBg => IsProtected ? BgLocked : BgUnlocked;
     public MediaBrush LockBadgeFg => IsProtected ? FgLocked : FgUnlocked;
     public MediaBrush CriticalBadgeBg => BgCritical;

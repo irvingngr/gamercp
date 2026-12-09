@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Oyuncu Kontrol Paneli",
+  "AppSubtitle": "v1.1.24 Oyuncu Kontrol Paneli",
   "HeaderUpdateTooltip": "GitHub'da yeni sürüm mevcut — Otomatik indirip güncellemek için tıklayın",
   "ProtectionActive": "Engelleyici Açık",
   "EnginePaused": "Engelleyici Kapalı",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktif",
   "TrayUpdateAvailable": "Güncelleme Mevcut",
   "TrayBlockerOn": "ENGELLEYİCİ AÇIK",
-  "TrayBlockerOff": "ENGELLEYİCİ KAPALI"
+  "TrayBlockerOff": "ENGELLEYİCİ KAPALI",
+  "SvcProfileCustom": "Özel",
+  "SvcProfileCustomTooltip": "Kişisel profiliniz — siz düzenlemedikçe mevcut Windows hizmet durumlarını korur",
+  "SvcAllGroupsTooltip": "Grup filtresi olmadan tüm hizmetleri göster"
 }

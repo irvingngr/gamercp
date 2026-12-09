@@ -94,7 +94,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => T(nameof(AppSubtitle), "v1.1.23 Gamer Control Panel");
+    public string AppSubtitle => T(nameof(AppSubtitle), "v1.1.24 Gamer Control Panel");
     public string HeaderUpdateTooltip => T(nameof(HeaderUpdateTooltip),
         "New version available on GitHub — Click to download and update automatically");
     public string ProtectionActive => T(nameof(ProtectionActive), "Blocker On");
@@ -294,6 +294,9 @@ public class LocalizationService : INotifyPropertyChanged
     public string SvcProfileSafe => T(nameof(SvcProfileSafe), "Safe");
     public string SvcProfileTweaked => T(nameof(SvcProfileTweaked), "Tweaked");
     public string SvcProfileExtreme => T(nameof(SvcProfileExtreme), "Extreme");
+    public string SvcProfileCustom => T(nameof(SvcProfileCustom), "Custom");
+    public string SvcProfileCustomTooltip => T(nameof(SvcProfileCustomTooltip),
+        "Your personal profile — keeps current Windows startup states unless you edit specific services");
     public string SvcApplyBtn => T(nameof(SvcApplyBtn), "🚀 Apply Marked");
     public string SvcRestoreBtn => T(nameof(SvcRestoreBtn), "↩ Restore Backup");
     public string SvcResetListBtn => T(nameof(SvcResetListBtn), "↺ Reset List");
@@ -329,6 +332,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string SvcStartDisabled => T(nameof(SvcStartDisabled), "Disabled");
     public string SvcStartUnknown => T(nameof(SvcStartUnknown), "Unknown");
     public string SvcAllGroupsChip => T(nameof(SvcAllGroupsChip), "All Services");
+    public string SvcAllGroupsTooltip => T(nameof(SvcAllGroupsTooltip), "Show all services without group filtering");
     public string SvcEditModalTitle => T(nameof(SvcEditModalTitle), "Edit Service Optimization");
     public string SvcAddModalTitle => T(nameof(SvcAddModalTitle), "Add Windows Service to Optimizer");
     public string SvcGroupModalTitle => T(nameof(SvcGroupModalTitle), "Configure Custom Service Group");
@@ -422,7 +426,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => T(nameof(ConfirmAddBtn), "＋ Add");
 
     // About
-    public string AboutHeaderTitle => "Gamer CP v1.1.23 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.24 — Gamer Control Panel";
     public string AboutBadgeText => T(nameof(AboutBadgeText), "All-in-One Suite for Windows 10 & Windows 11 (x64)");
     public string AboutDescription => T(nameof(AboutDescription),
         "Gamer CP (Gamer Control Panel) brings together a lightweight, fluid Windows 10/11 suite: real-time hardware monitoring & rig specs with a customizable floating FPS overlay, grouped & conditional process blocking, Windows Firewall Blocker, full Startup & Task Scheduler Manager, Services Optimizer, Hosts Manager, and native zero-injection Windows visual mods.");
@@ -432,7 +436,7 @@ public class LocalizationService : INotifyPropertyChanged
         "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.");
     public string CraftedByPrefix => T(nameof(CraftedByPrefix), "Crafted by");
     public string CardVersionHeader => T(nameof(CardVersionHeader), "VERSION");
-    public string CardVersionTitle => "v1.1.23";
+    public string CardVersionTitle => "v1.1.24";
     public string CardVersionDesc => T(nameof(CardVersionDesc), ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC");
     public string CardAuthorHeader => T(nameof(CardAuthorHeader), "DEVELOPER");
     public string CardAuthorDesc => T(nameof(CardAuthorDesc), "Support ongoing development & new features on Ko-fi");

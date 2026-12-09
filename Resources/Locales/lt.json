@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Žaidėjo Valdymo Skydelis",
+  "AppSubtitle": "v1.1.24 Žaidėjo Valdymo Skydelis",
   "HeaderUpdateTooltip": "GitHub pasiekiama nauja versija — Spustelėkite automatiniam atsisiuntimui ir atnaujinimui",
   "ProtectionActive": "Blokatorius ĮJ.",
   "EnginePaused": "Blokatorius IŠJ.",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktyvūs",
   "TrayUpdateAvailable": "Yra atnaujinimas",
   "TrayBlockerOn": "BLOKATORIUS ĮJUNGTAS",
-  "TrayBlockerOff": "BLOKATORIUS IŠJUNGTAS"
+  "TrayBlockerOff": "BLOKATORIUS IŠJUNGTAS",
+  "SvcProfileCustom": "Savas",
+  "SvcProfileCustomTooltip": "Asmeninis profilis — išsaugo esamą būseną, nebent pakeičiate tarnybą",
+  "SvcAllGroupsTooltip": "Rodyti visas tarnybas be grupės filtro"
 }

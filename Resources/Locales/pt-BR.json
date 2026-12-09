@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Painel de Controle Gamer",
+  "AppSubtitle": "v1.1.24 Painel de Controle Gamer",
   "HeaderUpdateTooltip": "Nova versão disponível no GitHub — Clique para baixar e atualizar automaticamente",
   "ProtectionActive": "Bloqueio Ativo",
   "EnginePaused": "Bloqueio Pausado",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "ativos",
   "TrayUpdateAvailable": "Atualização Disponível",
   "TrayBlockerOn": "BLOQUEIO ON",
-  "TrayBlockerOff": "BLOQUEIO OFF"
+  "TrayBlockerOff": "BLOQUEIO OFF",
+  "SvcProfileCustom": "Pessoal",
+  "SvcProfileCustomTooltip": "Seu perfil pessoal — mantém o estado atual dos serviços, exceto os editados",
+  "SvcAllGroupsTooltip": "Mostrar todos os serviços sem filtro de grupo"
 }

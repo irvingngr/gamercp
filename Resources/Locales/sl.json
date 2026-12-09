@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Nadzorna plošča za igralce",
+  "AppSubtitle": "v1.1.24 Nadzorna plošča za igralce",
   "HeaderUpdateTooltip": "Na GitHubu je na voljo nova različica — Kliknite za samodejni prenos in posodobitev",
   "ProtectionActive": "Blokator VKLOP",
   "EnginePaused": "Blokator IZKLP",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktivno",
   "TrayUpdateAvailable": "Na voljo je posodobitev",
   "TrayBlockerOn": "BLOKATOR VKLOPLJEN",
-  "TrayBlockerOff": "BLOKATOR IZKLOPLJEN"
+  "TrayBlockerOff": "BLOKATOR IZKLOPLJEN",
+  "SvcProfileCustom": "Po meri",
+  "SvcProfileCustomTooltip": "Vaš osebni profil — ohrani trenutna stanja storitev, razen urejenih",
+  "SvcAllGroupsTooltip": "Prikaži vse storitve brez filtriranja po skupinah"
 }

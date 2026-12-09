@@ -317,17 +317,17 @@ public class WindowsServicesOptimizerService
                     return null;
             }
 
+            var catalog = WindowsServicesCatalog.FindEntry(serviceName);
             string rawDisplay = sub?.GetValue("DisplayName")?.ToString() ?? scmDisplayName;
             string resolvedDisplay = ResolveIndirectString(rawDisplay);
             if (string.IsNullOrWhiteSpace(resolvedDisplay))
                 resolvedDisplay = ResolveIndirectString(scmDisplayName);
             if (string.IsNullOrWhiteSpace(resolvedDisplay))
-                resolvedDisplay = serviceName;
+                resolvedDisplay = catalog?.DisplayName ?? serviceName;
 
             string rawDesc = sub?.GetValue("Description")?.ToString() ?? string.Empty;
             string resolvedDesc = ResolveIndirectString(rawDesc);
 
-            var catalog = WindowsServicesCatalog.FindEntry(serviceName);
             if (string.IsNullOrWhiteSpace(resolvedDesc) && catalog != null)
                 resolvedDesc = catalog.Description;
 
@@ -979,6 +979,7 @@ public class WindowsServicesOptimizerService
                 2 => ServiceOptimizerProfile.Safe,
                 3 => ServiceOptimizerProfile.Tweaked,
                 4 => ServiceOptimizerProfile.Extreme,
+                5 => ServiceOptimizerProfile.Custom,
                 _ => state.ServicesOptimizer.ActiveProfile
             };
         }
@@ -1040,7 +1041,18 @@ public class WindowsServicesOptimizerService
 
         var sb = new StringBuilder(1024);
         int hr = SHLoadIndirectString(value, sb, (uint)sb.Capacity, IntPtr.Zero);
-        return hr == 0 && sb.Length > 0 ? sb.ToString() : value;
+        if (hr == 0 && sb.Length > 0 && !sb.ToString().StartsWith('@'))
+            return sb.ToString();
+
+        // Fallback if SHLoadIndirectString fails (e.g. WOW64 / OEM .inf strings): extract trailing ";fallback" if any, else return empty so SCM/catalog display name wins
+        int semi = value.LastIndexOf(';');
+        if (semi >= 0 && semi + 1 < value.Length)
+        {
+            string afterSemi = value.Substring(semi + 1).Trim();
+            if (!string.IsNullOrWhiteSpace(afterSemi) && !afterSemi.StartsWith('%'))
+                return afterSemi;
+        }
+        return string.Empty;
     }
 
     private static ServiceRunState MapCurrentState(uint dwState) => dwState switch

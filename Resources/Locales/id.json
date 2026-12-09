@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Panel Kontrol Gamer",
+  "AppSubtitle": "v1.1.24 Panel Kontrol Gamer",
   "HeaderUpdateTooltip": "Versi baru tersedia di GitHub — Klik untuk unduh & perbarui otomatis",
   "ProtectionActive": "Pemblokir AKTIF",
   "EnginePaused": "Pemblokir MATI",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktif",
   "TrayUpdateAvailable": "Pembaruan Tersedia",
   "TrayBlockerOn": "PEMBLOKIR AKTIF",
-  "TrayBlockerOff": "PEMBLOKIR MATI"
+  "TrayBlockerOff": "PEMBLOKIR MATI",
+  "SvcProfileCustom": "Kustom",
+  "SvcProfileCustomTooltip": "Profil pribadi — mempertahankan status layanan saat ini kecuali Anda mengeditnya",
+  "SvcAllGroupsTooltip": "Tampilkan semua layanan tanpa filter grup"
 }

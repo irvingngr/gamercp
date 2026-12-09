@@ -5,13 +5,15 @@
 <h1 align="center">Gamer CP — Gamer Control Panel</h1>
 
 <p align="center">
-  <strong>Lightweight, ultra-fast all-in-one Windows 10 &amp; Windows 11 control panel (~180 MB RAM &amp; ~0.1% CPU for the entire suite): real-time Hardware Monitor, customizable FPS Overlay, Universal Media Controls, Grouped Process Blocker, Firewall Blocker, Startup Manager, Hosts Manager, and native zero-injection Windows Visual Mods.</strong>
+  <strong>Lightweight, ultra-fast all-in-one Windows 10 &amp; Windows 11 control panel (~180 MB RAM &amp; ~0.1% CPU for the entire suite): real-time Hardware Monitor, customizable FPS Overlay, Universal Media Controls, Blocked Tasks, Firewall Blocker, Startup Manager, Windows Services Optimizer (Easy Service Optimizer successor), Hosts Manager, 32 languages, and native zero-injection Windows Visual Mods.</strong>
 </p>
+
+> *"Originally created as a personal alternative to running multiple gaming tools on my PC, this project has evolved into an all-in-one utility suite. Shared on GitHub in hopes that others find it helpful."*
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Version-1.1.23-38BDF8?style=flat-square&logo=github" alt="v1.1.23" />
+  <img src="https://img.shields.io/badge/Version-1.1.24-38BDF8?style=flat-square&logo=github" alt="v1.1.24" />
   <img src="https://img.shields.io/badge/Memory-~180%20MB%20Full%20Suite-22C55E?style=flat-square" alt="~180 MB RAM" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
@@ -46,8 +48,8 @@
   - **Block When Parent App Is Active (Gaming / Focus Mode)**: Automatically close heavy background software while a game is running.
 - **Zero-Delay Process Reading**: Native Win32 `CreateToolhelp32Snapshot` + `QueryFullProcessImageNameW` enumeration with cached descriptions and instant predictive search.
 
-### 3. 🌐 Admin Hosts Manager, 🚀 Windows Startup (+ Task Scheduler) & ⚙️ Services Optimizer
-- **Windows Services Optimizer *(Easy Service Optimizer Replacement)* & 32 Languages**: Built-in compiled catalog (Windows 10/11 up to `25H2`, all `111` ESO `[Services_NT10.0]` rules, and OEM/3rd-party services), **Default / Safe / Tweaked / Extreme** presets, **Custom Service Groups**, **Read All Windows Services** toggle, **Registry ACL lock protection**, ESO `.ini` import / `.reg` backup export, CLI automation (`/A`, `/R`, `/G=1..4`), and a **32-language vector-flag dropdown** across the entire suite.
+### 3. 🌐 Admin Hosts Manager, 🚀 Windows Startup (+ Task Scheduler) & 🎛 Services Optimizer
+- **Windows Services Optimizer *(Easy Service Optimizer Replacement)* & 32 Languages**: Built-in compiled catalog (Windows 10/11 up to `25H2`, all `111` ESO `[Services_NT10.0]` rules, and OEM/3rd-party services), **5 Profiles (`Default / Safe / Tweaked / Extreme / Custom`)**, **Custom Service Groups** (vertical 2-row cards with live active counters and 1-click Start/Stop), **Read All Windows Services** toggle, **Registry ACL lock protection**, ESO `.ini` import / `.reg` backup export, CLI automation (`/A`, `/R`, `/G=1..5`), and a **32-language vector-flag dropdown** across the entire suite.
 - **Hosts File Manager (Admin)**: Edit `C:\Windows\System32\drivers\etc\hosts` with safe IP presets (`0.0.0.0`, `127.0.0.1`, `::1`), one-click **Backup / Revert**, and automatic **DNS cache flush**.
 - **Windows Startup & Task Scheduler**: Manage 64-bit Registry (`HKCU`/`HKLM`), 32-bit WOW64 Registry, User & Common Startup folders, UWP/MSIX packaged startup apps, **and Task Scheduler tasks** (visually highlighted with an amber accent border) natively—complete with **Enabled / Disabled sorting**.
 
@@ -167,7 +169,7 @@ If **Gamer CP** helps optimize your Windows gaming setup, consider supporting on
 ## 👤 Credits & License
 
 - **Created & Maintained by**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **Version**: `v1.1.23`
+- **Version**: `v1.1.24`
 - **Feature Inspiration & Open-Source Ecosystem**:
   - Hardware monitoring & overlay workflow inspired by **PulseMonitor** (`VaultSoft`)
   - Firewall executable scanning workflow inspired by **FirewallBlocker_Win** (`prince-jacob`)

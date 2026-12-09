@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Tauler de Control Gamer",
+  "AppSubtitle": "v1.1.24 Tauler de Control Gamer",
   "HeaderUpdateTooltip": "Nova versió disponible a GitHub — Fes clic per descarregar i actualitzar automàticament",
   "ProtectionActive": "Bloqueig Actiu",
   "EnginePaused": "Bloqueig Pausat",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "actius",
   "TrayUpdateAvailable": "Actualització disponible",
   "TrayBlockerOn": "BLOQUEIG ON",
-  "TrayBlockerOff": "BLOQUEIG OFF"
+  "TrayBlockerOff": "BLOQUEIG OFF",
+  "SvcProfileCustom": "Personal",
+  "SvcProfileCustomTooltip": "El teu perfil personal — manté l’estat actual tret dels serveis editats",
+  "SvcAllGroupsTooltip": "Mostra tots els serveis sense filtre de grup"
 }

@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 แผงควบคุมเกมเมอร์",
+  "AppSubtitle": "v1.1.24 แผงควบคุมเกมเมอร์",
   "HeaderUpdateTooltip": "มีเวอร์ชันใหม่บน GitHub — คลิกเพื่อดาวน์โหลดและอัปเดตอัตโนมัติ",
   "ProtectionActive": "ตัวบล็อก เปิด",
   "EnginePaused": "ตัวบล็อก ปิด",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "ทำงานอยู่",
   "TrayUpdateAvailable": "มีอัปเดตใหม่",
   "TrayBlockerOn": "ตัวบล็อก เปิด",
-  "TrayBlockerOff": "ตัวบล็อก ปิด"
+  "TrayBlockerOff": "ตัวบล็อก ปิด",
+  "SvcProfileCustom": "กำหนดเอง",
+  "SvcProfileCustomTooltip": "โปรไฟล์ส่วนตัว — คงค่าเริ่มต้นปัจจุบันของบริการไว้ ยกเว้นบริการที่คุณแก้ไข",
+  "SvcAllGroupsTooltip": "แสดงเซอร์วิสทั้งหมดโดยไม่กรองตามกลุ่ม"
 }

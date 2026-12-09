@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Πίνακας Ελέγχου Gamer",
+  "AppSubtitle": "v1.1.24 Πίνακας Ελέγχου Gamer",
   "HeaderUpdateTooltip": "Νέα έκδοση διαθέσιμη στο GitHub — Κάντε κλικ για αυτόματη λήψη και ενημέρωση",
   "ProtectionActive": "Αποκλεισμός ΕΝΕΡΓΟΣ",
   "EnginePaused": "Αποκλεισμός ΑΝΕΝΕΡΓΟΣ",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "ενεργό",
   "TrayUpdateAvailable": "Διαθέσιμη Ενημέρωση",
   "TrayBlockerOn": "ΑΠΟΚΛΕΙΣΜΟΣ ΕΝΕΡΓΟΣ",
-  "TrayBlockerOff": "ΑΠΟΚΛΕΙΣΜΟΣ ΑΝΕΝΕΡΓΟΣ"
+  "TrayBlockerOff": "ΑΠΟΚΛΕΙΣΜΟΣ ΑΝΕΝΕΡΓΟΣ",
+  "SvcProfileCustom": "Προσαρμ.",
+  "SvcProfileCustomTooltip": "Προσωπικό προφίλ — διατηρεί τις τρέχουσες ρυθμίσεις εκτός όσων αλλάξετε",
+  "SvcAllGroupsTooltip": "Εμφάνιση όλων των υπηρεσιών χωρίς φίλτρο ομάδας"
 }

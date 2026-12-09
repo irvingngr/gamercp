@@ -65,6 +65,7 @@ public partial class MainWindow
             SvcProfileSafeBtn.IsChecked = s.ActiveProfile == ServiceOptimizerProfile.Safe;
             SvcProfileTweakedBtn.IsChecked = s.ActiveProfile == ServiceOptimizerProfile.Tweaked;
             SvcProfileExtremeBtn.IsChecked = s.ActiveProfile == ServiceOptimizerProfile.Extreme;
+            SvcProfileCustomBtn.IsChecked = s.ActiveProfile == ServiceOptimizerProfile.Custom;
 
             RebuildServiceGroupsUi();
         }
@@ -303,6 +304,9 @@ public partial class MainWindow
         int locked = _serviceItems.Count(s => s.IsInstalled && s.IsProtected);
         SvcSummaryText.Text =
             $"Showing {totalVisible} · Installed: {installed} · Marked: {marked} · Pending changes: {pending} · Locked ACL: {locked}";
+
+        if (SvcApplyBtn != null)
+            SvcApplyBtn.Tag = pending > 0 ? "Dirty" : null;
     }
 
     // ==================== PROFILE & TOGGLE HANDLERS ====================
@@ -315,6 +319,7 @@ public partial class MainWindow
             "Default" => ServiceOptimizerProfile.Default,
             "Tweaked" => ServiceOptimizerProfile.Tweaked,
             "Extreme" => ServiceOptimizerProfile.Extreme,
+            "Custom" => ServiceOptimizerProfile.Custom,
             _ => ServiceOptimizerProfile.Safe
         };
 
@@ -350,8 +355,12 @@ public partial class MainWindow
     private void SvcCheckAllBtn_Click(object sender, RoutedEventArgs e)
     {
         if (_serviceItemsView == null) return;
-        foreach (ServiceItemViewModel item in _serviceItemsView)
+        var items = _serviceItemsView.Cast<ServiceItemViewModel>().ToList();
+        foreach (var item in items)
+        {
             item.IsMarked = true;
+            _state.ServicesOptimizer.CustomRules[item.ServiceName] = item.Rule;
+        }
         SaveAllConfig();
         UpdateServicesSummaryBar();
     }
@@ -359,14 +368,20 @@ public partial class MainWindow
     private void SvcUncheckAllBtn_Click(object sender, RoutedEventArgs e)
     {
         if (_serviceItemsView == null) return;
-        foreach (ServiceItemViewModel item in _serviceItemsView)
+        var items = _serviceItemsView.Cast<ServiceItemViewModel>().ToList();
+        foreach (var item in items)
+        {
             item.IsMarked = false;
+            _state.ServicesOptimizer.CustomRules[item.ServiceName] = item.Rule;
+        }
         SaveAllConfig();
         UpdateServicesSummaryBar();
     }
 
     private void SvcRowMarkCheck_Click(object sender, RoutedEventArgs e)
     {
+        if (sender is System.Windows.Controls.CheckBox cb && cb.DataContext is ServiceItemViewModel vm)
+            _state.ServicesOptimizer.CustomRules[vm.ServiceName] = vm.Rule;
         SaveAllConfig();
         UpdateServicesSummaryBar();
     }
@@ -556,19 +571,42 @@ public partial class MainWindow
             return;
 
         _editingServiceVm = vm;
-        SvcEditTitleText.Text = $"{vm.DisplayName} ({vm.ServiceName})";
-        SvcEditDescText.Text = vm.Description;
+        _isSyncingServiceControls = true;
+        try
+        {
+            SvcEditTitleText.Text = $"{vm.DisplayName} ({vm.ServiceName})";
+            SvcEditDescText.Text = vm.Description;
 
-        SelectModeCombo(SvcEditCurrentModeCombo, vm.IsInstalled ? vm.CurrentStartMode : vm.TargetStartMode, includeKeep: false);
-        SelectModeCombo(SvcEditBackupModeCombo, vm.Rule.BackupStart, includeKeep: true);
-        SelectModeCombo(SvcEditDefaultCombo, vm.Rule.DefaultStart, includeKeep: true);
-        SelectModeCombo(SvcEditSafeCombo, vm.Rule.SafeStart, includeKeep: true);
-        SelectModeCombo(SvcEditTweakedCombo, vm.Rule.TweakedStart, includeKeep: true);
-        SelectModeCombo(SvcEditExtremeCombo, vm.Rule.ExtremeStart, includeKeep: true);
+            SelectModeCombo(SvcEditCurrentModeCombo, vm.IsInstalled ? vm.CurrentStartMode : vm.TargetStartMode, includeKeep: false);
+            SelectModeCombo(SvcEditBackupModeCombo, vm.Rule.BackupStart, includeKeep: true);
+            SelectModeCombo(SvcEditDefaultCombo, vm.Rule.DefaultStart, includeKeep: true);
+            SelectModeCombo(SvcEditSafeCombo, vm.Rule.SafeStart, includeKeep: true);
+            SelectModeCombo(SvcEditTweakedCombo, vm.Rule.TweakedStart, includeKeep: true);
+            SelectModeCombo(SvcEditExtremeCombo, vm.Rule.ExtremeStart, includeKeep: true);
+            SelectModeCombo(SvcEditCustomCombo, vm.Rule.CustomStart, includeKeep: true);
 
-        SvcEditProtectCheck.IsChecked = vm.IsProtected;
-        SvcEditProtectCheck.IsEnabled = vm.IsInstalled;
+            SvcEditProtectCheck.IsChecked = vm.IsProtected;
+            SvcEditProtectCheck.IsEnabled = vm.IsInstalled;
+            if (SvcEditSaveBtn != null) SvcEditSaveBtn.Tag = null;
+        }
+        finally
+        {
+            _isSyncingServiceControls = false;
+        }
+
         ServiceEditorModalOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void SvcEditField_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isSyncingServiceControls || ServiceEditorModalOverlay?.Visibility != Visibility.Visible) return;
+        if (SvcEditSaveBtn != null) SvcEditSaveBtn.Tag = "Dirty";
+    }
+
+    private void SvcEditField_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isSyncingServiceControls || ServiceEditorModalOverlay?.Visibility != Visibility.Visible) return;
+        if (SvcEditSaveBtn != null) SvcEditSaveBtn.Tag = "Dirty";
     }
 
     private async void SvcEditSaveBtn_Click(object sender, RoutedEventArgs e)
@@ -586,12 +624,14 @@ public partial class MainWindow
         rule.SafeStart = ReadModeCombo(SvcEditSafeCombo, rule.SafeStart);
         rule.TweakedStart = ReadModeCombo(SvcEditTweakedCombo, rule.TweakedStart);
         rule.ExtremeStart = ReadModeCombo(SvcEditExtremeCombo, rule.ExtremeStart);
+        rule.CustomStart = ReadModeCombo(SvcEditCustomCombo, rule.CustomStart);
         rule.IsHiddenByUser = false;
         _state.ServicesOptimizer.CustomRules[rule.ServiceName] = rule;
 
         bool wantProtect = SvcEditProtectCheck.IsChecked == true;
         bool wasProtected = vm.IsProtected;
 
+        if (SvcEditSaveBtn != null) SvcEditSaveBtn.Tag = null;
         ServiceEditorModalOverlay.Visibility = Visibility.Collapsed;
         _editingServiceVm = null;
 
@@ -614,6 +654,7 @@ public partial class MainWindow
 
     private void SvcEditCancelBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (SvcEditSaveBtn != null) SvcEditSaveBtn.Tag = null;
         ServiceEditorModalOverlay.Visibility = Visibility.Collapsed;
         _editingServiceVm = null;
     }
@@ -717,7 +758,9 @@ public partial class MainWindow
 
         SaveAllConfig();
         await RefreshServicesOptimizerAsync(forceRescan: true);
-        LogActivity($"Service Group \"{grp.Name}\" -> {(enableGroup ? "Enabled" : "Disabled")} ({changed} service(s)).");
+        string verb = enableGroup ? "Enabled" : "Disabled";
+        SetStatus($"Service Group \"{grp.Name}\": {verb} ({changed}/{matched.Count} service(s)).");
+        LogActivity($"Service Group \"{grp.Name}\" -> {verb} ({changed}/{matched.Count} service(s)).");
     }
 
     private void SvcNewGroupBtn_Click(object sender, RoutedEventArgs e)
@@ -735,19 +778,40 @@ public partial class MainWindow
     private void OpenServiceGroupEditor(ServiceCustomGroup? group)
     {
         _editingServiceGroup = group;
-        SvcGroupNameBox.Text = group?.Name ?? string.Empty;
-        SvcGroupDescBox.Text = group?.Description ?? string.Empty;
-        SvcGroupServicesBox.Text = group != null ? string.Join(", ", group.ServiceNames) : string.Empty;
-        SelectModeCombo(SvcGroupEnableModeCombo, group?.EnableMode ?? ServiceStartModeOption.Manual, includeKeep: false);
-        SvcGroupDeleteBtn.Visibility = group != null ? Visibility.Visible : Visibility.Collapsed;
+        _isSyncingServiceControls = true;
+        try
+        {
+            SvcGroupNameBox.Text = group?.Name ?? string.Empty;
+            SvcGroupDescBox.Text = group?.Description ?? string.Empty;
+            SvcGroupServicesBox.Text = group != null ? string.Join(", ", group.ServiceNames) : string.Empty;
+            SelectModeCombo(SvcGroupEnableModeCombo, group?.EnableMode ?? ServiceStartModeOption.Manual, includeKeep: false);
+            SvcGroupDeleteBtn.Visibility = group != null ? Visibility.Visible : Visibility.Collapsed;
 
-        _groupPickerServices.Clear();
-        foreach (var svc in _serviceItems.Where(s => s.IsInstalled).OrderBy(s => s.DisplayName))
-            _groupPickerServices.Add(svc);
-        SvcGroupQuickAddBox.Text = string.Empty;
-        _groupPickerServicesView?.Refresh();
+            _groupPickerServices.Clear();
+            foreach (var svc in _serviceItems.Where(s => s.IsInstalled).OrderBy(s => s.DisplayName))
+                _groupPickerServices.Add(svc);
+            SvcGroupQuickAddBox.Text = string.Empty;
+            _groupPickerServicesView?.Refresh();
+            if (SvcGroupSaveBtn != null) SvcGroupSaveBtn.Tag = null;
+        }
+        finally
+        {
+            _isSyncingServiceControls = false;
+        }
 
         ServiceGroupModalOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void SvcGroupField_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_isSyncingServiceControls || ServiceGroupModalOverlay?.Visibility != Visibility.Visible) return;
+        if (SvcGroupSaveBtn != null) SvcGroupSaveBtn.Tag = "Dirty";
+    }
+
+    private void SvcGroupField_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isSyncingServiceControls || ServiceGroupModalOverlay?.Visibility != Visibility.Visible) return;
+        if (SvcGroupSaveBtn != null) SvcGroupSaveBtn.Tag = "Dirty";
     }
 
     private bool FilterGroupPickerServiceItem(object obj)
@@ -774,6 +838,7 @@ public partial class MainWindow
         {
             existing.Add(vm.ServiceName);
             SvcGroupServicesBox.Text = string.Join(", ", existing);
+            if (SvcGroupSaveBtn != null) SvcGroupSaveBtn.Tag = "Dirty";
         }
     }
 
@@ -813,6 +878,7 @@ public partial class MainWindow
             });
         }
 
+        if (SvcGroupSaveBtn != null) SvcGroupSaveBtn.Tag = null;
         ServiceGroupModalOverlay.Visibility = Visibility.Collapsed;
         _editingServiceGroup = null;
         SaveAllConfig();
@@ -828,6 +894,7 @@ public partial class MainWindow
             if (_activeServiceGroupFilterId == _editingServiceGroup.Id)
                 _activeServiceGroupFilterId = string.Empty;
         }
+        if (SvcGroupSaveBtn != null) SvcGroupSaveBtn.Tag = null;
         ServiceGroupModalOverlay.Visibility = Visibility.Collapsed;
         _editingServiceGroup = null;
         SaveAllConfig();
@@ -837,6 +904,7 @@ public partial class MainWindow
 
     private void SvcGroupCancelBtn_Click(object sender, RoutedEventArgs e)
     {
+        if (SvcGroupSaveBtn != null) SvcGroupSaveBtn.Tag = null;
         ServiceGroupModalOverlay.Visibility = Visibility.Collapsed;
         _editingServiceGroup = null;
     }

@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 لوحة تحكم اللاعبين",
+  "AppSubtitle": "v1.1.24 لوحة تحكم اللاعبين",
   "HeaderUpdateTooltip": "يتوفر إصدار جديد على GitHub — انقر للتنزيل والتحديث تلقائيًا",
   "ProtectionActive": "الحظر مفعّل",
   "EnginePaused": "الحظر متوقف",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "نشط",
   "TrayUpdateAvailable": "يتوفر تحديث",
   "TrayBlockerOn": "الحظر مفعّل",
-  "TrayBlockerOff": "الحظر متوقف"
+  "TrayBlockerOff": "الحظر متوقف",
+  "SvcProfileCustom": "مخصّص",
+  "SvcProfileCustomTooltip": "ملفك الشخصي — يحافظ على إعدادات الخدمات الحالية ما لم تقم بتعديلها",
+  "SvcAllGroupsTooltip": "عرض جميع الخدمات بدون تصفية المجموعة"
 }

@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Bảng điều khiển Game thủ",
+  "AppSubtitle": "v1.1.24 Bảng điều khiển Game thủ",
   "HeaderUpdateTooltip": "Đã có phiên bản mới trên GitHub — Nhấp để tải xuống và cập nhật tự động",
   "ProtectionActive": "Chặn BẬT",
   "EnginePaused": "Chặn TẮT",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "đang bật",
   "TrayUpdateAvailable": "Có bản cập nhật mới",
   "TrayBlockerOn": "CHẶN ĐANG BẬT",
-  "TrayBlockerOff": "CHẶN ĐANG TẮT"
+  "TrayBlockerOff": "CHẶN ĐANG TẮT",
+  "SvcProfileCustom": "Tùy chỉnh",
+  "SvcProfileCustomTooltip": "Hồ sơ cá nhân — giữ nguyên trạng thái dịch vụ hiện tại trừ khi bạn chỉnh sửa",
+  "SvcAllGroupsTooltip": "Hiển thị mọi dịch vụ không lọc theo nhóm"
 }

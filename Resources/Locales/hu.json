@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Gamer Vezérlőpult",
+  "AppSubtitle": "v1.1.24 Gamer Vezérlőpult",
   "HeaderUpdateTooltip": "Új verzió érhető el a GitHubon — Kattintson az automatikus letöltéshez és frissítéshez",
   "ProtectionActive": "Blokkoló BE",
   "EnginePaused": "Blokkoló KI",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktív",
   "TrayUpdateAvailable": "Frissítés érhető el",
   "TrayBlockerOn": "BLOKKOLÓ BE",
-  "TrayBlockerOff": "BLOKKOLÓ KI"
+  "TrayBlockerOff": "BLOKKOLÓ KI",
+  "SvcProfileCustom": "Egyéni",
+  "SvcProfileCustomTooltip": "Saját profil — megtartja a jelenlegi Windows-állapotokat, hacsak nem módosítja őket",
+  "SvcAllGroupsTooltip": "Összes szolgáltatás megjelenítése csoportszűrő nélkül"
 }

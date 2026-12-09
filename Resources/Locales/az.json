@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Oyunçu İdarə Paneli",
+  "AppSubtitle": "v1.1.24 Oyunçu İdarə Paneli",
   "HeaderUpdateTooltip": "GitHub-da yeni versiya mövcuddur — Avtomatik yükləmək və yeniləmək üçün klikləyin",
   "ProtectionActive": "Bloklayıcı AÇIQ",
   "EnginePaused": "Bloklayıcı QAPALI",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktiv",
   "TrayUpdateAvailable": "Yeniləmə mövcuddur",
   "TrayBlockerOn": "BLOKLAYICI AÇIQ",
-  "TrayBlockerOff": "BLOKLAYICI QAPALI"
+  "TrayBlockerOff": "BLOKLAYICI QAPALI",
+  "SvcProfileCustom": "Fərdi",
+  "SvcProfileCustomTooltip": "Şəxsi profiliniz — redaktə etmədikcə cari xidmət vəziyyətlərini saxlayır",
+  "SvcAllGroupsTooltip": "Qrup filtri olmadan bütün xidmətləri göstər"
 }

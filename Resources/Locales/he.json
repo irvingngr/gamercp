@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 לוח בקרה לגיימר",
+  "AppSubtitle": "v1.1.24 לוח בקרה לגיימר",
   "HeaderUpdateTooltip": "גרסה חדשה זמינה ב-GitHub — לחץ להורדה ועדכון אוטומטי",
   "ProtectionActive": "חוסם פעיל",
   "EnginePaused": "חוסם כבוי",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "פעיל",
   "TrayUpdateAvailable": "עדכון זמין",
   "TrayBlockerOn": "חוסם פעיל",
-  "TrayBlockerOff": "חוסם כבוי"
+  "TrayBlockerOff": "חוסם כבוי",
+  "SvcProfileCustom": "מותאם",
+  "SvcProfileCustomTooltip": "פרופיל אישי — שומר על הגדרות השירות הנוכחיות אלא אם תערכו אותן",
+  "SvcAllGroupsTooltip": "הצג את כל השירותים ללא סינון קבוצה"
 }

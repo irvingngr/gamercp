@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 게이머 제어판",
+  "AppSubtitle": "v1.1.24 게이머 제어판",
   "HeaderUpdateTooltip": "GitHub에 새 버전이 있습니다 — 클릭하여 자동 다운로드 및 업데이트",
   "ProtectionActive": "차단 켜짐",
   "EnginePaused": "차단 일시중지",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "활성",
   "TrayUpdateAvailable": "업데이트 가능",
   "TrayBlockerOn": "차단 ON",
-  "TrayBlockerOff": "차단 OFF"
+  "TrayBlockerOff": "차단 OFF",
+  "SvcProfileCustom": "사용자",
+  "SvcProfileCustomTooltip": "개인 프로필 — 직접 편집한 서비스 외에는 현재 Windows 설정을 유지합니다",
+  "SvcAllGroupsTooltip": "그룹 필터 없이 모든 서비스 표시"
 }

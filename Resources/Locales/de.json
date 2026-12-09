@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Gamer-Kontrollzentrum",
+  "AppSubtitle": "v1.1.24 Gamer-Kontrollzentrum",
   "HeaderUpdateTooltip": "Neue Version auf GitHub verfügbar — Klicken zum Herunterladen und automatischen Aktualisieren",
   "ProtectionActive": "Blocker Ein",
   "EnginePaused": "Blocker Aus",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktiv",
   "TrayUpdateAvailable": "Update verfügbar",
   "TrayBlockerOn": "BLOCKER EIN",
-  "TrayBlockerOff": "BLOCKER AUS"
+  "TrayBlockerOff": "BLOCKER AUS",
+  "SvcProfileCustom": "Benutzer",
+  "SvcProfileCustomTooltip": "Ihr persönliches Profil — behält aktuelle Windows-Diensttypen bei, sofern nicht geändert",
+  "SvcAllGroupsTooltip": "Alle Dienste ohne Gruppenfilter anzeigen"
 }

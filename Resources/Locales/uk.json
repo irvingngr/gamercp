@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Ігрова Панель Керування",
+  "AppSubtitle": "v1.1.24 Ігрова Панель Керування",
   "HeaderUpdateTooltip": "На GitHub доступна нова версія — Натисніть для автоматичного оновлення",
   "ProtectionActive": "Блокування Увімк.",
   "EnginePaused": "Блокування Пауза",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "акт.",
   "TrayUpdateAvailable": "Доступне оновлення",
   "TrayBlockerOn": "БЛОК УВІМК.",
-  "TrayBlockerOff": "БЛОК ВИМК."
+  "TrayBlockerOff": "БЛОК ВИМК.",
+  "SvcProfileCustom": "Власний",
+  "SvcProfileCustomTooltip": "Особистий профіль — зберігає поточні параметри служб, крім змінених вами",
+  "SvcAllGroupsTooltip": "Показати всі служби без фільтрації груп"
 }

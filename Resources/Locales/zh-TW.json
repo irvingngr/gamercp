@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 遊戲玩家控制面板",
+  "AppSubtitle": "v1.1.24 遊戲玩家控制面板",
   "HeaderUpdateTooltip": "GitHub 有新版本可用 — 點擊自動下載並更新",
   "ProtectionActive": "攔截已開啟",
   "EnginePaused": "攔截已暫停",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "已啟用",
   "TrayUpdateAvailable": "有可用更新",
   "TrayBlockerOn": "攔截開啟",
-  "TrayBlockerOff": "攔截關閉"
+  "TrayBlockerOff": "攔截關閉",
+  "SvcProfileCustom": "自訂",
+  "SvcProfileCustomTooltip": "個人設定檔 — 除非手動修改特定服務，否則保留目前 Windows 服務狀態",
+  "SvcAllGroupsTooltip": "顯示所有服務（不依群組篩選）"
 }

@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Gamer Kontrollpanel",
+  "AppSubtitle": "v1.1.24 Gamer Kontrollpanel",
   "HeaderUpdateTooltip": "Ny version tillgänglig på GitHub — Klicka för att ladda ner och uppdatera automatiskt",
   "ProtectionActive": "Blockerare På",
   "EnginePaused": "Blockerare Av",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktiva",
   "TrayUpdateAvailable": "Uppdatering tillgänglig",
   "TrayBlockerOn": "BLOCKER PÅ",
-  "TrayBlockerOff": "BLOCKER AV"
+  "TrayBlockerOff": "BLOCKER AV",
+  "SvcProfileCustom": "Anpassad",
+  "SvcProfileCustomTooltip": "Din personliga profil — behåller aktuella Windows-tjänstlägen om du inte ändrar dem",
+  "SvcAllGroupsTooltip": "Visa alla tjänster utan gruppfiltrering"
 }

@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Pelaajan Ohjauspaneeli",
+  "AppSubtitle": "v1.1.24 Pelaajan Ohjauspaneeli",
   "HeaderUpdateTooltip": "Uusi versio saatavilla GitHubissa — Napsauta ladataksesi ja päivittääksesi automaattisesti",
   "ProtectionActive": "Esto PÄÄLLÄ",
   "EnginePaused": "Esto POIS",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "aktiivinen",
   "TrayUpdateAvailable": "Päivitys saatavilla",
   "TrayBlockerOn": "ESTO PÄÄLLÄ",
-  "TrayBlockerOff": "ESTO POIS PÄÄLTÄ"
+  "TrayBlockerOff": "ESTO POIS PÄÄLTÄ",
+  "SvcProfileCustom": "Oma",
+  "SvcProfileCustomTooltip": "Henkilökohtainen profiili — säilyttää nykyiset palvelutilat, ellet muokkaa niitä",
+  "SvcAllGroupsTooltip": "Näytä kaikki palvelut ilman ryhmäsuodatusta"
 }

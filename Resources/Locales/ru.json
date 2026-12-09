@@ -1,5 +1,5 @@
 {
-  "AppSubtitle": "v1.1.23 Игровая Панель Управления",
+  "AppSubtitle": "v1.1.24 Игровая Панель Управления",
   "HeaderUpdateTooltip": "На GitHub доступна новая версия — Нажмите для автоматического обновления",
   "ProtectionActive": "Блокировка Вкл",
   "EnginePaused": "Блокировка Пауза",
@@ -285,5 +285,8 @@
   "TrayActiveModsSuffix": "акт.",
   "TrayUpdateAvailable": "Доступно обновление",
   "TrayBlockerOn": "БЛОК ВКЛ",
-  "TrayBlockerOff": "БЛОК ВЫКЛ"
+  "TrayBlockerOff": "БЛОК ВЫКЛ",
+  "SvcProfileCustom": "Свой",
+  "SvcProfileCustomTooltip": "Личный профиль — сохраняет текущие настройки служб, кроме изменённых вами",
+  "SvcAllGroupsTooltip": "Показать все службы без фильтрации по группе"
 }
