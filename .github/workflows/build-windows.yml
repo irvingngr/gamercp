@@ -64,7 +64,7 @@ jobs:
             - 💚 **Vibrant Green Pulsing `Save` / `Apply` Buttons**: Save & Apply buttons across Services Optimizer, Hosts, Preferences, and modals turn vibrant emerald green and pulse whenever pending/unsaved changes exist.
             - 🌐 **Website Overhaul (`docs/`)**: SEO + JSON-LD structured data targeting *Easy Service Optimizer (ESO)* alternatives on Windows 11 25H2, searchable 32-language SVG flag selector, System/Light/Dark themes, and interactive Services/HUD preview.
             - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.23`? Click **`⬇ v1.1.24`** in the top bar (or *About → Check for Updates*) to update automatically!
-            - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/S6S31X18T3)
+            - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
             publish/GamerCP-v1.1.24-win-x64-Portable.zip
             publish/GamerCP_v1.1.24_Portable/GamerCP.exe
