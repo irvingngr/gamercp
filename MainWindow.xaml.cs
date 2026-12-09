@@ -240,11 +240,13 @@ public partial class MainWindow : Window
         HostsEntriesListBox.ItemsSource = _hostEntriesView;
         _ = Dispatcher.InvokeAsync(RefreshHostsEntriesList, DispatcherPriority.Background);
 
-        // Bind Preferences, Overlay, and Mods UI
+        // Bind Preferences, Overlay, Mods, Language Selector, and Services Optimizer UI
+        InitializeLanguageSelector();
         BindPreferencesToUi();
         SyncOverlayControlsFromPrefs();
         SyncModsControlsFromPrefs();
         ApplyDashboardWidgetVisibility();
+        InitializeServicesOptimizerUi();
 
         // Apply Crystal Theme & Opacity (ensures slider & DWM blur match immediately on first open)
         ApplyCrystalThemeAndOpacity(_state.Preferences.AccentTheme, _state.Preferences.GlassOpacity, saveNow: false);
@@ -283,8 +285,8 @@ public partial class MainWindow : Window
 
         int totalTaskBlocks = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
         LogActivity(_loc.IsSpanish
-            ? $"[Sistema] Gamer CP v1.1.22 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
-            : $"[System] Gamer CP v1.1.22 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
+            ? $"[Sistema] Gamer CP v1.1.23 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
+            : $"[System] Gamer CP v1.1.23 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
 
         _ = LoadBlockedFirewallExecutablesAsync(logToFeed: true, forceReplaceList: true);
 
@@ -358,6 +360,7 @@ public partial class MainWindow : Window
         ViewFirewall.Visibility = NavFirewall.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ViewWindowsMods.Visibility = NavWindowsMods.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ViewStartup.Visibility = NavStartup.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ViewServicesOptimizer.Visibility = NavServicesOptimizer.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ViewHosts.Visibility = NavHosts.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ViewPreferences.Visibility = NavPreferences.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ViewAbout.Visibility = NavAbout.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -468,6 +471,11 @@ public partial class MainWindow : Window
             GlobalSearchContainer.Visibility = Visibility.Visible;
             GlobalSearchPlaceholder.Text = _loc.SearchPlaceholderStartup;
         }
+        else if (NavServicesOptimizer.IsChecked == true)
+        {
+            GlobalSearchContainer.Visibility = Visibility.Visible;
+            GlobalSearchPlaceholder.Text = _loc.SearchPlaceholderServices;
+        }
         else if (NavHosts.IsChecked == true)
         {
             GlobalSearchContainer.Visibility = Visibility.Visible;
@@ -489,6 +497,8 @@ public partial class MainWindow : Window
         _ungroupedTasksView?.Refresh();
         _firewallItemsView?.Refresh();
         _startupEntriesView?.Refresh();
+        _serviceItemsView?.Refresh();
+        UpdateServicesSummaryBar();
         _hostEntriesView?.Refresh();
     }
 
@@ -2356,6 +2366,7 @@ public partial class MainWindow : Window
                     case "Blocked": JumpToSection(NavBlockedTasks); break;
                     case "Hosts": JumpToSection(NavHosts); break;
                     case "Startup": JumpToSection(NavStartup); break;
+                    case "Services": JumpToSection(NavServicesOptimizer); break;
                     case "Firewall": JumpToSection(NavFirewall); break;
                     case "Mods": JumpToSection(NavWindowsMods); break;
                     case "Preferences": JumpToSection(NavPreferences); break;
@@ -2548,7 +2559,7 @@ public partial class MainWindow : Window
             Hardware = _lastHwSnap,
             Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.22",
+            VersionText = "v1.1.23",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,
@@ -2576,9 +2587,60 @@ public partial class MainWindow : Window
 
     // ==================== LANGUAGE, WINDOW CHROME & CLEAN EXIT ====================
 
+    private System.ComponentModel.ICollectionView? _languageOptionsView;
+    private bool _isSyncingLanguageList;
+
+    private void InitializeLanguageSelector()
+    {
+        if (LanguageOptionsList == null) return;
+        _languageOptionsView = System.Windows.Data.CollectionViewSource.GetDefaultView(FlagDrawingHelper.AllLanguages);
+        _languageOptionsView.Filter = FilterLanguageOption;
+        LanguageOptionsList.ItemsSource = _languageOptionsView;
+        UpdateFlagVisual();
+    }
+
+    private bool FilterLanguageOption(object obj)
+    {
+        if (obj is not LanguageOption opt) return false;
+        string q = LanguageSearchBox?.Text?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(q)) return true;
+        return opt.NativeName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               opt.EnglishName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               opt.Code.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+               opt.ShortCode.Contains(q, StringComparison.OrdinalIgnoreCase);
+    }
+
     private void LanguageFlagBtn_Click(object sender, RoutedEventArgs e)
     {
-        _loc.ToggleLanguage();
+        if (LanguageDropdownPopup == null) return;
+        bool open = !LanguageDropdownPopup.IsOpen;
+        if (open)
+        {
+            if (LanguageSearchBox != null) LanguageSearchBox.Text = string.Empty;
+            if (LanguageSearchPlaceholder != null) LanguageSearchPlaceholder.Visibility = Visibility.Visible;
+            _languageOptionsView?.Refresh();
+            UpdateFlagVisual();
+        }
+        LanguageDropdownPopup.IsOpen = open;
+        if (open) LanguageSearchBox?.Focus();
+    }
+
+    private void LanguageSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (LanguageSearchPlaceholder != null)
+            LanguageSearchPlaceholder.Visibility = string.IsNullOrEmpty(LanguageSearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        _languageOptionsView?.Refresh();
+    }
+
+    private void LanguageOptionsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isSyncingLanguageList) return;
+        if (LanguageOptionsList.SelectedItem is not LanguageOption opt) return;
+
+        if (LanguageDropdownPopup != null)
+            LanguageDropdownPopup.IsOpen = false;
+
+        _loc.CurrentLanguage = opt.Code;
         _state.Preferences.Language = _loc.CurrentLanguage;
         SaveAllConfig();
     }
@@ -2593,6 +2655,7 @@ public partial class MainWindow : Window
         foreach (var t in _ungroupedTasks) t.RefreshLocalization();
         foreach (var f in _firewallItems) f.RefreshLocalization();
         foreach (var s in _startupEntries) s.RefreshLocalization();
+        RefreshServicesOptimizerLocalization();
 
         UpdateSearchBarVisibilityAndPlaceholder();
         UpdateEngineStatusUi();
@@ -2601,10 +2664,25 @@ public partial class MainWindow : Window
 
     private void UpdateFlagVisual()
     {
-        bool es = _loc.IsSpanish;
-        FlagEnglishIcon.Visibility = es ? Visibility.Collapsed : Visibility.Visible;
-        FlagSpanishIcon.Visibility = es ? Visibility.Visible : Visibility.Collapsed;
-        LanguageCodeText.Text = es ? "ES" : "EN";
+        var current = _loc.CurrentLanguageOption;
+        if (CurrentLanguageFlagImage != null)
+            CurrentLanguageFlagImage.Source = current.Flag;
+        if (LanguageCodeText != null)
+            LanguageCodeText.Text = current.ShortCode;
+
+        _isSyncingLanguageList = true;
+        try
+        {
+            foreach (var opt in FlagDrawingHelper.AllLanguages)
+                opt.IsSelected = string.Equals(opt.Code, current.Code, StringComparison.OrdinalIgnoreCase);
+
+            if (LanguageOptionsList != null)
+                LanguageOptionsList.SelectedItem = current;
+        }
+        finally
+        {
+            _isSyncingLanguageList = false;
+        }
     }
 
     private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

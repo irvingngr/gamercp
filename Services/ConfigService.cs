@@ -8,19 +8,21 @@ namespace GamerCP.Services;
 
 public class AppPersistedState
 {
-    public string SchemaVersion { get; set; } = "1.1.22";
+    public string SchemaVersion { get; set; } = "1.1.23";
     public AppPreferences Preferences { get; set; } = new();
     public List<TaskGroup> TaskGroups { get; set; } = new();
     public List<BlockedTaskItem> UngroupedTasks { get; set; } = new();
+    public ServicesOptimizerState ServicesOptimizer { get; set; } = new();
 }
 
 /// <summary>
-/// Manages persistent JSON state for Gamer CP v1.0.0 (Preferences, Overlay, Windows Mods,
-/// Task Groups with Conditional Rules, and Ungrouped Blocked Tasks).
+/// Manages persistent JSON state for Gamer CP (Preferences, Overlay, Windows Mods,
+/// Task Groups with Conditional Rules, Ungrouped Blocked Tasks, and Services Optimizer).
 /// </summary>
 public class ConfigService
 {
     private readonly string _baseDir;
+    public string ConfigFolderPath => _baseDir;
     public string StatePath => Path.Combine(_baseDir, "gamercp.state.json");
     public string LogFilePath => Path.Combine(_baseDir, "gamercp.log");
 
@@ -44,6 +46,10 @@ public class ConfigService
                     state.Preferences.Mods ??= new WindowsModsSettings();
                     state.TaskGroups ??= new List<TaskGroup>();
                     state.UngroupedTasks ??= new List<BlockedTaskItem>();
+                    state.ServicesOptimizer ??= new ServicesOptimizerState();
+                    state.ServicesOptimizer.CustomRules ??= new Dictionary<string, PersistedServiceRule>(StringComparer.OrdinalIgnoreCase);
+                    state.ServicesOptimizer.InitialBackups ??= new Dictionary<string, ServiceStartModeOption>(StringComparer.OrdinalIgnoreCase);
+                    state.ServicesOptimizer.CustomGroups ??= new List<ServiceCustomGroup>();
 
                     if (string.IsNullOrWhiteSpace(state.Preferences.Language))
                         state.Preferences.Language = "en";

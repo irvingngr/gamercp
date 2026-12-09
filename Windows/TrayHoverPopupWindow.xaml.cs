@@ -35,17 +35,18 @@ public partial class TrayHoverPopupWindow : Window
         int activeModsCount,
         bool isSpanish)
     {
+        var loc = GamerCP.Services.LocalizationService.Instance;
         // Status pill (Blocker ON / OFF)
         if (blockerRunning)
         {
-            StatusPillText.Text = isSpanish ? "BLOQUEO ON" : "BLOCKER ON";
+            StatusPillText.Text = loc.TrayBlockerOn;
             StatusPillText.Foreground = new SolidColorBrush(Color.FromRgb(74, 222, 128));
             StatusPillBorder.Background = new SolidColorBrush(Color.FromArgb(0x22, 34, 197, 94));
             StatusPillBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x70, 34, 197, 94));
         }
         else
         {
-            StatusPillText.Text = isSpanish ? "BLOQUEO OFF" : "BLOCKER OFF";
+            StatusPillText.Text = loc.TrayBlockerOff;
             StatusPillText.Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36));
             StatusPillBorder.Background = new SolidColorBrush(Color.FromArgb(0x24, 245, 158, 11));
             StatusPillBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x70, 245, 158, 11));

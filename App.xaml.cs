@@ -34,6 +34,12 @@ public partial class App : System.Windows.Application
             args.SetObserved();
         };
 
+        if (GamerCP.Services.WindowsServicesOptimizerService.TryExecuteCliArgs(e.Args, new GamerCP.Services.ConfigService()))
+        {
+            Shutdown(0);
+            return;
+        }
+
         _instanceMutex = new Mutex(true, MutexName, out bool createdNew);
 
         if (!createdNew)

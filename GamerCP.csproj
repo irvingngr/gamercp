@@ -11,12 +11,12 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>GamerCP</AssemblyName>
     <RootNamespace>GamerCP</RootNamespace>
-    <Version>1.1.22</Version>
-    <AssemblyVersion>1.1.22.0</AssemblyVersion>
-    <FileVersion>1.1.22.0</FileVersion>
+    <Version>1.1.23</Version>
+    <AssemblyVersion>1.1.23.0</AssemblyVersion>
+    <FileVersion>1.1.23.0</FileVersion>
     <Authors>Irving Ngr</Authors>
     <Product>Gamer CP</Product>
-    <Description>Gamer CP (Gamer Control Panel) — All-in-one Windows 10/11 gaming suite: Hardware Monitor, customizable FPS Overlay, Process &amp; Group Rules Blocker, Firewall Blocker, Startup Manager, Hosts Manager, and native Windows Visual Mods.</Description>
+    <Description>Gamer CP (Gamer Control Panel) — All-in-one Windows 10/11 gaming suite: Hardware Monitor, customizable FPS Overlay, Process &amp; Group Rules Blocker, Firewall Blocker, Startup Manager, Services Optimizer, Hosts Manager, and native Windows Visual Mods.</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
@@ -33,6 +33,10 @@
     <Resource Include="Assets\splash.png" />
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\Mods\*.jpg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Locales\*.json" />
   </ItemGroup>
 
 </Project>

@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Version-1.1.22-38BDF8?style=flat-square&logo=github" alt="v1.1.22" />
+  <img src="https://img.shields.io/badge/Version-1.1.23-38BDF8?style=flat-square&logo=github" alt="v1.1.23" />
   <img src="https://img.shields.io/badge/Memory-~180%20MB%20Full%20Suite-22C55E?style=flat-square" alt="~180 MB RAM" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
   <img src="https://img.shields.io/badge/License-MIT-FBBF24?style=flat-square" alt="MIT License" />
@@ -46,7 +46,8 @@
   - **Block When Parent App Is Active (Gaming / Focus Mode)**: Automatically close heavy background software while a game is running.
 - **Zero-Delay Process Reading**: Native Win32 `CreateToolhelp32Snapshot` + `QueryFullProcessImageNameW` enumeration with cached descriptions and instant predictive search.
 
-### 3. 🌐 Admin Hosts Manager & 🚀 Windows Startup (+ Task Scheduler)
+### 3. 🌐 Admin Hosts Manager, 🚀 Windows Startup (+ Task Scheduler) & ⚙️ Services Optimizer
+- **Windows Services Optimizer *(Easy Service Optimizer Replacement)* & 32 Languages**: Built-in compiled catalog (Windows 10/11 up to `25H2`, all `111` ESO `[Services_NT10.0]` rules, and OEM/3rd-party services), **Default / Safe / Tweaked / Extreme** presets, **Custom Service Groups**, **Read All Windows Services** toggle, **Registry ACL lock protection**, ESO `.ini` import / `.reg` backup export, CLI automation (`/A`, `/R`, `/G=1..4`), and a **32-language vector-flag dropdown** across the entire suite.
 - **Hosts File Manager (Admin)**: Edit `C:\Windows\System32\drivers\etc\hosts` with safe IP presets (`0.0.0.0`, `127.0.0.1`, `::1`), one-click **Backup / Revert**, and automatic **DNS cache flush**.
 - **Windows Startup & Task Scheduler**: Manage 64-bit Registry (`HKCU`/`HKLM`), 32-bit WOW64 Registry, User & Common Startup folders, UWP/MSIX packaged startup apps, **and Task Scheduler tasks** (visually highlighted with an amber accent border) natively—complete with **Enabled / Disabled sorting**.
 
@@ -166,9 +167,10 @@ If **Gamer CP** helps optimize your Windows gaming setup, consider supporting on
 ## 👤 Credits & License
 
 - **Created & Maintained by**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **Version**: `v1.1.22`
+- **Version**: `v1.1.23`
 - **Feature Inspiration & Open-Source Ecosystem**:
   - Hardware monitoring & overlay workflow inspired by **PulseMonitor** (`VaultSoft`)
   - Firewall executable scanning workflow inspired by **FirewallBlocker_Win** (`prince-jacob`)
   - Native Windows visual mods inspired by **Windhawk**
+  - Services optimization matrix inspired by **Easy Service Optimizer** (`Sordum`) & **Black Viper**
 - **License**: [MIT License](LICENSE)

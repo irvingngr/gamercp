@@ -39,14 +39,14 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.22_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.22_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.22-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.23_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.23_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.23-win-x64-Portable.zip -Force
 
       - name: Upload Portable Executable Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GamerCP-v1.1.22-Windows-x64-Portable
-          path: publish/GamerCP-v1.1.22-win-x64-Portable.zip
+          name: GamerCP-v1.1.23-Windows-x64-Portable
+          path: publish/GamerCP-v1.1.23-win-x64-Portable.zip
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -57,11 +57,13 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 🖼 **Windows Icons Explorer (in Windows Mods)**: New graphical browser for native Windows system icons across 19 `%SystemRoot%\System32\*.dll` libraries (with automatic Windows 10/11 `.dll.mun` resolution), organized into **Main**, **Network, System & Administration**, and **Classic / Retro (Win95/98)** categories.
-            - 🔍 **Resizable Preview & Contrast Toggle**: Live icon size slider (`32 px – 128 px`, default `64 px`), Dark/Light tile backdrop switch (for flat white & classic icons), instant DLL/description filter, and grouped category browsing.
-            - 📋 **1-Click Clipboard Copy**: Left-click any icon to copy `%SystemRoot%\System32\<dll>` ready to paste into Windows' *Change Icon* dialog; right-click (or use the footer button) to copy `%SystemRoot%\System32\<dll>,<index>`.
-            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.21`? Click **`⬇ v1.1.22`** in the top bar (or *About → Check for Updates*) to update automatically!
+            - ⚙️ **Services Optimizer (below Windows Startup)**: Complete Easy Service Optimizer (`ESO v1.2`) replacement with a built-in compiled catalog covering Windows 10/11 (up to `25H2`), all `111` ESO `[Services_NT10.0]` rules, and 3rd-party/OEM services (`NVIDIA`, `AMD`, `Intel`, `Lenovo`, `ASUS`, `Dell`, `HP`, `MSI`, `Razer`, `Logitech`, `Corsair`, `Steam`, `Epic`, Anti-Cheat).
+            - 🎛 **4 Profiles + Custom Service Groups + Full Control**: Switch between **Default / Safe / Tweaked / Extreme**, inspect side-by-side **Status / Current / Target / Descriptions**, toggle **Read All Windows Services** & **Hide Not Installed**, and create **Custom Service Groups** with 1-click enable/disable.
+            - 🔒 **Registry ACL Lock Protection (Windows Update Blocker style)**: Lock individual services or batches against unwanted automatic resets by Windows Update or 3rd-party updaters (`HKLM\...\Services\<name>`), safely reversible anytime.
+            - 📥 **ESO `.ini` Importer, `.ini`/`.reg` Export & CLI**: Import legacy ESO `.ini` lists directly into Gamer CP's persistent settings (no external `.ini` required afterward), export `.ini` or `.reg` backups, open the config folder, and run silent CLI automation (`/A`, `/R`, `/G=1..4`, `<list.ini>`).
+            - 🌍 **32-Language Suite + Searchable Vector-Flag Dropdown**: Full localization across 32 languages with crisp WPF vector flags in a searchable header dropdown.
+            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.22`? Click **`⬇ v1.1.23`** in the top bar (or *About → Check for Updates*) to update automatically!
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.22-win-x64-Portable.zip
-            publish/GamerCP_v1.1.22_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.23-win-x64-Portable.zip
+            publish/GamerCP_v1.1.23_Portable/GamerCP.exe

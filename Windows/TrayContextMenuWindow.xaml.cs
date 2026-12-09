@@ -25,7 +25,7 @@ public sealed class TrayMenuSnapshot
     public HardwareSnapshot? Hardware { get; init; }
     public IReadOnlyList<ConnectedBatteryInfo> Batteries { get; init; } = Array.Empty<ConnectedBatteryInfo>();
     public bool IsSpanish { get; init; }
-    public string VersionText { get; init; } = "v1.1.22";
+    public string VersionText { get; init; } = "v1.1.23";
     public string? AvailableUpdateTag { get; init; }
 
     public bool BlockerRunning { get; init; }
@@ -188,15 +188,17 @@ public partial class TrayContextMenuWindow : Window
             MenuTelemetryText.Text = "CPU 0% · GPU 0% · RAM 0%";
         }
 
-        TxtOpenApp.Text = es ? "Abrir Gamer CP" : "Open Gamer CP";
+        var loc = Services.LocalizationService.Instance;
+
+        TxtOpenApp.Text = loc.TrayOpenText;
         TxtVersionBadge.Text = s.VersionText;
-        TxtQuickJump.Text = es ? "Ir a Sección..." : "Quick Jump...";
+        TxtQuickJump.Text = loc.TrayNavMenu;
 
         // Connected device batteries (Laptop, Gamepads, Headsets, Mice, Keyboards — or RAM fallback on desktop)
         TrayBatteryRowHelper.PopulateBatteryRows(MenuBatteriesPanel, s.Batteries, s.Hardware, es, includeLeftCheckIndent: true);
 
         // Blocker row
-        TxtBlocker.Text = es ? "Motor de Bloqueo" : "Process Blocker";
+        TxtBlocker.Text = loc.TrayBlockerToggle;
         CheckBlocker.Visibility = s.BlockerRunning ? Visibility.Visible : Visibility.Hidden;
         BadgeBlocker.Text = s.BlockerRunning ? "ON" : "OFF";
         BadgeBlocker.Foreground = new SolidColorBrush(s.BlockerRunning
@@ -204,7 +206,7 @@ public partial class TrayContextMenuWindow : Window
             : Color.FromRgb(251, 191, 36));
 
         // FPS Overlay row
-        TxtOverlay.Text = es ? "Overlay FPS" : "FPS Overlay";
+        TxtOverlay.Text = loc.TrayOverlayToggle;
         CheckOverlay.Visibility = s.OverlayEnabled ? Visibility.Visible : Visibility.Hidden;
         BadgeOverlayLayout.Text = s.OverlayLayoutMode switch
         {
@@ -216,24 +218,24 @@ public partial class TrayContextMenuWindow : Window
 
         // Windows Mods row
         int activeMods = (s.ModTranslucent ? 1 : 0) + (s.ModTaskbarHover ? 1 : 0) + (s.ModMediaControls ? 1 : 0) + (s.ModGamerDock ? 1 : 0);
-        TxtMods.Text = es ? "Mods de Windows" : "Windows Mods";
+        TxtMods.Text = loc.TrayModsMenu;
         CheckMods.Visibility = activeMods > 0 ? Visibility.Visible : Visibility.Hidden;
-        BadgeModsCount.Text = es ? $"{activeMods} activos" : $"{activeMods} active";
+        BadgeModsCount.Text = $"{activeMods} {loc.TrayActiveModsSuffix}";
 
         // Footer rows
         if (!string.IsNullOrWhiteSpace(s.AvailableUpdateTag))
         {
-            TxtUpdates.Text = es ? "Actualizar ahora" : "Update Available";
+            TxtUpdates.Text = loc.TrayUpdateAvailable;
             BadgeUpdateTag.Text = s.AvailableUpdateTag;
         }
         else
         {
-            TxtUpdates.Text = es ? "Buscar Actualizaciones..." : "Check for Updates...";
+            TxtUpdates.Text = loc.TrayCheckUpdates;
             BadgeUpdateTag.Text = string.Empty;
         }
 
-        TxtKofi.Text = es ? "Apóyame en Ko-fi" : "Support me on Ko-fi";
-        TxtExit.Text = es ? "Salir de Gamer CP" : "Exit Gamer CP";
+        TxtKofi.Text = loc.SupportKofiBtn.TrimStart('☕', ' ');
+        TxtExit.Text = loc.TrayExitText;
     }
 
     private void CloseSubmenuOnEnter(object sender, MouseEventArgs e)
@@ -249,16 +251,17 @@ public partial class TrayContextMenuWindow : Window
     {
         if (_activeSubmenuKey == "quick" && SubmenuPopup.IsOpen) return;
         _activeSubmenuKey = "quick";
-        bool es = _snap.IsSpanish;
+        var loc = Services.LocalizationService.Instance;
 
         SubmenuItemsPanel.Children.Clear();
-        AddSubmenuButton(es ? "Monitor de Hardware" : "Hardware Monitor", false, "#38BDF8", "M1.5,11 H5 L7,4 L9.5,12.5 L11.5,7.5 H14.5", () => { Dismiss(); QuickJumpRequested?.Invoke("Monitor"); });
-        AddSubmenuButton(es ? "Tareas Bloqueadas" : "Blocked Tasks", false, "#34D399", "M8,1.5 L13.5,3.8 L13,9.2 L8,14.2 L3,9.2 L2.5,3.8 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Blocked"); });
-        AddSubmenuButton(es ? "Archivo Hosts" : "Hosts Manager", false, "#38BDF8", "M8,2 A6,6 0 1 0 8,14 A6,6 0 1 0 8,2 M2,8 H14", () => { Dismiss(); QuickJumpRequested?.Invoke("Hosts"); });
-        AddSubmenuButton(es ? "Inicio de Windows" : "Windows Startup", false, "#FBBF24", "M9.5,1.8 L4.2,9 H8 L6.5,14.2 L11.8,7 H8 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Startup"); });
-        AddSubmenuButton("Firewall Blocker", false, "#F87171", "M8,1.5 C12.5,5.5 13,11 8,14.2 C3,11 3.5,5.5 8,1.5 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Firewall"); });
-        AddSubmenuButton(es ? "Mods de Windows" : "Windows Mods", false, "#C084FC", "M7,2 L8.6,5.8 L12.5,7.2 L8.6,8.6 L7,12.5 L5.4,8.6 L1.5,7.2 L5.4,5.8 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Mods"); });
-        AddSubmenuButton(es ? "Preferencias" : "Preferences", false, "#CBD5E1", "M8,5 A3,3 0 1 0 8,11 A3,3 0 1 0 8,5 M8,1.5 V3.5 M8,12.5 V14.5 M1.5,8 H3.5 M12.5,8 H14.5", () => { Dismiss(); QuickJumpRequested?.Invoke("Preferences"); });
+        AddSubmenuButton(loc.NavMonitor, false, "#38BDF8", "M1.5,11 H5 L7,4 L9.5,12.5 L11.5,7.5 H14.5", () => { Dismiss(); QuickJumpRequested?.Invoke("Monitor"); });
+        AddSubmenuButton(loc.NavBlockedTasks, false, "#34D399", "M8,1.5 L13.5,3.8 L13,9.2 L8,14.2 L3,9.2 L2.5,3.8 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Blocked"); });
+        AddSubmenuButton(loc.NavHosts, false, "#38BDF8", "M8,2 A6,6 0 1 0 8,14 A6,6 0 1 0 8,2 M2,8 H14", () => { Dismiss(); QuickJumpRequested?.Invoke("Hosts"); });
+        AddSubmenuButton(loc.NavStartup, false, "#FBBF24", "M9.5,1.8 L4.2,9 H8 L6.5,14.2 L11.8,7 H8 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Startup"); });
+        AddSubmenuButton(loc.NavServicesOptimizer, false, "#38BDF8", "M8,5.2 A2.8,2.8 0 1 0 8,10.8 A2.8,2.8 0 1 0 8,5.2 M8,1.8 V3.4 M8,12.6 V14.2 M1.8,8 H3.4 M12.6,8 H14.2", () => { Dismiss(); QuickJumpRequested?.Invoke("Services"); });
+        AddSubmenuButton(loc.NavFirewall, false, "#F87171", "M8,1.5 C12.5,5.5 13,11 8,14.2 C3,11 3.5,5.5 8,1.5 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Firewall"); });
+        AddSubmenuButton(loc.NavWindowsMods, false, "#C084FC", "M7,2 L8.6,5.8 L12.5,7.2 L8.6,8.6 L7,12.5 L5.4,8.6 L1.5,7.2 L5.4,5.8 Z", () => { Dismiss(); QuickJumpRequested?.Invoke("Mods"); });
+        AddSubmenuButton(loc.NavPreferences, false, "#CBD5E1", "M8,5 A3,3 0 1 0 8,11 A3,3 0 1 0 8,5 M8,1.5 V3.5 M8,12.5 V14.5 M1.5,8 H3.5 M12.5,8 H14.5", () => { Dismiss(); QuickJumpRequested?.Invoke("Preferences"); });
 
         SubmenuPopup.PlacementTarget = BtnQuickJump;
         SubmenuPopup.IsOpen = true;
@@ -268,7 +271,7 @@ public partial class TrayContextMenuWindow : Window
     {
         if (_activeSubmenuKey == "overlay" && SubmenuPopup.IsOpen) return;
         _activeSubmenuKey = "overlay";
-        bool es = _snap.IsSpanish;
+        var loc = Services.LocalizationService.Instance;
 
         SubmenuItemsPanel.Children.Clear();
         AddSubmenuButton("Horizontal (Full)", _snap.OverlayLayoutMode == "Horizontal", "#38BDF8", "M1.5,5 H14.5 V11 H1.5 Z", () => { Dismiss(); SetOverlayLayoutRequested?.Invoke("Horizontal"); });
@@ -276,7 +279,7 @@ public partial class TrayContextMenuWindow : Window
         AddSubmenuButton("Compact Box (%)", _snap.OverlayLayoutMode == "Compact", "#34D399", "M3,3 H13 V13 H3 Z", () => { Dismiss(); SetOverlayLayoutRequested?.Invoke("Compact"); });
         AddSubmenuButton("Compact Bar (%)", _snap.OverlayLayoutMode == "CompactHorizontal", "#38BDF8", "M1.5,6 H14.5 V10 H1.5 Z", () => { Dismiss(); SetOverlayLayoutRequested?.Invoke("CompactHorizontal"); });
         SubmenuItemsPanel.Children.Add(new Rectangle { Height = 1, Fill = new SolidColorBrush(Color.FromRgb(30, 43, 69)), Margin = new Thickness(6, 5, 6, 5) });
-        AddSubmenuButton(es ? "Bloquear Overlay (Click-Through)" : "Lock Overlay (Click-Through)", _snap.OverlayLocked, "#FBBF24", "M4.5,7 V5 A3.5,3.5 0 0 1 11.5,5 V7 M3,7 H13 V14 H3 Z", () => { Dismiss(); ToggleOverlayLockRequested?.Invoke(); });
+        AddSubmenuButton(loc.TrayOverlayLock, _snap.OverlayLocked, "#FBBF24", "M4.5,7 V5 A3.5,3.5 0 0 1 11.5,5 V7 M3,7 H13 V14 H3 Z", () => { Dismiss(); ToggleOverlayLockRequested?.Invoke(); });
 
         SubmenuPopup.PlacementTarget = BtnOverlay;
         SubmenuPopup.IsOpen = true;
@@ -286,14 +289,14 @@ public partial class TrayContextMenuWindow : Window
     {
         if (_activeSubmenuKey == "mods" && SubmenuPopup.IsOpen) return;
         _activeSubmenuKey = "mods";
-        bool es = _snap.IsSpanish;
+        var loc = Services.LocalizationService.Instance;
 
         SubmenuItemsPanel.Children.Clear();
-        AddSubmenuButton("Translucent Windows", _snap.ModTranslucent, "#38BDF8", "M2,2.5 H10.5 V10.5 H2 Z M5.5,5.5 H14 V13.5 H5.5 Z", () => { Dismiss(); ToggleModRequested?.Invoke("Translucent"); });
-        AddSubmenuButton("Taskbar Auto-Hide", _snap.ModTaskbarHover, "#38BDF8", "M2,3 H14 V13 H2 Z M2.5,10 H13.5", () => { Dismiss(); ToggleModRequested?.Invoke("TaskbarHover"); });
-        AddSubmenuButton("Media Controls", _snap.ModMediaControls, "#34D399", "M6,11.5 V3.8 L12.5,2.5 V10", () => { Dismiss(); ToggleModRequested?.Invoke("Media"); });
-        AddSubmenuButton(es ? "Bloquear Media Controls" : "Lock Media Controls", _snap.ModMediaLocked, "#FBBF24", "M4.5,7 V5 A3.5,3.5 0 0 1 11.5,5 V7 M3,7 H13 V14 H3 Z", () => { Dismiss(); ToggleModRequested?.Invoke("MediaLock"); });
-        AddSubmenuButton("Gamer Dock", _snap.ModGamerDock, "#C084FC", "M1.5,8.5 H14.5 V13.5 H1.5 Z", () => { Dismiss(); ToggleModRequested?.Invoke("Dock"); });
+        AddSubmenuButton(loc.ModTranslucentTitle, _snap.ModTranslucent, "#38BDF8", "M2,2.5 H10.5 V10.5 H2 Z M5.5,5.5 H14 V13.5 H5.5 Z", () => { Dismiss(); ToggleModRequested?.Invoke("Translucent"); });
+        AddSubmenuButton(loc.ModTaskbarHoverTitle, _snap.ModTaskbarHover, "#38BDF8", "M2,3 H14 V13 H2 Z M2.5,10 H13.5", () => { Dismiss(); ToggleModRequested?.Invoke("TaskbarHover"); });
+        AddSubmenuButton(loc.ModIslandMediaTitle, _snap.ModMediaControls, "#34D399", "M6,11.5 V3.8 L12.5,2.5 V10", () => { Dismiss(); ToggleModRequested?.Invoke("Media"); });
+        AddSubmenuButton(loc.TrayIslandLock, _snap.ModMediaLocked, "#FBBF24", "M4.5,7 V5 A3.5,3.5 0 0 1 11.5,5 V7 M3,7 H13 V14 H3 Z", () => { Dismiss(); ToggleModRequested?.Invoke("MediaLock"); });
+        AddSubmenuButton(loc.ModDockTitle, _snap.ModGamerDock, "#C084FC", "M1.5,8.5 H14.5 V13.5 H1.5 Z", () => { Dismiss(); ToggleModRequested?.Invoke("Dock"); });
 
         SubmenuPopup.PlacementTarget = BtnMods;
         SubmenuPopup.IsOpen = true;

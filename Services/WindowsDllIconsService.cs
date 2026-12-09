@@ -29,8 +29,21 @@ public sealed class WindowsDllCategoryInfo : INotifyPropertyChanged
     public string SubtitleEs { get; init; } = string.Empty;
     public List<WindowsDllCatalogEntry> Entries { get; init; } = new();
 
-    public string Title => LocalizationService.Instance.IsSpanish ? TitleEs : TitleEn;
-    public string Subtitle => LocalizationService.Instance.IsSpanish ? SubtitleEs : SubtitleEn;
+    public string Title => Id switch
+    {
+        WindowsIconCategoryId.Main => LocalizationService.Instance.IconsCatMainTitle,
+        WindowsIconCategoryId.NetworkSystemAdmin => LocalizationService.Instance.IconsCatNetTitle,
+        WindowsIconCategoryId.ClassicRetro => LocalizationService.Instance.IconsCatRetroTitle,
+        _ => LocalizationService.Instance.IsSpanish ? TitleEs : TitleEn
+    };
+
+    public string Subtitle => Id switch
+    {
+        WindowsIconCategoryId.Main => LocalizationService.Instance.IconsCatMainSub,
+        WindowsIconCategoryId.NetworkSystemAdmin => LocalizationService.Instance.IconsCatNetSub,
+        WindowsIconCategoryId.ClassicRetro => LocalizationService.Instance.IconsCatRetroSub,
+        _ => LocalizationService.Instance.IsSpanish ? SubtitleEs : SubtitleEn
+    };
 
     public bool IsSelected
     {
