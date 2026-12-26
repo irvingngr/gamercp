@@ -529,9 +529,21 @@ public partial class MainWindow : Window
     private bool FilterFirewallItem(object obj)
     {
         if (obj is not FirewallExeItem f) return false;
-        string q = GlobalSearchBox?.Text?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(q)) return true;
-        return f.FileName.Contains(q, StringComparison.OrdinalIgnoreCase) || f.FullPath.Contains(q, StringComparison.OrdinalIgnoreCase);
+        foreach (var q in new[] { GlobalSearchBox?.Text?.Trim(), FwFilterBox?.Text?.Trim() })
+        {
+            if (string.IsNullOrEmpty(q)) continue;
+            if (!f.FileName.Contains(q, StringComparison.OrdinalIgnoreCase) &&
+                !f.FullPath.Contains(q, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+        return true;
+    }
+
+    private void FwFilterBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (FwFilterPlaceholder != null)
+            FwFilterPlaceholder.Visibility = string.IsNullOrEmpty(FwFilterBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+        _firewallItemsView?.Refresh();
     }
 
     private bool FilterStartupEntry(object obj)

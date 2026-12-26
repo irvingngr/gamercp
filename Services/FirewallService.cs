@@ -79,6 +79,7 @@ public class FirewallService
     {
         return Task.Run(() =>
         {
+            DeduplicateBlockRules();
             var blockedMap = QueryBlockedExecutablePaths(managedOnly: !includeAllWindowsBlocks);
             var list = new List<FirewallExeItem>();
 
@@ -203,6 +204,79 @@ public class FirewallService
         return map;
     }
 
+    /// <summary>
+    /// Removes every block rule (any name, duplicated or not) that targets the given exe and direction (1=In, 2=Out).
+    /// </summary>
+    private static void RemoveBlockRulesForPathAndDirection(dynamic policy, string exePath, int direction)
+    {
+        var names = new List<string>();
+        foreach (dynamic rule in policy.Rules)
+        {
+            try
+            {
+                string? app = rule.ApplicationName as string;
+                if (rule.Action != 0 || rule.Direction != direction || string.IsNullOrWhiteSpace(app)) continue;
+                if (!string.Equals(Environment.ExpandEnvironmentVariables(app), exePath, StringComparison.OrdinalIgnoreCase)) continue;
+                names.Add(rule.Name as string ?? string.Empty);
+            }
+            catch { }
+        }
+        // Rules.Remove(name) removes one rule per call, so call it once per match.
+        foreach (var n in names)
+        {
+            if (string.IsNullOrWhiteSpace(n)) continue;
+            try { policy.Rules.Remove(n); } catch { }
+        }
+    }
+
+    /// <summary>
+    /// Collapses duplicated block rules (same exe + direction) into a single canonical Gamer CP rule,
+    /// so edits apply to the whole set and the list reflects the real state.
+    /// </summary>
+    private static void DeduplicateBlockRules()
+    {
+        try
+        {
+            Type? policyType = Type.GetTypeFromProgID("HNetCfg.FwPolicy2");
+            if (policyType == null) return;
+            dynamic policy = Activator.CreateInstance(policyType)!;
+            var counts = new Dictionary<(string, int), int>();
+            foreach (dynamic rule in policy.Rules)
+            {
+                try
+                {
+                    string? app = rule.ApplicationName as string;
+                    if (rule.Action != 0 || string.IsNullOrWhiteSpace(app)) continue;
+                    string rn = rule.Name as string ?? string.Empty;
+                    if (!rn.StartsWith(RulePrefix, StringComparison.OrdinalIgnoreCase) &&
+                        !rn.StartsWith(LegacyPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    var key = (Environment.ExpandEnvironmentVariables(app).ToLowerInvariant(), (int)rule.Direction);
+                    counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
+                }
+                catch { }
+            }
+            foreach (var kv in counts.Where(k => k.Value > 1))
+            {
+                // Re-adding removes all matches first, leaving exactly one rule.
+                // Path is lower-cased in the key; recover the real path from the rule.
+                string? real = null;
+                foreach (dynamic rule in policy.Rules)
+                {
+                    try
+                    {
+                        string? app = rule.ApplicationName as string;
+                        if (app != null && rule.Action == 0 && (int)rule.Direction == kv.Key.Item2 &&
+                            string.Equals(Environment.ExpandEnvironmentVariables(app), kv.Key.Item1, StringComparison.OrdinalIgnoreCase))
+                        { real = Environment.ExpandEnvironmentVariables(app); break; }
+                    }
+                    catch { }
+                }
+                if (real != null) AddFirewallBlockRule(real, kv.Key.Item2 == 1);
+            }
+        }
+        catch { }
+    }
+
     private static bool AddFirewallBlockRule(string exePath, bool inbound)
     {
         string ruleName = BuildRuleName(exePath, inbound);
@@ -215,7 +289,7 @@ public class FirewallService
             if (policyType != null && ruleType != null)
             {
                 dynamic policy = Activator.CreateInstance(policyType)!;
-                try { policy.Rules.Remove(ruleName); } catch { }
+                RemoveBlockRulesForPathAndDirection(policy, exePath, inbound ? 1 : 2);
 
                 dynamic rule = Activator.CreateInstance(ruleType)!;
                 rule.Name = ruleName;
@@ -280,8 +354,17 @@ public class FirewallService
                 {
                     try
                     {
-                        policy.Rules.Remove(name);
-                        anyRemoved = true;
+                        for (int i = 0; i < 50; i++)
+                        {
+                            bool exists = false;
+                            foreach (dynamic r in policy.Rules)
+                            {
+                                try { if (string.Equals(r.Name as string, name, StringComparison.OrdinalIgnoreCase)) { exists = true; break; } } catch { }
+                            }
+                            if (!exists) break;
+                            policy.Rules.Remove(name);
+                            anyRemoved = true;
+                        }
                     }
                     catch { }
                 }

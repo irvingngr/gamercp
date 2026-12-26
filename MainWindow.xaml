@@ -1131,6 +1131,10 @@
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
                                 <Button Content="{Binding FwSelectAllBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,6,0" Click="FwSelectAll_Click"/>
                                 <Button Content="{Binding FwRefreshBlockedBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,10,0" Click="FwLoadManaged_Click"/>
+                                <Grid Width="200" Margin="0,0,10,0">
+                                    <TextBox x:Name="FwFilterBox" Style="{StaticResource GlassTextBoxStyle}" TextChanged="FwFilterBox_TextChanged"/>
+                                    <TextBlock x:Name="FwFilterPlaceholder" Text="🔎 Filter .exe / Filtrar .exe" Foreground="#80CBD5E1" FontSize="12" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                </Grid>
                                 <TextBlock x:Name="FwStatusCountText" Text="0 blocked" Foreground="#94A3B8" VerticalAlignment="Center" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
