@@ -18,7 +18,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Plataforma-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.1.24-38BDF8?style=flat-square&logo=github" alt="v1.1.24" />
+  <img src="https://img.shields.io/badge/Versi%C3%B3n-1.1.25-38BDF8?style=flat-square&logo=github" alt="v1.1.25" />
   <img src="https://img.shields.io/badge/RAM-~100%20MB%20Suite%20Completa-22C55E?style=flat-square" alt="~100 MB RAM" />
   <img src="https://img.shields.io/badge/Peso-~250%20MB%20.exe%20Port%C3%A1til-0EA5E9?style=flat-square" alt="~250 MB Portable .exe" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Cero%20Inyecci%C3%B3n-10B981?style=flat-square" alt="Zero Injection" />
@@ -120,5 +120,5 @@ dotnet publish GamerCP.csproj -c Release -r win-x64 --self-contained true -p:Pub
 ## 👤 Créditos y Licencia
 
 - **Creado y Mantenido por**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **Versión**: `v1.1.24`
+- **Versión**: `v1.1.25`
 - **Licencia**: [Licencia MIT](LICENSE)
