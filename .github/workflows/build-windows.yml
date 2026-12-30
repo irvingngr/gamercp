@@ -40,8 +40,8 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.25_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.25_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.25-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.26_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.26_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.26-win-x64-Portable.zip -Force
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -52,6 +52,8 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
+            - 📐 **Firewall Blocker ( + Density Views)**:  now respects active search filters, plus a new  list view selector.
+            - 📈 **Hardware Monitor Live History Hover**: Hovering over the 60s usage chart now displays a crosshair, highlight dots, and a live tooltip with exact CPU/GPU/RAM percentages and time offset. Removed the redundant  button.
             - 🔥 **Firewall Blocker**: duplicate block rules are now merged/removed together so edits apply to every rule, plus a new filter box to search already-blocked .exe files.
             - 🎛 **Distinct Services Optimizer Icon**: Replaced the shared gear icon with a dedicated sliders icon (`🎛`) across sidebar navigation and tray Quick Jump menus.
             - 🛠 **Full-Screen Modal Fix (`Edit Service`, `Add Service`, `Custom Groups`)**: Fixed modal overlays clipping inside the 54px titlebar row — editing, adding services, and configuring custom groups now open smoothly (`Escape` closes any open modal).
@@ -59,8 +61,8 @@ jobs:
             - 👤 **5th `Custom` Profile**: Preserves each service's current Windows startup state (`KeepCurrent`) unless explicitly edited per profile inside *Edit Service*; resolves raw `@oem*.inf,...` display names cleanly with friendly catalog names.
             - 💚 **Vibrant Green Pulsing `Save` / `Apply` Buttons**: Save & Apply buttons across Services Optimizer, Hosts, Preferences, and modals turn vibrant emerald green and pulse whenever pending/unsaved changes exist.
             - 🌐 **Website Overhaul (`docs/`)**: SEO + JSON-LD structured data targeting *Easy Service Optimizer (ESO)* alternatives on Windows 11 25H2, searchable 32-language SVG flag selector, System/Light/Dark themes, and interactive Services/HUD preview.
-            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.23`? Click **`⬇ v1.1.25`** in the top bar (or *About → Check for Updates*) to update automatically!
+            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.23`? Click **`⬇ v1.1.26`** in the top bar (or *About → Check for Updates*) to update automatically!
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.25-win-x64-Portable.zip
-            publish/GamerCP_v1.1.25_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.26-win-x64-Portable.zip
+            publish/GamerCP_v1.1.26_Portable/GamerCP.exe

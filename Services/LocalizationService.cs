@@ -94,7 +94,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => T(nameof(AppSubtitle), "v1.1.25 Gamer Control Panel");
+    public string AppSubtitle => T(nameof(AppSubtitle), "v1.1.26 Gamer Control Panel");
     public string HeaderUpdateTooltip => T(nameof(HeaderUpdateTooltip),
         "New version available on GitHub — Click to download and update automatically");
     public string ProtectionActive => T(nameof(ProtectionActive), "Blocker On");
@@ -426,7 +426,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => T(nameof(ConfirmAddBtn), "＋ Add");
 
     // About
-    public string AboutHeaderTitle => "Gamer CP v1.1.25 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.26 — Gamer Control Panel";
     public string AboutBadgeText => T(nameof(AboutBadgeText), "All-in-One Suite for Windows 10 & Windows 11 (x64)");
     public string AboutDescription => T(nameof(AboutDescription),
         "Gamer CP (Gamer Control Panel) brings together a lightweight, fluid Windows 10/11 suite: real-time hardware monitoring & rig specs with a customizable floating FPS overlay, grouped & conditional process blocking, Windows Firewall Blocker, full Startup & Task Scheduler Manager, Services Optimizer, Hosts Manager, and native zero-injection Windows visual mods.");
@@ -436,7 +436,7 @@ public class LocalizationService : INotifyPropertyChanged
         "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.");
     public string CraftedByPrefix => T(nameof(CraftedByPrefix), "Crafted by");
     public string CardVersionHeader => T(nameof(CardVersionHeader), "VERSION");
-    public string CardVersionTitle => "v1.1.25";
+    public string CardVersionTitle => "v1.1.26";
     public string CardVersionDesc => T(nameof(CardVersionDesc), ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC");
     public string CardAuthorHeader => T(nameof(CardAuthorHeader), "DEVELOPER");
     public string CardAuthorDesc => T(nameof(CardAuthorDesc), "Support ongoing development & new features on Ko-fi");

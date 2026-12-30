@@ -17,7 +17,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/Version-1.1.25-38BDF8?style=flat-square&logo=github" alt="v1.1.25" />
+  <img src="https://img.shields.io/badge/Version-1.1.26-38BDF8?style=flat-square&logo=github" alt="v1.1.26" />
   <img src="https://img.shields.io/badge/RAM-~100%20MB%20Full%20Suite-22C55E?style=flat-square" alt="~100 MB RAM" />
   <img src="https://img.shields.io/badge/Size-~250%20MB%20Portable%20.exe-0EA5E9?style=flat-square" alt="~250 MB Portable .exe" />
   <img src="https://img.shields.io/badge/Anti--Cheat-Zero%20Injection-10B981?style=flat-square" alt="Zero Injection" />
@@ -177,7 +177,7 @@ If **Gamer CP** helps optimize your Windows gaming setup, consider supporting on
 ## 👤 Credits & License
 
 - **Created & Maintained by**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **Version**: `v1.1.25`
+- **Version**: `v1.1.26`
 - **Feature Inspiration & Open-Source Ecosystem**:
   - Hardware monitoring & overlay workflow inspired by **PulseMonitor** (`VaultSoft`)
   - Firewall executable scanning workflow inspired by **FirewallBlocker_Win** (`prince-jacob`)

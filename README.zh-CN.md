@@ -18,7 +18,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/平台-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/版本-1.1.25-38BDF8?style=flat-square&logo=github" alt="v1.1.25" />
+  <img src="https://img.shields.io/badge/版本-1.1.26-38BDF8?style=flat-square&logo=github" alt="v1.1.26" />
   <img src="https://img.shields.io/badge/内存占用-~100%20MB%20全套运行-22C55E?style=flat-square" alt="~100 MB RAM" />
   <img src="https://img.shields.io/badge/程序体积-~250%20MB%20便携%20.exe-0EA5E9?style=flat-square" alt="~250 MB Portable .exe" />
   <img src="https://img.shields.io/badge/反作弊安全-零注入-10B981?style=flat-square" alt="Zero Injection" />
@@ -119,5 +119,5 @@ dotnet publish GamerCP.csproj -c Release -r win-x64 --self-contained true -p:Pub
 ## 👤 作者与开源协议
 
 - **开发与维护**：**Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **当前版本**：`v1.1.25`
+- **当前版本**：`v1.1.26`
 - **开源协议**：[MIT License](LICENSE)

@@ -287,8 +287,8 @@ public partial class MainWindow : Window
 
         int totalTaskBlocks = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
         LogActivity(_loc.IsSpanish
-            ? $"[Sistema] Gamer CP v1.1.25 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
-            : $"[System] Gamer CP v1.1.25 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
+            ? $"[Sistema] Gamer CP v1.1.26 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
+            : $"[System] Gamer CP v1.1.26 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
 
         _ = LoadBlockedFirewallExecutablesAsync(logToFeed: true, forceReplaceList: true);
 
@@ -676,6 +676,97 @@ public partial class MainWindow : Window
             DashGpuLine.Points = BuildPoints(_hwMonitor.GpuHistory);
             DashRamLine.Points = BuildPoints(_hwMonitor.RamHistory);
         }
+
+        if (_dashHistoryHoverPos is System.Windows.Point hoverPos)
+            UpdateDashHistoryHover(hoverPos);
+    }
+
+    private System.Windows.Point? _dashHistoryHoverPos;
+
+    private void DashHistoryCanvas_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        var pos = e.GetPosition(DashHistoryCanvas);
+        _dashHistoryHoverPos = pos;
+        UpdateDashHistoryHover(pos);
+    }
+
+    private void DashHistoryCanvas_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        _dashHistoryHoverPos = null;
+        DashHistoryCrosshair.Visibility = Visibility.Collapsed;
+        DashCpuDot.Visibility = Visibility.Collapsed;
+        DashGpuDot.Visibility = Visibility.Collapsed;
+        DashRamDot.Visibility = Visibility.Collapsed;
+        DashHistoryTooltip.Visibility = Visibility.Collapsed;
+    }
+
+    private void UpdateDashHistoryHover(System.Windows.Point pos)
+    {
+        double w = DashHistoryCanvas.ActualWidth;
+        double h = DashHistoryCanvas.ActualHeight;
+        if (w < 20 || h < 20) return;
+
+        int count, idx;
+        double cpu, gpu, ram;
+        lock (_hwMonitor.CpuHistory)
+        {
+            count = _hwMonitor.CpuHistory.Count;
+            if (count < 2)
+            {
+                DashHistoryCrosshair.Visibility = Visibility.Collapsed;
+                DashCpuDot.Visibility = Visibility.Collapsed;
+                DashGpuDot.Visibility = Visibility.Collapsed;
+                DashRamDot.Visibility = Visibility.Collapsed;
+                DashHistoryTooltip.Visibility = Visibility.Collapsed;
+                return;
+            }
+            double ratio = Math.Clamp(pos.X / w, 0, 1);
+            idx = (int)Math.Round(ratio * (count - 1));
+            cpu = Math.Clamp(_hwMonitor.CpuHistory[idx], 0, 100);
+            gpu = idx < _hwMonitor.GpuHistory.Count ? Math.Clamp(_hwMonitor.GpuHistory[idx], 0, 100) : 0;
+            ram = idx < _hwMonitor.RamHistory.Count ? Math.Clamp(_hwMonitor.RamHistory[idx], 0, 100) : 0;
+        }
+
+        double stepX = w / Math.Max(1, count - 1);
+        double x = idx * stepX;
+        double yCpu = h - (cpu / 100.0) * (h - 10) - 5;
+        double yGpu = h - (gpu / 100.0) * (h - 10) - 5;
+        double yRam = h - (ram / 100.0) * (h - 10) - 5;
+
+        DashHistoryCrosshair.X1 = x;
+        DashHistoryCrosshair.X2 = x;
+        DashHistoryCrosshair.Y1 = 0;
+        DashHistoryCrosshair.Y2 = h;
+        DashHistoryCrosshair.Visibility = Visibility.Visible;
+
+        Canvas.SetLeft(DashCpuDot, x - 4);
+        Canvas.SetTop(DashCpuDot, yCpu - 4);
+        DashCpuDot.Visibility = Visibility.Visible;
+
+        Canvas.SetLeft(DashGpuDot, x - 4);
+        Canvas.SetTop(DashGpuDot, yGpu - 4);
+        DashGpuDot.Visibility = Visibility.Visible;
+
+        Canvas.SetLeft(DashRamDot, x - 4);
+        Canvas.SetTop(DashRamDot, yRam - 4);
+        DashRamDot.Visibility = Visibility.Visible;
+
+        int secondsAgo = (count - 1) - idx;
+        DashHistoryTooltipTime.Text = secondsAgo == 0
+            ? (_loc.IsSpanish ? "Ahora" : "Now")
+            : (_loc.IsSpanish ? $"Hace {secondsAgo}s" : $"{secondsAgo}s ago");
+        DashHistoryTooltipCpu.Text = $"CPU: {cpu:0.0}%";
+        DashHistoryTooltipGpu.Text = $"GPU: {gpu:0.0}%";
+        DashHistoryTooltipRam.Text = $"RAM: {ram:0.0}%";
+
+        DashHistoryTooltip.Visibility = Visibility.Visible;
+        DashHistoryTooltip.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        double tipW = DashHistoryTooltip.DesiredSize.Width;
+        double tipH = DashHistoryTooltip.DesiredSize.Height;
+        double tipX = x + 12 + tipW > w ? x - tipW - 12 : x + 12;
+        double tipY = Math.Clamp(pos.Y - tipH / 2, 4, Math.Max(4, h - tipH - 4));
+        Canvas.SetLeft(DashHistoryTooltip, Math.Max(4, tipX));
+        Canvas.SetTop(DashHistoryTooltip, tipY);
     }
 
     private void ExportMonitorCsv_Click(object sender, RoutedEventArgs e)
@@ -1492,8 +1583,24 @@ public partial class MainWindow : Window
 
     private void FwSelectAll_Click(object sender, RoutedEventArgs e)
     {
-        bool anyUnchecked = _firewallItems.Any(i => !i.IsSelected);
-        foreach (var i in _firewallItems) i.IsSelected = anyUnchecked;
+        var visibleItems = _firewallItemsView?.Cast<FirewallExeItem>().ToList() ?? _firewallItems.ToList();
+        if (visibleItems.Count == 0) return;
+        bool anyUnchecked = visibleItems.Any(i => !i.IsSelected);
+        foreach (var i in visibleItems) i.IsSelected = anyUnchecked;
+    }
+
+    private void FwDensityCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (FirewallItemsListBox == null) return;
+        string tag = GetSelectedComboTag(FwDensityCombo, "Normal");
+        string key = tag switch
+        {
+            "Compact" => "FwItemTemplateCompact",
+            "Reduced" => "FwItemTemplateReduced",
+            _ => "FwItemTemplateNormal"
+        };
+        if (FirewallItemsListBox.TryFindResource(key) is DataTemplate tpl)
+            FirewallItemsListBox.ItemTemplate = tpl;
     }
 
     private async void FwBlockSelected_Click(object sender, RoutedEventArgs e)
@@ -2700,7 +2807,7 @@ public partial class MainWindow : Window
             Hardware = _lastHwSnap,
             Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.25",
+            VersionText = "v1.1.26",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,

@@ -433,8 +433,7 @@
                                 <TextBlock Text="{Binding MonitorViewSubtitle}" Foreground="#CBD5E1" FontSize="12" Margin="0,2,0,0"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Button Content="{Binding ExportCsvBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,8,0" Click="ExportMonitorCsv_Click"/>
-                                <Button Content="{Binding ToggleOverlayBtn}" Style="{StaticResource AccentButtonStyle}" Click="HeaderOverlayToggleBtn_Click"/>
+                                <Button Content="{Binding ExportCsvBtn}" Style="{StaticResource GlassButtonStyle}" Click="ExportMonitorCsv_Click"/>
                             </StackPanel>
                         </Grid>
 
@@ -521,10 +520,34 @@
                                                 </StackPanel>
                                             </Grid>
                                             <Border Background="#18000000" CornerRadius="8" Height="150" ClipToBounds="True">
-                                                <Canvas x:Name="DashHistoryCanvas" SizeChanged="DashHistoryCanvas_SizeChanged">
-                                                    <Polyline x:Name="DashCpuLine" Stroke="#38BDF8" StrokeThickness="2"/>
-                                                    <Polyline x:Name="DashGpuLine" Stroke="#C084FC" StrokeThickness="2"/>
-                                                    <Polyline x:Name="DashRamLine" Stroke="#34D399" StrokeThickness="2"/>
+                                                <Canvas x:Name="DashHistoryCanvas"
+                                                        Background="Transparent"
+                                                        Cursor="Cross"
+                                                        SizeChanged="DashHistoryCanvas_SizeChanged"
+                                                        MouseMove="DashHistoryCanvas_MouseMove"
+                                                        MouseLeave="DashHistoryCanvas_MouseLeave">
+                                                    <Polyline x:Name="DashCpuLine" Stroke="#38BDF8" StrokeThickness="2" IsHitTestVisible="False"/>
+                                                    <Polyline x:Name="DashGpuLine" Stroke="#C084FC" StrokeThickness="2" IsHitTestVisible="False"/>
+                                                    <Polyline x:Name="DashRamLine" Stroke="#34D399" StrokeThickness="2" IsHitTestVisible="False"/>
+                                                    <Line x:Name="DashHistoryCrosshair" Stroke="#80CBD5E1" StrokeThickness="1" StrokeDashArray="3,3" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                    <Ellipse x:Name="DashCpuDot" Width="8" Height="8" Fill="#38BDF8" Stroke="#0F172A" StrokeThickness="1.5" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                    <Ellipse x:Name="DashGpuDot" Width="8" Height="8" Fill="#C084FC" Stroke="#0F172A" StrokeThickness="1.5" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                    <Ellipse x:Name="DashRamDot" Width="8" Height="8" Fill="#34D399" Stroke="#0F172A" StrokeThickness="1.5" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                    <Border x:Name="DashHistoryTooltip"
+                                                            Background="#E60F172A"
+                                                            BorderBrush="#40CBD5E1"
+                                                            BorderThickness="1"
+                                                            CornerRadius="6"
+                                                            Padding="8,5"
+                                                            Visibility="Collapsed"
+                                                            IsHitTestVisible="False">
+                                                        <StackPanel>
+                                                            <TextBlock x:Name="DashHistoryTooltipTime" Foreground="#CBD5E1" FontSize="10" FontWeight="SemiBold" Margin="0,0,0,2"/>
+                                                            <TextBlock x:Name="DashHistoryTooltipCpu" Foreground="#38BDF8" FontSize="10.5" FontWeight="Bold"/>
+                                                            <TextBlock x:Name="DashHistoryTooltipGpu" Foreground="#C084FC" FontSize="10.5" FontWeight="Bold"/>
+                                                            <TextBlock x:Name="DashHistoryTooltipRam" Foreground="#34D399" FontSize="10.5" FontWeight="Bold"/>
+                                                        </StackPanel>
+                                                    </Border>
                                                 </Canvas>
                                             </Border>
                                         </StackPanel>
@@ -1138,6 +1161,11 @@
                                 <TextBlock x:Name="FwStatusCountText" Text="0 blocked" Foreground="#94A3B8" VerticalAlignment="Center" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <ComboBox x:Name="FwDensityCombo" Width="100" Margin="0,0,6,0" Padding="7,5" SelectedIndex="0" VerticalContentAlignment="Center" SelectionChanged="FwDensityCombo_SelectionChanged" ToolTip="View density / Tamaño de lista">
+                                    <ComboBoxItem Content="Normal" Tag="Normal"/>
+                                    <ComboBoxItem Content="Compact" Tag="Compact"/>
+                                    <ComboBoxItem Content="Reduced" Tag="Reduced"/>
+                                </ComboBox>
                                 <ComboBox x:Name="FwBlockDirectionCombo" Width="136" Margin="0,0,8,0" Padding="8,5" SelectedIndex="0" VerticalContentAlignment="Center">
                                     <ComboBoxItem Content="{Binding FwDirectionBothLabel}" Tag="Both"/>
                                     <ComboBoxItem Content="{Binding FwDirectionOutboundLabel}" Tag="Outbound"/>
@@ -1156,6 +1184,111 @@
                                      HorizontalContentAlignment="Stretch"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      ScrollViewer.CanContentScroll="False">
+                                <ListBox.Resources>
+                                    <DataTemplate x:Key="FwItemTemplateNormal">
+                                        <Border Background="#1B0F172A" BorderBrush="{Binding StatusCardBorder}" BorderThickness="1" CornerRadius="10" Padding="10,9" Margin="0,3.5">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="4"/>
+                                                    <ColumnDefinition Width="28"/>
+                                                    <ColumnDefinition Width="34"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Background="{Binding StatusAccentBrush}" CornerRadius="2" Margin="0,1,0,1"/>
+                                                <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected, Mode=TwoWay}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                                <Image Grid.Column="2" Source="{Binding Icon}" Width="24" Height="24" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                <Grid Grid.Column="3" Margin="6,0,2,0">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <Grid Grid.Row="0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding FileName}" Foreground="White" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+                                                        <Border Grid.Column="1" CornerRadius="6" Padding="9,3" VerticalAlignment="Center" Background="{Binding StatusBadgeBackground}" BorderBrush="{Binding StatusBadgeBorder}" BorderThickness="1">
+                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <Ellipse Width="6" Height="6" Fill="{Binding StatusAccentBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBadgeForeground}" FontSize="11" FontWeight="Bold"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Grid>
+                                                    <Grid Grid.Row="1" Margin="0,5,0,0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding FullPath}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" ToolTip="{Binding FullPath}"/>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Border CornerRadius="4" Padding="6,1.5" Margin="0,0,5,0" Background="{Binding InboundChipBackground}">
+                                                                <TextBlock Text="{Binding InboundChipText}" Foreground="{Binding InboundChipForeground}" FontSize="10" FontWeight="SemiBold"/>
+                                                            </Border>
+                                                            <Border CornerRadius="4" Padding="6,1.5" Background="{Binding OutboundChipBackground}">
+                                                                <TextBlock Text="{Binding OutboundChipText}" Foreground="{Binding OutboundChipForeground}" FontSize="10" FontWeight="SemiBold"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                    <DataTemplate x:Key="FwItemTemplateCompact">
+                                        <Border Background="#1B0F172A" BorderBrush="{Binding StatusCardBorder}" BorderThickness="1" CornerRadius="7" Padding="8,4" Margin="0,1.5">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="3"/>
+                                                    <ColumnDefinition Width="24"/>
+                                                    <ColumnDefinition Width="24"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Background="{Binding StatusAccentBrush}" CornerRadius="2"/>
+                                                <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected, Mode=TwoWay}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                                                <Image Grid.Column="2" Source="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                <Grid Grid.Column="3" Margin="5,0,2,0">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <Grid Grid.Row="0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding FileName}" Foreground="White" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
+                                                        <Border Grid.Column="1" CornerRadius="5" Padding="6,1.5" VerticalAlignment="Center" Background="{Binding StatusBadgeBackground}" BorderBrush="{Binding StatusBadgeBorder}" BorderThickness="1">
+                                                            <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBadgeForeground}" FontSize="10" FontWeight="Bold"/>
+                                                        </Border>
+                                                    </Grid>
+                                                    <TextBlock Grid.Row="1" Text="{Binding FullPath}" Foreground="#94A3B8" FontSize="10" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" ToolTip="{Binding FullPath}"/>
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                    <DataTemplate x:Key="FwItemTemplateReduced">
+                                        <Border Background="#1B0F172A" BorderBrush="{Binding StatusCardBorder}" BorderThickness="1" CornerRadius="5" Padding="6,2.5" Margin="0,1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="3"/>
+                                                    <ColumnDefinition Width="22"/>
+                                                    <ColumnDefinition Width="20"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Background="{Binding StatusAccentBrush}" CornerRadius="1.5"/>
+                                                <CheckBox Grid.Column="1" IsChecked="{Binding IsSelected, Mode=TwoWay}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                                <Image Grid.Column="2" Source="{Binding Icon}" Width="14" Height="14" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding FileName}" Foreground="White" FontWeight="SemiBold" FontSize="11.5" VerticalAlignment="Center" Margin="5,0,10,0"/>
+                                                <TextBlock Grid.Column="4" Text="{Binding FullPath}" Foreground="#64748B" FontSize="10" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" ToolTip="{Binding FullPath}"/>
+                                                <Border Grid.Column="5" CornerRadius="4" Padding="5,1" VerticalAlignment="Center" Background="{Binding StatusBadgeBackground}">
+                                                    <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBadgeForeground}" FontSize="9.5" FontWeight="Bold"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.Resources>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <Border Background="#1B0F172A" BorderBrush="{Binding StatusCardBorder}" BorderThickness="1" CornerRadius="10" Padding="10,9" Margin="0,3.5">
@@ -2344,7 +2477,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.25 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.26 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
