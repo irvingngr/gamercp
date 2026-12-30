@@ -86,6 +86,8 @@ public class AppPreferences
     // Process Blocker Engine Options
     public bool StartMonitoringOnAppStart { get; set; } = true;
     public bool ShowNotificationWhenBlocked { get; set; } = true;
+    public bool ShowNotificationWhenConnectionBlocked { get; set; } = true;
+    public int NotificationDurationSeconds { get; set; } = 4;
     public bool MonitorModeOnly { get; set; } = false;
     public bool FastRealtimeCheck { get; set; } = true;
     public int ScanIntervalMs { get; set; } = 350;

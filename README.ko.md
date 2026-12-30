@@ -18,7 +18,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/플랫폼-Windows%2010%20%7C%2011%20(x64)-0078D4?style=flat-square&logo=windows" alt="Windows 10/11" />
   <img src="https://img.shields.io/badge/.NET-8.0%20WPF%20ReadyToRun-0284C7?style=flat-square&logo=dotnet" alt=".NET 8.0" />
-  <img src="https://img.shields.io/badge/버전-1.1.26-38BDF8?style=flat-square&logo=github" alt="v1.1.26" />
+  <img src="https://img.shields.io/badge/버전-1.1.27-38BDF8?style=flat-square&logo=github" alt="v1.1.27" />
   <img src="https://img.shields.io/badge/RAM-~100%20MB%20전체%20스위트-22C55E?style=flat-square" alt="~100 MB RAM" />
   <img src="https://img.shields.io/badge/용량-~250%20MB%20포터블%20.exe-0EA5E9?style=flat-square" alt="~250 MB Portable .exe" />
   <img src="https://img.shields.io/badge/안티치트-제로%20인젝션-10B981?style=flat-square" alt="Zero Injection" />
@@ -116,5 +116,5 @@ dotnet publish GamerCP.csproj -c Release -r win-x64 --self-contained true -p:Pub
 ## 👤 제작자 및 라이선스
 
 - **제작 및 유지보수**: **Irving Ngr** 🇻🇪 ([GitHub](https://github.com/irvingngr) · [Ko-fi](https://ko-fi.com/irvingngr))
-- **버전**: `v1.1.26`
+- **버전**: `v1.1.27`
 - **라이선스**: [MIT License](LICENSE)

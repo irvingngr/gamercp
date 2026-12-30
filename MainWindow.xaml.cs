@@ -287,8 +287,8 @@ public partial class MainWindow : Window
 
         int totalTaskBlocks = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
         LogActivity(_loc.IsSpanish
-            ? $"[Sistema] Gamer CP v1.1.26 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
-            : $"[System] Gamer CP v1.1.26 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
+            ? $"[Sistema] Gamer CP v1.1.27 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
+            : $"[System] Gamer CP v1.1.27 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
 
         _ = LoadBlockedFirewallExecutablesAsync(logToFeed: true, forceReplaceList: true);
 
@@ -526,9 +526,12 @@ public partial class MainWindow : Window
                t.AnchorProcessesRaw.Contains(q, StringComparison.OrdinalIgnoreCase);
     }
 
+    private bool _fwShowSelectedOnly;
+
     private bool FilterFirewallItem(object obj)
     {
         if (obj is not FirewallExeItem f) return false;
+        if (_fwShowSelectedOnly && !f.IsSelected) return false;
         foreach (var q in new[] { GlobalSearchBox?.Text?.Trim(), FwFilterBox?.Text?.Trim() })
         {
             if (string.IsNullOrEmpty(q)) continue;
@@ -541,9 +544,18 @@ public partial class MainWindow : Window
 
     private void FwFilterBox_TextChanged(object sender, TextChangedEventArgs e)
     {
+        bool empty = string.IsNullOrEmpty(FwFilterBox.Text);
         if (FwFilterPlaceholder != null)
-            FwFilterPlaceholder.Visibility = string.IsNullOrEmpty(FwFilterBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+            FwFilterPlaceholder.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        if (FwClearFilterBtn != null)
+            FwClearFilterBtn.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
         _firewallItemsView?.Refresh();
+    }
+
+    private void FwClearFilterBtn_Click(object sender, RoutedEventArgs e)
+    {
+        FwFilterBox.Text = string.Empty;
+        FwFilterBox.Focus();
     }
 
     private bool FilterStartupEntry(object obj)
@@ -1011,7 +1023,14 @@ public partial class MainWindow : Window
                 : (_loc.IsSpanish ? "BLOQUEADO" : "BLOCKED");
             LogActivity($"{prefix} [{tag}] {ev.ProcessName} (PID {ev.Pid}) — {ev.Reason}");
             if (_state.Preferences.ShowNotificationWhenBlocked && !ev.WasMonitorOnly)
-                _trayIcon?.ShowBalloonTip(1800, "Gamer CP", $"{ev.ProcessName} blocked ({ev.Reason})", Forms.ToolTipIcon.Info);
+            {
+                string toastTitle = _loc.IsSpanish ? "Ejecución bloqueada" : "Execution Blocked";
+                Windows.NotificationToastWindow.ShowToast(
+                    toastTitle,
+                    $"{ev.ProcessName} ({ev.Reason})",
+                    "#EF4444",
+                    _state.Preferences.NotificationDurationSeconds);
+            }
             UpdateCountersUi();
         });
     }
@@ -1589,11 +1608,10 @@ public partial class MainWindow : Window
         foreach (var i in visibleItems) i.IsSelected = anyUnchecked;
     }
 
-    private void FwDensityCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void ApplyFwDensity(string mode)
     {
         if (FirewallItemsListBox == null) return;
-        string tag = GetSelectedComboTag(FwDensityCombo, "Normal");
-        string key = tag switch
+        string key = mode switch
         {
             "Compact" => "FwItemTemplateCompact",
             "Reduced" => "FwItemTemplateReduced",
@@ -1601,6 +1619,68 @@ public partial class MainWindow : Window
         };
         if (FirewallItemsListBox.TryFindResource(key) is DataTemplate tpl)
             FirewallItemsListBox.ItemTemplate = tpl;
+
+        var accent = TryFindResource("AccentButtonStyle") as Style;
+        var glass = TryFindResource("GlassButtonStyle") as Style;
+        if (FwDensityNormalBtn != null && accent != null && glass != null)
+            FwDensityNormalBtn.Style = mode == "Normal" ? accent : glass;
+        if (FwDensityCompactBtn != null && accent != null && glass != null)
+            FwDensityCompactBtn.Style = mode == "Compact" ? accent : glass;
+        if (FwDensityReducedBtn != null && accent != null && glass != null)
+            FwDensityReducedBtn.Style = mode == "Reduced" ? accent : glass;
+    }
+
+    private void FwDensityNormal_Click(object sender, RoutedEventArgs e) => ApplyFwDensity("Normal");
+    private void FwDensityCompact_Click(object sender, RoutedEventArgs e) => ApplyFwDensity("Compact");
+    private void FwDensityReduced_Click(object sender, RoutedEventArgs e) => ApplyFwDensity("Reduced");
+
+    private void FwShowSelected_Click(object sender, RoutedEventArgs e)
+    {
+        _fwShowSelectedOnly = !_fwShowSelectedOnly;
+        var accent = TryFindResource("AccentButtonStyle") as Style;
+        var glass = TryFindResource("GlassButtonStyle") as Style;
+        if (FwShowSelectedBtn != null && accent != null && glass != null)
+            FwShowSelectedBtn.Style = _fwShowSelectedOnly ? accent : glass;
+        _firewallItemsView?.Refresh();
+    }
+
+    private async void FwLastUnblocked_Click(object sender, RoutedEventArgs e)
+    {
+        _fwShowingFolderScan = true;
+        var paths = (_state.LastUnblockedFirewallExes ?? new List<string>())
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(50)
+            .ToList();
+
+        var items = await Task.Run(() =>
+        {
+            var result = new List<FirewallExeItem>();
+            foreach (var p in paths)
+            {
+                var (inBlocked, outBlocked) = _firewallService.GetExecutableStatus(p);
+                string name = Path.GetFileName(p);
+                result.Add(new FirewallExeItem
+                {
+                    IsSelected = false,
+                    FileName = string.IsNullOrWhiteSpace(name) ? p : name,
+                    FullPath = p,
+                    DirectoryPath = Path.GetDirectoryName(p) ?? string.Empty,
+                    IsInboundBlocked = inBlocked,
+                    IsOutboundBlocked = outBlocked,
+                    Icon = IconExtractorService.GetFastBadgeOrCachedIcon(name, p)
+                });
+            }
+            return result;
+        });
+
+        _firewallItems.Clear();
+        foreach (var item in items) _firewallItems.Add(item);
+        IconExtractorService.ResolveFirewallIconsInBackgroundAsync(items, Dispatcher);
+        UpdateFirewallStatusSummary();
+        SetStatus(_loc.IsSpanish
+            ? $"Mostrando los últimos {items.Count} ejecutables desbloqueados (sin duplicados)."
+            : $"Showing last {items.Count} unblocked executables (no duplicates).");
     }
 
     private async void FwBlockSelected_Click(object sender, RoutedEventArgs e)
@@ -1638,6 +1718,15 @@ public partial class MainWindow : Window
             : $"[Firewall] {count} executable(s) blocked ({dirLabel}): {sampleNames}.";
         SetStatus(msg);
         LogActivity(msg);
+        if (_state.Preferences.ShowNotificationWhenConnectionBlocked && count > 0)
+        {
+            string toastTitle = _loc.IsSpanish ? "Conexión bloqueada (Firewall)" : "Connection Blocked (Firewall)";
+            Windows.NotificationToastWindow.ShowToast(
+                toastTitle,
+                $"{count} exe ({dirLabel}): {sampleNames}",
+                "#8B5CF6",
+                _state.Preferences.NotificationDurationSeconds);
+        }
     }
 
     private async void FwRemoveBlock_Click(object sender, RoutedEventArgs e)
@@ -1653,6 +1742,19 @@ public partial class MainWindow : Window
         if (selected.Count > 3) sampleNames += $" +{selected.Count - 3}";
 
         int count = await _firewallService.RemoveBlocksAsync(selected);
+        if (count > 0)
+        {
+            _state.LastUnblockedFirewallExes ??= new List<string>();
+            foreach (var item in selected)
+            {
+                if (string.IsNullOrWhiteSpace(item.FullPath)) continue;
+                _state.LastUnblockedFirewallExes.RemoveAll(x => string.Equals(x, item.FullPath, StringComparison.OrdinalIgnoreCase));
+                _state.LastUnblockedFirewallExes.Insert(0, item.FullPath);
+            }
+            if (_state.LastUnblockedFirewallExes.Count > 50)
+                _state.LastUnblockedFirewallExes.RemoveRange(50, _state.LastUnblockedFirewallExes.Count - 50);
+            _config.SaveState(_state);
+        }
         await LoadBlockedFirewallExecutablesAsync(logToFeed: false, forceReplaceList: !_fwShowingFolderScan);
         UpdateFirewallStatusSummary();
 
@@ -2279,6 +2381,8 @@ public partial class MainWindow : Window
             PrefMinimizeTray.IsChecked = p.MinimizeToTrayOnClose;
             PrefStartMonitoring.IsChecked = p.StartMonitoringOnAppStart;
             PrefShowNotification.IsChecked = p.ShowNotificationWhenBlocked;
+            if (PrefShowConnectionNotification != null) PrefShowConnectionNotification.IsChecked = p.ShowNotificationWhenConnectionBlocked;
+            if (PrefNotificationDurationBox != null) PrefNotificationDurationBox.Text = Math.Clamp(p.NotificationDurationSeconds, 1, 30).ToString();
             PrefMonitorMode.IsChecked = p.MonitorModeOnly;
             PrefRealtime.IsChecked = p.FastRealtimeCheck;
             PrefEnableLog.IsChecked = p.EnableLogOnFile;
@@ -2317,6 +2421,9 @@ public partial class MainWindow : Window
         p.MinimizeToTrayOnClose = PrefMinimizeTray.IsChecked == true;
         p.StartMonitoringOnAppStart = PrefStartMonitoring.IsChecked == true;
         p.ShowNotificationWhenBlocked = PrefShowNotification.IsChecked == true;
+        if (PrefShowConnectionNotification != null) p.ShowNotificationWhenConnectionBlocked = PrefShowConnectionNotification.IsChecked == true;
+        if (PrefNotificationDurationBox != null && int.TryParse(PrefNotificationDurationBox.Text.Trim(), out int notifSec))
+            p.NotificationDurationSeconds = Math.Clamp(notifSec, 1, 30);
         p.MonitorModeOnly = PrefMonitorMode.IsChecked == true;
         p.FastRealtimeCheck = PrefRealtime.IsChecked == true;
         p.EnableLogOnFile = PrefEnableLog.IsChecked == true;
@@ -2807,7 +2914,7 @@ public partial class MainWindow : Window
             Hardware = _lastHwSnap,
             Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.26",
+            VersionText = "v1.1.27",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,

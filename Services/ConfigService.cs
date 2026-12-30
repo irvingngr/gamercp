@@ -8,11 +8,12 @@ namespace GamerCP.Services;
 
 public class AppPersistedState
 {
-    public string SchemaVersion { get; set; } = "1.1.26";
+    public string SchemaVersion { get; set; } = "1.1.27";
     public AppPreferences Preferences { get; set; } = new();
     public List<TaskGroup> TaskGroups { get; set; } = new();
     public List<BlockedTaskItem> UngroupedTasks { get; set; } = new();
     public ServicesOptimizerState ServicesOptimizer { get; set; } = new();
+    public List<string> LastUnblockedFirewallExes { get; set; } = new();
 }
 
 /// <summary>
@@ -50,6 +51,7 @@ public class ConfigService
                     state.ServicesOptimizer.CustomRules ??= new Dictionary<string, PersistedServiceRule>(StringComparer.OrdinalIgnoreCase);
                     state.ServicesOptimizer.InitialBackups ??= new Dictionary<string, ServiceStartModeOption>(StringComparer.OrdinalIgnoreCase);
                     state.ServicesOptimizer.CustomGroups ??= new List<ServiceCustomGroup>();
+                    state.LastUnblockedFirewallExes ??= new List<string>();
 
                     if (string.IsNullOrWhiteSpace(state.Preferences.Language))
                         state.Preferences.Language = "en";

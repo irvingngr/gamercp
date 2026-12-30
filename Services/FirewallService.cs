@@ -216,7 +216,7 @@ public class FirewallService
             {
                 string? app = rule.ApplicationName as string;
                 if (rule.Action != 0 || rule.Direction != direction || string.IsNullOrWhiteSpace(app)) continue;
-                if (!string.Equals(Environment.ExpandEnvironmentVariables(app), exePath, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(Environment.ExpandEnvironmentVariables(app!), exePath, StringComparison.OrdinalIgnoreCase)) continue;
                 names.Add(rule.Name as string ?? string.Empty);
             }
             catch { }
@@ -250,7 +250,7 @@ public class FirewallService
                     string rn = rule.Name as string ?? string.Empty;
                     if (!rn.StartsWith(RulePrefix, StringComparison.OrdinalIgnoreCase) &&
                         !rn.StartsWith(LegacyPrefix, StringComparison.OrdinalIgnoreCase)) continue;
-                    var key = (Environment.ExpandEnvironmentVariables(app).ToLowerInvariant(), (int)rule.Direction);
+                    var key = (Environment.ExpandEnvironmentVariables(app!).ToLowerInvariant(), (int)rule.Direction);
                     counts[key] = counts.TryGetValue(key, out var c) ? c + 1 : 1;
                 }
                 catch { }
@@ -266,8 +266,8 @@ public class FirewallService
                     {
                         string? app = rule.ApplicationName as string;
                         if (app != null && rule.Action == 0 && (int)rule.Direction == kv.Key.Item2 &&
-                            string.Equals(Environment.ExpandEnvironmentVariables(app), kv.Key.Item1, StringComparison.OrdinalIgnoreCase))
-                        { real = Environment.ExpandEnvironmentVariables(app); break; }
+                            string.Equals(Environment.ExpandEnvironmentVariables(app!), kv.Key.Item1, StringComparison.OrdinalIgnoreCase))
+                        { real = Environment.ExpandEnvironmentVariables(app!); break; }
                     }
                     catch { }
                 }

@@ -1120,16 +1120,20 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
-                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
-                            <TextBlock Text="{Binding FirewallViewTitle}" Foreground="White" FontSize="20" FontWeight="Bold"/>
-                            <TextBlock Text="{Binding FirewallViewSubtitle}" Foreground="#CBD5E1" FontSize="12" Margin="0,2,0,0"/>
-                        </StackPanel>
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="{Binding FirewallViewTitle}" Foreground="White" FontSize="20" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding FirewallViewSubtitle}" Foreground="#CBD5E1" FontSize="12" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="FwStatusCountText" Text="0 blocked" Foreground="#94A3B8" VerticalAlignment="Bottom" HorizontalAlignment="Right" FontSize="11.5"/>
+                        </Grid>
 
                         <!-- Folder Scan Bar -->
-                        <Grid Grid.Row="1" Margin="0,0,0,10">
+                        <Grid Grid.Row="1" Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -1145,39 +1149,74 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- Action Toolbar -->
-                        <Grid Grid.Row="2" Margin="0,0,0,10">
+                        <!-- Row 2: Action Toolbar (Select All, Reload, Direction, Block, Remove Block [Green], Density Buttons) -->
+                        <Grid Grid.Row="2" Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Content="{Binding FwSelectAllBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,6,0" Click="FwSelectAll_Click"/>
-                                <Button Content="{Binding FwRefreshBlockedBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,10,0" Click="FwLoadManaged_Click"/>
-                                <Grid Width="200" Margin="0,0,10,0">
-                                    <TextBox x:Name="FwFilterBox" Style="{StaticResource GlassTextBoxStyle}" TextChanged="FwFilterBox_TextChanged"/>
-                                    <TextBlock x:Name="FwFilterPlaceholder" Text="🔎 Filter .exe / Filtrar .exe" Foreground="#80CBD5E1" FontSize="12" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                                </Grid>
-                                <TextBlock x:Name="FwStatusCountText" Text="0 blocked" Foreground="#94A3B8" VerticalAlignment="Center" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                <ComboBox x:Name="FwDensityCombo" Width="100" Margin="0,0,6,0" Padding="7,5" SelectedIndex="0" VerticalContentAlignment="Center" SelectionChanged="FwDensityCombo_SelectionChanged" ToolTip="View density / Tamaño de lista">
-                                    <ComboBoxItem Content="Normal" Tag="Normal"/>
-                                    <ComboBoxItem Content="Compact" Tag="Compact"/>
-                                    <ComboBoxItem Content="Reduced" Tag="Reduced"/>
-                                </ComboBox>
-                                <ComboBox x:Name="FwBlockDirectionCombo" Width="136" Margin="0,0,8,0" Padding="8,5" SelectedIndex="0" VerticalContentAlignment="Center">
+                                <Button Content="{Binding FwRefreshBlockedBtn}" Style="{StaticResource GlassButtonStyle}" Margin="0,0,6,0" Click="FwLoadManaged_Click"/>
+                                <ComboBox x:Name="FwBlockDirectionCombo" Width="130" Margin="0,0,6,0" Padding="8,5" SelectedIndex="0" VerticalContentAlignment="Center">
                                     <ComboBoxItem Content="{Binding FwDirectionBothLabel}" Tag="Both"/>
                                     <ComboBoxItem Content="{Binding FwDirectionOutboundLabel}" Tag="Outbound"/>
                                     <ComboBoxItem Content="{Binding FwDirectionInboundLabel}" Tag="Inbound"/>
                                 </ComboBox>
-                                <Button Content="{Binding FwBlockSelectedBtn}" Style="{StaticResource DangerButtonStyle}" Margin="0,0,8,0" Click="FwBlockSelected_Click"/>
-                                <Button Content="{Binding FwRemoveBlockBtn}" Style="{StaticResource AccentButtonStyle}" Click="FwRemoveBlock_Click"/>
+                                <Button Content="{Binding FwBlockSelectedBtn}" Style="{StaticResource DangerButtonStyle}" Margin="0,0,6,0" Click="FwBlockSelected_Click"/>
+                                <Button x:Name="FwRemoveBlockBtn" Content="{Binding FwRemoveBlockBtn}" Style="{StaticResource GlassButtonStyle}" Background="#CC10B981" BorderBrush="#8034D399" Foreground="White" FontWeight="SemiBold" Margin="0,0,8,0" Click="FwRemoveBlock_Click"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button x:Name="FwDensityNormalBtn" Style="{StaticResource AccentButtonStyle}" Margin="0,0,4,0" Padding="9,5" Click="FwDensityNormal_Click" ToolTip="Normal">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="▤" FontSize="11.5" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Normal" FontSize="11.5" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="FwDensityCompactBtn" Style="{StaticResource GlassButtonStyle}" Margin="0,0,4,0" Padding="9,5" Click="FwDensityCompact_Click" ToolTip="Compact">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="☰" FontSize="11.5" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Compact" FontSize="11.5" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="FwDensityReducedBtn" Style="{StaticResource GlassButtonStyle}" Padding="9,5" Click="FwDensityReduced_Click" ToolTip="Reduced">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="≡" FontSize="11.5" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Reduced" FontSize="11.5" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </Grid>
 
-                        <!-- Scanned & Blocked Executables List (Vertical 2-Line Color-Coded Cards, Zero Horizontal Overflow) -->
-                        <Border Grid.Row="3" Background="#200F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="8">
+                        <!-- Row 3: Filter Bar (with X clear button) + Last unblocked + Show selected -->
+                        <Grid Grid.Row="3" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0" Margin="0,0,8,0">
+                                <TextBox x:Name="FwFilterBox" Style="{StaticResource GlassTextBoxStyle}" Padding="10,6,28,6" TextChanged="FwFilterBox_TextChanged"/>
+                                <TextBlock x:Name="FwFilterPlaceholder" Text="🔎 Filter .exe / Filtrar .exe" Foreground="#80CBD5E1" FontSize="12" Margin="12,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                <Button x:Name="FwClearFilterBtn" Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Padding="5,2" Background="Transparent" BorderThickness="0" Foreground="#CBD5E1" FontSize="11" Visibility="Collapsed" Cursor="Hand" Click="FwClearFilterBtn_Click"/>
+                            </Grid>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="FwLastUnblockedBtn" Style="{StaticResource GlassButtonStyle}" Margin="0,0,6,0" Padding="10,5" Click="FwLastUnblocked_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="↺" FontSize="12" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Last unblocked" FontSize="11.5" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="FwShowSelectedBtn" Style="{StaticResource GlassButtonStyle}" Padding="10,5" Click="FwShowSelected_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="☑" FontSize="12" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Show selected" FontSize="11.5" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Scanned & Blocked Executables List (Vertical Color-Coded Cards, Zero Horizontal Overflow) -->
+                        <Border Grid.Row="4" Background="#200F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="8">
                             <ListBox x:Name="FirewallItemsListBox"
                                      Background="Transparent"
                                      BorderThickness="0"
@@ -2271,6 +2310,11 @@
                                             <TextBlock Text="{Binding EngineSection}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
                                             <CheckBox x:Name="PrefStartMonitoring" Content="{Binding PrefStartMonitoring}" Foreground="White" Margin="0,4"/>
                                             <CheckBox x:Name="PrefShowNotification" Content="{Binding PrefShowNotification}" Foreground="White" Margin="0,4"/>
+                                            <CheckBox x:Name="PrefShowConnectionNotification" Content="Show notification when blocking network connection (Firewall)" Foreground="White" Margin="0,4"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,4,0,2" VerticalAlignment="Center">
+                                                <TextBlock Text="Notification duration (seconds):" Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                <TextBox x:Name="PrefNotificationDurationBox" Width="54" Style="{StaticResource GlassTextBoxStyle}" Padding="6,3" Text="4" VerticalContentAlignment="Center"/>
+                                            </StackPanel>
                                             <CheckBox x:Name="PrefMonitorMode" Content="{Binding PrefMonitorMode}" Foreground="White" Margin="0,4"/>
                                             <CheckBox x:Name="PrefRealtime" Content="{Binding PrefRealtime}" Foreground="White" Margin="0,4"/>
                                             <Separator Background="#20FFFFFF" Margin="0,8"/>
@@ -2477,7 +2521,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.26 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.27 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
