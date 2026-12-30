@@ -52,8 +52,8 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 📐 **Firewall Blocker ( + Density Views)**:  now respects active search filters, plus a new  list view selector.
-            - 📈 **Hardware Monitor Live History Hover**: Hovering over the 60s usage chart now displays a crosshair, highlight dots, and a live tooltip with exact CPU/GPU/RAM percentages and time offset. Removed the redundant  button.
+            - 📐 **Firewall Blocker (`Select All` + Density Views)**: `Select All` now respects active search filters, plus a new `Normal / Compact / Reduced` list view selector.
+            - 📈 **Hardware Monitor Live History Hover**: Hovering over the 60s usage chart now displays a crosshair, highlight dots, and a live tooltip with exact CPU/GPU/RAM percentages and time offset. Removed the redundant `Toggle Overlay` button.
             - 🔥 **Firewall Blocker**: duplicate block rules are now merged/removed together so edits apply to every rule, plus a new filter box to search already-blocked .exe files.
             - 🎛 **Distinct Services Optimizer Icon**: Replaced the shared gear icon with a dedicated sliders icon (`🎛`) across sidebar navigation and tray Quick Jump menus.
             - 🛠 **Full-Screen Modal Fix (`Edit Service`, `Add Service`, `Custom Groups`)**: Fixed modal overlays clipping inside the 54px titlebar row — editing, adding services, and configuring custom groups now open smoothly (`Escape` closes any open modal).
