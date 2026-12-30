@@ -1753,7 +1753,7 @@ public partial class MainWindow : Window
             }
             if (_state.LastUnblockedFirewallExes.Count > 50)
                 _state.LastUnblockedFirewallExes.RemoveRange(50, _state.LastUnblockedFirewallExes.Count - 50);
-            _config.SaveState(_state);
+            _configService.SaveState(_state);
         }
         await LoadBlockedFirewallExecutablesAsync(logToFeed: false, forceReplaceList: !_fwShowingFolderScan);
         UpdateFirewallStatusSummary();
