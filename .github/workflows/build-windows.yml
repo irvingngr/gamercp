@@ -2,7 +2,6 @@ name: Build Gamer CP (Windows x64)
 
 on:
   push:
-    branches: [ "main", "master", "feat/**" ]
     tags: [ "v*" ]
   pull_request:
     branches: [ "main", "master" ]
@@ -40,8 +39,8 @@ jobs:
             -p:EnableCompressionInSingleFile=false `
             -p:DebugType=none `
             -p:DebugSymbols=false `
-            -o publish/GamerCP_v1.1.27_Portable
-          Compress-Archive -Path publish/GamerCP_v1.1.27_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.27-win-x64-Portable.zip -Force
+            -o publish/GamerCP_v1.1.28_Portable
+          Compress-Archive -Path publish/GamerCP_v1.1.28_Portable/GamerCP.exe -DestinationPath publish/GamerCP-v1.1.28-win-x64-Portable.zip -Force
 
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
@@ -52,19 +51,13 @@ jobs:
             ## 🎮 Gamer CP ${{ github.ref_name }} — Gamer Control Panel
 
             ### ✨ What's New in ${{ github.ref_name }}
-            - 🔔 **GCP-Styled Toast Notifications**: Added compact, non-invasive bottom-right toast alerts (`NotificationToastWindow`) with separate toggles in Preferences for execution blocks and Firewall connection blocks, plus configurable duration (1–30s).
-            - 🧱 **Firewall Blocker Layout & Quick Views**: Reorganized toolbar matching mockup, turned `Remove Block` emerald green, added icon density buttons (`Normal` / `Compact` / `Reduced`), clear `✕` button inside the filter box, `Show selected` filter toggle, and persistent `Last unblocked` (last 50, no duplicates). Silenced CS8604 nullability warnings in `FirewallService.cs`.
-            - 📐 **Firewall Blocker (`Select All` + Density Views)**: `Select All` now respects active search filters, plus a new `Normal / Compact / Reduced` list view selector.
-            - 📈 **Hardware Monitor Live History Hover**: Hovering over the 60s usage chart now displays a crosshair, highlight dots, and a live tooltip with exact CPU/GPU/RAM percentages and time offset. Removed the redundant `Toggle Overlay` button.
-            - 🔥 **Firewall Blocker**: duplicate block rules are now merged/removed together so edits apply to every rule, plus a new filter box to search already-blocked .exe files.
-            - 🎛 **Distinct Services Optimizer Icon**: Replaced the shared gear icon with a dedicated sliders icon (`🎛`) across sidebar navigation and tray Quick Jump menus.
-            - 🛠 **Full-Screen Modal Fix (`Edit Service`, `Add Service`, `Custom Groups`)**: Fixed modal overlays clipping inside the 54px titlebar row — editing, adding services, and configuring custom groups now open smoothly (`Escape` closes any open modal).
-            - ✅ **Reliable Mark All / Unmark All & Vertical Custom Groups**: Synchronized bulk checkboxes with virtualization and persisted rules, plus taller vertically scrollable 2-row Custom Group cards (`2/2 ON` counter + `▶` / `■` / `✎` controls below the title) and explanatory tooltip on **All Services**.
-            - 👤 **5th `Custom` Profile**: Preserves each service's current Windows startup state (`KeepCurrent`) unless explicitly edited per profile inside *Edit Service*; resolves raw `@oem*.inf,...` display names cleanly with friendly catalog names.
-            - 💚 **Vibrant Green Pulsing `Save` / `Apply` Buttons**: Save & Apply buttons across Services Optimizer, Hosts, Preferences, and modals turn vibrant emerald green and pulse whenever pending/unsaved changes exist.
-            - 🌐 **Website Overhaul (`docs/`)**: SEO + JSON-LD structured data targeting *Easy Service Optimizer (ESO)* alternatives on Windows 11 25H2, searchable 32-language SVG flag selector, System/Light/Dark themes, and interactive Services/HUD preview.
-            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.23`? Click **`⬇ v1.1.27`** in the top bar (or *About → Check for Updates*) to update automatically!
+            - 💧 **Liquid Glass UI Theme**: New **Liquid Glass** preset in *Preferences → Acrylic Crystal Appearance* with clearer optical DWM blur, cyan/violet chromatic dispersion wash, cursor-tracking specular refraction highlight, top curved sheen, bottom caustic bounce, and double-bevel prismatic rim — synced across the Windows Icons Explorer, Media Controls pill, and System Tray flyouts.
+            - 🪟 **Liquid Glass Windows Mod Backdrop**: New **`Liquid Glass (Crystal + Rim)`** option in *Windows Mods → Translucent Windows* combining clearer optical WCA blur tint, native Windows 11 pearlescent border/rounded corners, and a zero-injection click-through layered specular rim overlay (`LiquidGlassRimOverlay`) that tracks the active window cleanly below topmost/popup UI and restores everything on disable.
+            - ✨ **Modern Glass CheckBoxes & Dropdowns**: Upgraded all checkboxes (with crisp vector checkmark, indeterminate bar, wrapping-safe layout, and centered table-row styling) and all dropdowns (`ComboBox` / `ComboBoxItem` including editable IP input, rotating chevron, frosted popup shadow, and selection checkmark), plus refined specular sheen & knob shadow on toggle switches.
+            - 🌐 **Localization**: Added `ThemeLiquidGlass` and updated *Translucent Windows* descriptions in English and Spanish (other locales cleanly fall back to English).
+            - 🔔 **Previous highlights (v1.1.27 and earlier)**: GCP-styled toast notifications, Firewall Blocker density/filter views & `Last unblocked`, Hardware Monitor live history hover crosshair, Services Optimizer `Custom` profile, and 32-language support.
+            - 🔄 **1-Click Update**: Already on `v1.1.14`–`v1.1.27`? Click **`⬇ v1.1.28`** in the top bar (or *About → Check for Updates*) to update automatically!
             - ☕ **Support**: [Support me on Ko-fi](https://ko-fi.com/irvingngr)
           files: |
-            publish/GamerCP-v1.1.27-win-x64-Portable.zip
-            publish/GamerCP_v1.1.27_Portable/GamerCP.exe
+            publish/GamerCP-v1.1.28-win-x64-Portable.zip
+            publish/GamerCP_v1.1.28_Portable/GamerCP.exe

@@ -58,6 +58,23 @@
                 </Border>
             </Grid>
 
+            <!-- Optical Liquid Glass Top Specular Sheen (active only in LiquidGlass theme) -->
+            <Border x:Name="LiquidGlassSheen"
+                    CornerRadius="21,21,10,10"
+                    Height="19"
+                    VerticalAlignment="Top"
+                    Margin="1,1,1,0"
+                    Visibility="Collapsed"
+                    IsHitTestVisible="False">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#44FFFFFF" Offset="0.0"/>
+                        <GradientStop Color="#14BAE6FD" Offset="0.55"/>
+                        <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+
             <!-- Layer 1: Compact Foreground Content -->
             <Grid Margin="11,2.5,11,2.5" VerticalAlignment="Center">
                 <Grid.RowDefinitions>

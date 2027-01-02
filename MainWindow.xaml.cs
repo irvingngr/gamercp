@@ -80,6 +80,7 @@ public partial class MainWindow : Window
     private bool _isReallyClosing;
     private byte _pendingAcrylicAlpha = 102;
     private uint _pendingAcrylicTintBgr = 0x56260E;
+    private bool _pendingLiquidGlassMode;
     private HwndSource? _hwndSource;
 
     // Rule Editor modal context
@@ -287,8 +288,8 @@ public partial class MainWindow : Window
 
         int totalTaskBlocks = _taskGroups.SelectMany(g => g.Tasks).Sum(t => t.BlockedCount) + _ungroupedTasks.Sum(t => t.BlockedCount);
         LogActivity(_loc.IsSpanish
-            ? $"[Sistema] Gamer CP v1.1.27 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
-            : $"[System] Gamer CP v1.1.27 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
+            ? $"[Sistema] Gamer CP v1.1.28 iniciado ({_taskGroups.Count} grupos, {_ungroupedTasks.Count} tareas individuales, {totalTaskBlocks} bloqueos de tareas)."
+            : $"[System] Gamer CP v1.1.28 started ({_taskGroups.Count} groups, {_ungroupedTasks.Count} individual tasks, {totalTaskBlocks} task blocks).");
 
         _ = LoadBlockedFirewallExecutablesAsync(logToFeed: true, forceReplaceList: true);
 
@@ -316,7 +317,7 @@ public partial class MainWindow : Window
             ShowInTaskbar = true;
             // Re-commit DWM Acrylic Blur after WPF completes initial layered composition pass (permanently fixes first-launch opacity bug)
             Dispatcher.InvokeAsync(
-                () => AcrylicWindowHelper.EnableAcrylicBlur(this, _pendingAcrylicAlpha, _pendingAcrylicTintBgr),
+                () => AcrylicWindowHelper.EnableAcrylicBlur(this, _pendingAcrylicAlpha, _pendingAcrylicTintBgr, _pendingLiquidGlassMode),
                 DispatcherPriority.ApplicationIdle);
         }
 
@@ -333,7 +334,7 @@ public partial class MainWindow : Window
         if (IsVisible)
         {
             Dispatcher.InvokeAsync(
-                () => AcrylicWindowHelper.EnableAcrylicBlur(this, _pendingAcrylicAlpha, _pendingAcrylicTintBgr),
+                () => AcrylicWindowHelper.EnableAcrylicBlur(this, _pendingAcrylicAlpha, _pendingAcrylicTintBgr, _pendingLiquidGlassMode),
                 DispatcherPriority.Render);
         }
     }
@@ -344,7 +345,7 @@ public partial class MainWindow : Window
         Show();
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
-        AcrylicWindowHelper.EnableAcrylicBlur(this, _pendingAcrylicAlpha, _pendingAcrylicTintBgr);
+        AcrylicWindowHelper.EnableAcrylicBlur(this, _pendingAcrylicAlpha, _pendingAcrylicTintBgr, _pendingLiquidGlassMode);
         Activate();
         Topmost = true;
         Topmost = false;
@@ -1897,9 +1898,10 @@ public partial class MainWindow : Window
     {
         if (ModTranslucentBlurTintPanel == null) return;
         string eff = GetSelectedComboTag(ModTranslucentEffectCombo, "AcrylicBlur");
-        bool isWca = string.Equals(eff, "AcrylicBlur", StringComparison.OrdinalIgnoreCase);
-        ModTranslucentBlurTintPanel.IsEnabled = isWca;
-        ModTranslucentBlurTintPanel.Opacity = isWca ? 1.0 : 0.45;
+        bool supportsTint = string.Equals(eff, "AcrylicBlur", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(eff, "LiquidGlass", StringComparison.OrdinalIgnoreCase);
+        ModTranslucentBlurTintPanel.IsEnabled = supportsTint;
+        ModTranslucentBlurTintPanel.Opacity = supportsTint ? 1.0 : 0.45;
     }
 
     private void ModSettingChanged(object sender, RoutedEventArgs e)
@@ -1946,7 +1948,7 @@ public partial class MainWindow : Window
         _iconsExplorerWindow = new WindowsIconsExplorerWindow();
         _iconsExplorerWindow.ApplyCrystalTheme(
             GradStop1.Color, GradStop2.Color, GradStop3.Color,
-            _pendingAcrylicAlpha, _pendingAcrylicTintBgr);
+            _pendingAcrylicAlpha, _pendingAcrylicTintBgr, _pendingLiquidGlassMode);
         _iconsExplorerWindow.Closed += (_, _) => _iconsExplorerWindow = null;
         _iconsExplorerWindow.Show();
     }
@@ -2497,6 +2499,42 @@ public partial class MainWindow : Window
     private void ThemeWindowsAccent_Click(object sender, RoutedEventArgs e) =>
         ApplyCrystalThemeAndOpacity("WindowsAccent", GlassOpacitySlider.Value, saveNow: true);
 
+    private void ThemeLiquidGlass_Click(object sender, RoutedEventArgs e) =>
+        ApplyCrystalThemeAndOpacity("LiquidGlass", GlassOpacitySlider.Value, saveNow: true);
+
+    private void RootWindowGrid_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!_pendingLiquidGlassMode || LiquidGlassCursorBrush == null || LiquidGlassCursorSheen == null)
+            return;
+
+        double w = RootWindowGrid.ActualWidth;
+        double h = RootWindowGrid.ActualHeight;
+        if (w <= 0 || h <= 0) return;
+
+        var pt = e.GetPosition(RootWindowGrid);
+        var center = new System.Windows.Point(Math.Clamp(pt.X / w, 0.0, 1.0), Math.Clamp(pt.Y / h, 0.0, 1.0));
+        LiquidGlassCursorBrush.Center = center;
+        LiquidGlassCursorBrush.GradientOrigin = center;
+        LiquidGlassCursorSheen.Opacity = 1.0;
+    }
+
+    private void RootWindowGrid_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (LiquidGlassCursorSheen != null)
+            LiquidGlassCursorSheen.Opacity = 0.0;
+    }
+
+    private static LinearGradientBrush CreateGradient(System.Windows.Point start, System.Windows.Point end, params (double Offset, string Hex)[] stops)
+    {
+        var brush = new LinearGradientBrush { StartPoint = start, EndPoint = end };
+        foreach (var (offset, hex) in stops)
+        {
+            var col = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+            brush.GradientStops.Add(new GradientStop(col, offset));
+        }
+        return brush;
+    }
+
     private static System.Windows.Media.Color GetWindowsSystemAccentColor()
     {
         try
@@ -2545,6 +2583,25 @@ public partial class MainWindow : Window
 
         switch (themeName)
         {
+            case "LiquidGlass":
+            {
+                byte aGlass = (byte)Math.Clamp(opacity * 255 * 0.78, 28, 215);
+                GradStop1.Color = System.Windows.Media.Color.FromArgb(aGlass, 34, 46, 66);
+                GradStop2.Color = System.Windows.Media.Color.FromArgb(aGlass, 22, 32, 48);
+                GradStop3.Color = System.Windows.Media.Color.FromArgb(aGlass, 26, 36, 56);
+                tintBgr = 0x362C22;
+                primaryAccent = System.Windows.Media.Color.FromRgb(224, 242, 254);
+                strongAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
+                borderAccent = System.Windows.Media.Color.FromArgb(168, 224, 242, 254);
+                hoverBorderAccent = System.Windows.Media.Color.FromArgb(242, 255, 255, 255);
+                softBgAccent = System.Windows.Media.Color.FromArgb(56, 186, 230, 253);
+                rowSelectBgAccent = System.Windows.Media.Color.FromArgb(70, 56, 189, 248);
+                btnGradStart = System.Windows.Media.Color.FromArgb(216, 56, 189, 248);
+                btnGradEnd = System.Windows.Media.Color.FromArgb(216, 99, 102, 241);
+                modalBg = System.Windows.Media.Color.FromArgb(230, 18, 26, 43);
+                break;
+            }
+
             case "WindowsAccent":
             {
                 var win = GetWindowsSystemAccentColor();
@@ -2641,6 +2698,7 @@ public partial class MainWindow : Window
                 break;
         }
 
+        bool isLiquidGlass = themeName == "LiquidGlass";
         var res = System.Windows.Application.Current.Resources;
         res["ThemeAccentPrimaryBrush"] = new SolidColorBrush(primaryAccent);
         res["ThemeAccentStrongBrush"] = new SolidColorBrush(strongAccent);
@@ -2651,24 +2709,77 @@ public partial class MainWindow : Window
         res["ThemeModalBgBrush"] = new SolidColorBrush(modalBg);
         res["ThemeAccentButtonFillBrush"] = new LinearGradientBrush(btnGradStart, btnGradEnd, new System.Windows.Point(0, 0), new System.Windows.Point(1, 1));
 
+        if (isLiquidGlass)
+        {
+            var topLeft = new System.Windows.Point(0, 0);
+            var botRight = new System.Windows.Point(1, 1);
+            var bot = new System.Windows.Point(0, 1);
+            var right = new System.Windows.Point(1, 0);
+
+            res["ThemeGlassBorderBrush"] = CreateGradient(topLeft, botRight,
+                (0.0, "#E8FFFFFF"), (0.22, "#88A5F3FC"), (0.50, "#38CBD5E1"), (0.78, "#78C4B5FD"), (1.0, "#D8FFFFFF"));
+            res["ThemeCardBgBrush"] = CreateGradient(topLeft, bot,
+                (0.0, "#30FFFFFF"), (0.18, "#1A1E293B"), (0.85, "#260F172A"), (1.0, "#26CBD5E1"));
+            res["ThemeCardBorderBrush"] = CreateGradient(topLeft, botRight,
+                (0.0, "#AAFFFFFF"), (0.24, "#46BAE6FD"), (0.50, "#28FFFFFF"), (0.76, "#48DDD6FE"), (1.0, "#8CFFFFFF"));
+            res["ThemeTitleBarBgBrush"] = CreateGradient(topLeft, bot,
+                (0.0, "#32FFFFFF"), (0.50, "#18FFFFFF"), (1.0, "#0EFFFFFF"));
+            res["ThemeSidebarBgBrush"] = CreateGradient(topLeft, right,
+                (0.0, "#24FFFFFF"), (0.55, "#121E293B"), (1.0, "#1AFFFFFF"));
+            res["ThemeControlBgBrush"] = CreateGradient(topLeft, bot,
+                (0.0, "#34FFFFFF"), (0.42, "#181E293B"), (1.0, "#241E293B"));
+            res["ThemeControlHoverBgBrush"] = CreateGradient(topLeft, bot,
+                (0.0, "#4CFFFFFF"), (0.45, "#2A334155"), (1.0, "#361E293B"));
+            res["ThemeControlBorderBrush"] = CreateGradient(topLeft, botRight,
+                (0.0, "#9EFFFFFF"), (0.30, "#48BAE6FD"), (0.65, "#3AFFFFFF"), (1.0, "#78FFFFFF"));
+            res["ThemePopupBgBrush"] = CreateGradient(topLeft, botRight,
+                (0.0, "#E8141D2E"), (0.50, "#DC0E1624"), (1.0, "#EA162033"));
+            res["ThemeSpecularSheenBrush"] = CreateGradient(topLeft, bot,
+                (0.0, "#3CFFFFFF"), (0.55, "#12FFFFFF"), (1.0, "#00FFFFFF"));
+        }
+        else
+        {
+            res["ThemeGlassBorderBrush"] = new SolidColorBrush(borderAccent);
+            res["ThemeCardBgBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x22, 0x0F, 0x17, 0x2A));
+            res["ThemeCardBorderBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF));
+            res["ThemeTitleBarBgBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
+            res["ThemeSidebarBgBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+            res["ThemeControlBgBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x28, 0x0F, 0x17, 0x2A));
+            res["ThemeControlHoverBgBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x40, 0x1E, 0x29, 0x3B));
+            res["ThemeControlBorderBrush"] = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x46, 0xFF, 0xFF, 0xFF));
+            res["ThemePopupBgBrush"] = new SolidColorBrush(modalBg);
+            res["ThemeSpecularSheenBrush"] = System.Windows.Media.Brushes.Transparent;
+        }
+
+        if (LiquidGlassBackdropLayer != null)
+            LiquidGlassBackdropLayer.Visibility = isLiquidGlass ? Visibility.Visible : Visibility.Collapsed;
+        if (LiquidGlassChromeLayer != null)
+            LiquidGlassChromeLayer.Visibility = isLiquidGlass ? Visibility.Visible : Visibility.Collapsed;
+        if (!isLiquidGlass && LiquidGlassCursorSheen != null)
+            LiquidGlassCursorSheen.Opacity = 0.0;
+        if (RootGlassBorder != null)
+            RootGlassBorder.BorderThickness = isLiquidGlass ? new Thickness(1.5) : new Thickness(1);
+
         HighlightThemeButton(BtnThemeWindowsBlue, themeName == "WindowsBlue", primaryAccent, borderAccent);
         HighlightThemeButton(BtnThemeNebula, themeName == "PurpleNebula", primaryAccent, borderAccent);
         HighlightThemeButton(BtnThemeDark, themeName == "MidnightDark", primaryAccent, borderAccent);
         HighlightThemeButton(BtnThemeCyan, themeName == "ArcticCyan", primaryAccent, borderAccent);
         HighlightThemeButton(BtnThemeWindowsAccent, themeName == "WindowsAccent", primaryAccent, borderAccent);
+        HighlightThemeButton(BtnThemeLiquidGlass, isLiquidGlass, primaryAccent, borderAccent);
 
         // Sync Media Controls & custom WPF System Tray flyouts with the active Crystal Appearance theme
         var islandBgDark = System.Windows.Media.Color.FromRgb(GradStop3.Color.R, GradStop3.Color.G, GradStop3.Color.B);
-        _mediaIsland.SetThemeColors(primaryAccent, islandBgDark);
-        _trayHoverPopup.SetAccentColor(primaryAccent);
-        _trayContextMenu.SetAccentColor(primaryAccent);
-        _iconsExplorerWindow?.ApplyCrystalTheme(GradStop1.Color, GradStop2.Color, GradStop3.Color, a, tintBgr);
+        _mediaIsland.SetThemeColors(primaryAccent, islandBgDark, isLiquidGlass);
+        _trayHoverPopup.SetAccentColor(primaryAccent, isLiquidGlass);
+        _trayContextMenu.SetAccentColor(primaryAccent, isLiquidGlass);
+        _iconsExplorerWindow?.ApplyCrystalTheme(GradStop1.Color, GradStop2.Color, GradStop3.Color, a, tintBgr, isLiquidGlass);
 
         _pendingAcrylicAlpha = a;
         _pendingAcrylicTintBgr = tintBgr;
+        _pendingLiquidGlassMode = isLiquidGlass;
 
         // Always apply directly whenever HWND exists — no longer gated on _isWindowRevealed!
-        AcrylicWindowHelper.EnableAcrylicBlur(this, a, tintBgr);
+        AcrylicWindowHelper.EnableAcrylicBlur(this, a, tintBgr, isLiquidGlass);
 
         _state.Preferences.AccentTheme = themeName;
         _state.Preferences.GlassOpacity = opacity;
@@ -2914,7 +3025,7 @@ public partial class MainWindow : Window
             Hardware = _lastHwSnap,
             Batteries = _batteryMonitor.GetCachedBatteries(),
             IsSpanish = _loc.IsSpanish,
-            VersionText = "v1.1.27",
+            VersionText = "v1.1.28",
             AvailableUpdateTag = _availableUpdate is { IsUpdateAvailable: true } ? _availableUpdate.TagName : null,
             BlockerRunning = _engine.IsRunning,
             OverlayEnabled = ov.Enabled,

@@ -33,14 +33,16 @@ public partial class MediaIslandWindow : Window
     private System.Windows.Media.Color _themeAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
     private System.Windows.Media.Color _themeBgDark = System.Windows.Media.Color.FromRgb(10, 19, 36);
     private System.Windows.Media.Color _currentAccent = System.Windows.Media.Color.FromRgb(56, 189, 248);
+    private bool _isLiquidGlass;
 
     public event Action<double, double>? PositionChanged;
     public event Action? OpenSettingsRequested;
 
-    public void SetThemeColors(System.Windows.Media.Color accent, System.Windows.Media.Color bgDark)
+    public void SetThemeColors(System.Windows.Media.Color accent, System.Windows.Media.Color bgDark, bool isLiquidGlass = false)
     {
         _themeAccent = accent;
         _themeBgDark = bgDark;
+        _isLiquidGlass = isLiquidGlass;
         ApplyDynamicPalette(_lastSnap.Thumbnail);
     }
 
@@ -247,7 +249,22 @@ public partial class MediaIslandWindow : Window
         var bgEdge = System.Windows.Media.Color.FromArgb(0xE6, bgDark.R, bgDark.G, bgDark.B);
 
         IslandPill.Background = new LinearGradientBrush(bgEdge, bgMid, 0);
-        IslandPill.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x96, accent.R, accent.G, accent.B));
+        if (_isLiquidGlass)
+        {
+            LiquidGlassSheen.Visibility = Visibility.Visible;
+            var rimBrush = new LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0), EndPoint = new System.Windows.Point(1, 1) };
+            rimBrush.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(0xE0, 0xFF, 0xFF, 0xFF), 0.0));
+            rimBrush.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(0x88, 0xA5, 0xF3, 0xFC), 0.25));
+            rimBrush.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(0x40, 0xCB, 0xD5, 0xE1), 0.50));
+            rimBrush.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(0x74, 0xC4, 0xB5, 0xFD), 0.78));
+            rimBrush.GradientStops.Add(new GradientStop(System.Windows.Media.Color.FromArgb(0xCE, 0xFF, 0xFF, 0xFF), 1.0));
+            IslandPill.BorderBrush = rimBrush;
+        }
+        else
+        {
+            LiquidGlassSheen.Visibility = Visibility.Collapsed;
+            IslandPill.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x96, accent.R, accent.G, accent.B));
+        }
 
         // Scrim harmonizes with album dark tone so white text stays crisp
         var scrimBrush = new LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0), EndPoint = new System.Windows.Point(1, 0) };

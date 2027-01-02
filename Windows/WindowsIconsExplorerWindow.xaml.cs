@@ -90,6 +90,7 @@ public partial class WindowsIconsExplorerWindow : Window, INotifyPropertyChanged
     private CancellationTokenSource? _loadCts;
     private byte _acrylicAlpha = 102;
     private uint _acrylicTintBgr = 0x56260E;
+    private bool _liquidGlassMode;
     private double _iconPreviewSize = 64;
     private bool _isLightTileBackground;
     private int _totalScannedIcons;
@@ -127,7 +128,7 @@ public partial class WindowsIconsExplorerWindow : Window, INotifyPropertyChanged
 
         SourceInitialized += (_, _) =>
         {
-            AcrylicWindowHelper.EnableAcrylicBlur(this, _acrylicAlpha, _acrylicTintBgr);
+            AcrylicWindowHelper.EnableAcrylicBlur(this, _acrylicAlpha, _acrylicTintBgr, _liquidGlassMode);
         };
     }
 
@@ -136,14 +137,20 @@ public partial class WindowsIconsExplorerWindow : Window, INotifyPropertyChanged
         System.Windows.Media.Color g2,
         System.Windows.Media.Color g3,
         byte acrylicAlpha,
-        uint acrylicTintBgr)
+        uint acrylicTintBgr,
+        bool liquidGlassMode = false)
     {
         GradStop1.Color = g1;
         GradStop2.Color = g2;
         GradStop3.Color = g3;
         _acrylicAlpha = acrylicAlpha;
         _acrylicTintBgr = acrylicTintBgr;
-        AcrylicWindowHelper.EnableAcrylicBlur(this, acrylicAlpha, acrylicTintBgr);
+        _liquidGlassMode = liquidGlassMode;
+        if (LiquidGlassChromeLayer != null)
+            LiquidGlassChromeLayer.Visibility = liquidGlassMode ? Visibility.Visible : Visibility.Collapsed;
+        if (RootGlassBorder != null)
+            RootGlassBorder.BorderThickness = liquidGlassMode ? new Thickness(1.5) : new Thickness(1);
+        AcrylicWindowHelper.EnableAcrylicBlur(this, acrylicAlpha, acrylicTintBgr, liquidGlassMode);
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)

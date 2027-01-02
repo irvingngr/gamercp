@@ -19,15 +19,26 @@ namespace GamerCP.Services.Mods;
 public sealed class TranslucentWindowsMod : IDisposable
 {
     private const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
+    private const uint EVENT_SYSTEM_MOVESIZESTART = 0x000A;
     private const uint EVENT_SYSTEM_MOVESIZEEND = 0x000B;
+    private const uint EVENT_SYSTEM_MINIMIZESTART = 0x0016;
+    private const uint EVENT_SYSTEM_MINIMIZEEND = 0x0017;
     private const uint EVENT_OBJECT_SHOW = 0x8002;
+    private const uint EVENT_OBJECT_LOCATIONCHANGE = 0x800B;
     private const uint EVENT_OBJECT_NAMECHANGE = 0x800C;
     private const uint WINEVENT_OUTOFCONTEXT = 0x0000;
     private const uint WINEVENT_SKIPOWNPROCESS = 0x0002;
 
     private const int DWMWA_CLOAKED = 14;
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+    private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+    private const int DWMWA_BORDER_COLOR = 34;
     private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+
+    private const uint DWMWCP_DEFAULT = 0;
+    private const uint DWMWCP_ROUND = 2;
+    private const uint DWMWA_COLOR_DEFAULT = 0xFFFFFFFF;
+    private const uint LIQUID_GLASS_BORDER_BGR = 0x00F6E8DC; // Luminous pearlescent #DCE8F6
 
     private const int WCA_FORCE_ACTIVEWINDOW_APPEARANCE = 15;
     private const int WCA_ACCENT_POLICY = 19;
@@ -60,6 +71,7 @@ public sealed class TranslucentWindowsMod : IDisposable
     private const uint LWA_ALPHA = 0x00000002;
 
     private static readonly bool SupportsSystemBackdrop = Environment.OSVersion.Version.Build >= 22621;
+    private static readonly bool SupportsBorderColor = Environment.OSVersion.Version.Build >= 22000;
 
     private sealed class ModifiedState
     {
@@ -73,6 +85,8 @@ public sealed class TranslucentWindowsMod : IDisposable
         public bool AppliedAccentPolicy { get; set; }
         public bool AppliedBlurBehind { get; set; }
         public bool AppliedForceActive { get; set; }
+        public bool AppliedBorderColor { get; set; }
+        public bool AppliedCornerPref { get; set; }
         public bool SkipWcaClass { get; set; }
     }
 
@@ -80,9 +94,13 @@ public sealed class TranslucentWindowsMod : IDisposable
         IntPtr hWinEventHook, uint eventType, IntPtr hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
+    private readonly LiquidGlassRimOverlay _liquidGlassRim = new();
     private WinEventDelegate? _winEventDelegate;
     private IntPtr _hookForeground;
+    private IntPtr _hookMoveSizeStart;
     private IntPtr _hookMoveSizeEnd;
+    private IntPtr _hookLocationChange;
+    private IntPtr _hookMinimize;
     private IntPtr _hookShow;
     private IntPtr _hookNameChange;
     private IntPtr _lastForegroundHwnd;
@@ -103,6 +121,8 @@ public sealed class TranslucentWindowsMod : IDisposable
 
         if (_isEnabled)
         {
+            SyncLiquidGlassHooks();
+
             // Immediately restore any currently styled windows whose .exe was just added to the bypass list
             foreach (var kv in _modifiedWindows.ToList())
             {
@@ -122,6 +142,8 @@ public sealed class TranslucentWindowsMod : IDisposable
                         {
                             RestoreSingleWindow(kv.Key, kv.Value);
                             _modifiedWindows.TryRemove(kv.Key, out _);
+                            if (kv.Key == _lastForegroundHwnd)
+                                _liquidGlassRim.Hide();
                         }
                     }
                 }
@@ -129,6 +151,11 @@ public sealed class TranslucentWindowsMod : IDisposable
             }
 
             ApplyToAllOpenWindows();
+            RefreshLiquidGlassRimForForeground();
+        }
+        else
+        {
+            _liquidGlassRim.Hide();
         }
     }
 
@@ -141,13 +168,39 @@ public sealed class TranslucentWindowsMod : IDisposable
         {
             _isEnabled = true;
             InstallHooks();
+            SyncLiquidGlassHooks();
             ApplyToAllOpenWindows();
+            RefreshLiquidGlassRimForForeground();
         }
         else if (!enable && _isEnabled)
         {
             _isEnabled = false;
             UninstallHooks();
+            _liquidGlassRim.Hide();
             RestoreAllWindows();
+        }
+    }
+
+    private bool IsLiquidGlassActive =>
+        _isEnabled && string.Equals(NormalizeEffect(_settings.TranslucentEffect), "LiquidGlass", StringComparison.OrdinalIgnoreCase);
+
+    private void RefreshLiquidGlassRimForForeground()
+    {
+        if (!IsLiquidGlassActive)
+        {
+            _liquidGlassRim.Hide();
+            return;
+        }
+
+        IntPtr fg = GetForegroundWindow();
+        if (fg != IntPtr.Zero && _modifiedWindows.ContainsKey(fg))
+        {
+            _lastForegroundHwnd = fg;
+            _liquidGlassRim.TrackWindow(fg, _settings.TranslucentBlurTint);
+        }
+        else
+        {
+            _liquidGlassRim.Hide();
         }
     }
 
@@ -165,10 +218,41 @@ public sealed class TranslucentWindowsMod : IDisposable
         catch { }
     }
 
+    private void SyncLiquidGlassHooks()
+    {
+        try
+        {
+            if (IsLiquidGlassActive && _winEventDelegate != null)
+            {
+                uint flags = WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS;
+                if (_hookMoveSizeStart == IntPtr.Zero)
+                    _hookMoveSizeStart = SetWinEventHook(EVENT_SYSTEM_MOVESIZESTART, EVENT_SYSTEM_MOVESIZESTART, IntPtr.Zero, _winEventDelegate, 0, 0, flags);
+                if (_hookLocationChange == IntPtr.Zero)
+                    _hookLocationChange = SetWinEventHook(EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE, IntPtr.Zero, _winEventDelegate, 0, 0, flags);
+                if (_hookMinimize == IntPtr.Zero)
+                    _hookMinimize = SetWinEventHook(EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND, IntPtr.Zero, _winEventDelegate, 0, 0, flags);
+            }
+            else
+            {
+                UnhookLiquidGlassHooks();
+                _liquidGlassRim.Hide();
+            }
+        }
+        catch { }
+    }
+
+    private void UnhookLiquidGlassHooks()
+    {
+        if (_hookMoveSizeStart != IntPtr.Zero) { UnhookWinEvent(_hookMoveSizeStart); _hookMoveSizeStart = IntPtr.Zero; }
+        if (_hookLocationChange != IntPtr.Zero) { UnhookWinEvent(_hookLocationChange); _hookLocationChange = IntPtr.Zero; }
+        if (_hookMinimize != IntPtr.Zero) { UnhookWinEvent(_hookMinimize); _hookMinimize = IntPtr.Zero; }
+    }
+
     private void UninstallHooks()
     {
         try
         {
+            UnhookLiquidGlassHooks();
             if (_hookForeground != IntPtr.Zero) { UnhookWinEvent(_hookForeground); _hookForeground = IntPtr.Zero; }
             if (_hookMoveSizeEnd != IntPtr.Zero) { UnhookWinEvent(_hookMoveSizeEnd); _hookMoveSizeEnd = IntPtr.Zero; }
             if (_hookShow != IntPtr.Zero) { UnhookWinEvent(_hookShow); _hookShow = IntPtr.Zero; }
@@ -184,6 +268,13 @@ public sealed class TranslucentWindowsMod : IDisposable
     {
         if (!_isEnabled || hwnd == IntPtr.Zero || idObject != 0 || idChild != 0) return;
 
+        if (eventType == EVENT_OBJECT_LOCATIONCHANGE)
+        {
+            if (hwnd == _lastForegroundHwnd && IsLiquidGlassActive)
+                _liquidGlassRim.RefreshPosition();
+            return;
+        }
+
         if (eventType == EVENT_SYSTEM_FOREGROUND)
         {
             IntPtr prevHwnd = _lastForegroundHwnd;
@@ -193,6 +284,11 @@ public sealed class TranslucentWindowsMod : IDisposable
             TryApplyToWindow(hwnd, isFocusEvent: true);
             if (prevHwnd != IntPtr.Zero && prevHwnd != hwnd)
                 EnforceFrameAndBackdrop(prevHwnd);
+
+            if (IsLiquidGlassActive && _modifiedWindows.ContainsKey(hwnd))
+                _liquidGlassRim.TrackWindow(hwnd, _settings.TranslucentBlurTint);
+            else
+                _liquidGlassRim.Hide();
 
             // Refresh-rate-independent wall-clock catches (works identically on 60Hz, 144Hz, and 300Hz panels!)
             // Catches Explorer/WinUI WM_ACTIVATE(WA_INACTIVE) resets when Start Menu or another window takes focus.
@@ -219,10 +315,27 @@ public sealed class TranslucentWindowsMod : IDisposable
                     EnforceFrameAndBackdrop(hwnd);
             });
         }
+        else if (eventType == EVENT_SYSTEM_MOVESIZESTART)
+        {
+            if (hwnd == _lastForegroundHwnd)
+                _liquidGlassRim.Hide();
+        }
         else if (eventType == EVENT_SYSTEM_MOVESIZEEND)
         {
             if (_modifiedWindows.ContainsKey(hwnd))
                 EnforceFrameAndBackdrop(hwnd);
+            if (IsLiquidGlassActive && hwnd == _lastForegroundHwnd && _modifiedWindows.ContainsKey(hwnd))
+                _liquidGlassRim.TrackWindow(hwnd, _settings.TranslucentBlurTint);
+        }
+        else if (eventType == EVENT_SYSTEM_MINIMIZESTART)
+        {
+            if (hwnd == _lastForegroundHwnd)
+                _liquidGlassRim.Hide();
+        }
+        else if (eventType == EVENT_SYSTEM_MINIMIZEEND)
+        {
+            if (IsLiquidGlassActive && hwnd == _lastForegroundHwnd && _modifiedWindows.ContainsKey(hwnd))
+                _liquidGlassRim.TrackWindow(hwnd, _settings.TranslucentBlurTint);
         }
         else if (eventType == EVENT_OBJECT_NAMECHANGE)
         {
@@ -336,7 +449,7 @@ public sealed class TranslucentWindowsMod : IDisposable
             DwmExtendFrameIntoClientArea(hwnd, ref fullGlass);
             state.AppliedExtendFrame = true;
 
-            if (effect == "AcrylicBlur" && !state.SkipWcaClass)
+            if ((effect == "AcrylicBlur" || effect == "LiquidGlass") && !state.SkipWcaClass)
             {
                 if (SupportsSystemBackdrop &&
                     DwmGetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, out uint cur, sizeof(uint)) == 0 &&
@@ -346,10 +459,19 @@ public sealed class TranslucentWindowsMod : IDisposable
                     DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref autoBackdrop, sizeof(uint));
                 }
 
-                // Never force active window appearance on WCA AcrylicBlur — doing so causes Windows to paint
+                // Never force active window appearance on WCA AcrylicBlur / LiquidGlass — doing so causes Windows to paint
                 // the user's accent color onto unfocused titlebars (e.g. when Start Menu opens).
                 ClearForceActiveAppearance(hwnd, state);
-                ApplyWcaAcrylicTint(hwnd, state, Math.Clamp(_settings.TranslucentBlurTint, 0, 100));
+                int tint = Math.Clamp(_settings.TranslucentBlurTint, 0, 100);
+                if (effect == "LiquidGlass")
+                {
+                    ApplyWcaLiquidGlassTint(hwnd, state, tint);
+                    ApplyLiquidGlassFrameBorder(hwnd, state);
+                }
+                else
+                {
+                    ApplyWcaAcrylicTint(hwnd, state, tint);
+                }
             }
             else if (SupportsSystemBackdrop && state.AppliedBackdrop is DWMSBT_MAINWINDOW or DWMSBT_TRANSIENTWINDOW or DWMSBT_TABBEDWINDOW)
             {
@@ -359,6 +481,8 @@ public sealed class TranslucentWindowsMod : IDisposable
                     uint desired = state.AppliedBackdrop;
                     DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref desired, sizeof(uint));
                 }
+                if (effect == "LiquidGlass")
+                    ApplyLiquidGlassFrameBorder(hwnd, state);
             }
         }
         catch { }
@@ -391,9 +515,12 @@ public sealed class TranslucentWindowsMod : IDisposable
 
             if (state.AppliedEffect == effect)
             {
-                if (effect == "AcrylicBlur" && !skipWcaClass && state.AppliedBlurTint != blurTintPct)
+                if ((effect == "AcrylicBlur" || effect == "LiquidGlass") && !skipWcaClass && state.AppliedBlurTint != blurTintPct)
                 {
-                    ApplyWcaAcrylicTint(hwnd, state, blurTintPct);
+                    if (effect == "LiquidGlass")
+                        ApplyWcaLiquidGlassTint(hwnd, state, blurTintPct);
+                    else
+                        ApplyWcaAcrylicTint(hwnd, state, blurTintPct);
                     state.AppliedBlurTint = blurTintPct;
                 }
                 if (state.AppliedOpacity != opacityPct)
@@ -407,12 +534,25 @@ public sealed class TranslucentWindowsMod : IDisposable
             uint dark = 1;
             DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(uint));
 
+            if (effect != "LiquidGlass")
+                ClearLiquidGlassFrameBorder(hwnd, state);
+
             if (effect == "Glass")
             {
                 ClearForceActiveAppearance(hwnd, state);
                 ClearWcaAndBlurBehind(hwnd, state);
                 ClearExtendFrame(hwnd, state);
                 ClearSystemBackdrop(hwnd, state);
+                ApplyOpacityLayer(hwnd, state, effect, opacityPct);
+            }
+            else if (effect == "LiquidGlass" && !skipWcaClass)
+            {
+                ClearForceActiveAppearance(hwnd, state);
+                ClearSystemBackdrop(hwnd, state);
+                EnableDwmBlurBehind(hwnd, state);
+                ApplyWcaLiquidGlassTint(hwnd, state, blurTintPct);
+                ForceExtendFrame(hwnd, state);
+                ApplyLiquidGlassFrameBorder(hwnd, state);
                 ApplyOpacityLayer(hwnd, state, effect, opacityPct);
             }
             else if (effect == "AcrylicBlur" && !skipWcaClass)
@@ -432,7 +572,7 @@ public sealed class TranslucentWindowsMod : IDisposable
                 {
                     "Mica" => DWMSBT_MAINWINDOW,
                     "Tabbed" => DWMSBT_TABBEDWINDOW,
-                    _ => DWMSBT_TRANSIENTWINDOW // Acrylic System
+                    _ => DWMSBT_TRANSIENTWINDOW // Acrylic System / LiquidGlass fallback for UWP & Terminal
                 };
 
                 ForceExtendFrame(hwnd, state);
@@ -445,6 +585,8 @@ public sealed class TranslucentWindowsMod : IDisposable
 
                 // Keep DWM Acrylic / Mica / Tabbed continuously active across focus/unfocus transitions
                 ApplyForceActiveAppearance(hwnd, state);
+                if (effect == "LiquidGlass")
+                    ApplyLiquidGlassFrameBorder(hwnd, state);
                 ApplyOpacityLayer(hwnd, state, effect, opacityPct);
             }
             else
@@ -452,7 +594,15 @@ public sealed class TranslucentWindowsMod : IDisposable
                 ClearForceActiveAppearance(hwnd, state);
                 ClearSystemBackdrop(hwnd, state);
                 EnableDwmBlurBehind(hwnd, state);
-                ApplyWcaAcrylicTint(hwnd, state, blurTintPct);
+                if (effect == "LiquidGlass")
+                {
+                    ApplyWcaLiquidGlassTint(hwnd, state, blurTintPct);
+                    ApplyLiquidGlassFrameBorder(hwnd, state);
+                }
+                else
+                {
+                    ApplyWcaAcrylicTint(hwnd, state, blurTintPct);
+                }
                 ForceExtendFrame(hwnd, state);
                 ApplyOpacityLayer(hwnd, state, effect, opacityPct);
             }
@@ -469,6 +619,8 @@ public sealed class TranslucentWindowsMod : IDisposable
         if (string.Equals(raw, "Glass", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(raw, "Blur", StringComparison.OrdinalIgnoreCase))
             return "Glass";
+        if (string.Equals(raw, "LiquidGlass", StringComparison.OrdinalIgnoreCase))
+            return "LiquidGlass";
         if (string.Equals(raw, "AcrylicBlur", StringComparison.OrdinalIgnoreCase))
             return "AcrylicBlur";
         if (string.Equals(raw, "Mica", StringComparison.OrdinalIgnoreCase))
@@ -518,6 +670,35 @@ public sealed class TranslucentWindowsMod : IDisposable
         state.AppliedForceActive = false;
     }
 
+    private static void ApplyLiquidGlassFrameBorder(IntPtr hwnd, ModifiedState state)
+    {
+        if (!SupportsBorderColor) return;
+        uint borderColor = LIQUID_GLASS_BORDER_BGR;
+        DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref borderColor, sizeof(uint));
+        state.AppliedBorderColor = true;
+
+        uint cornerPref = DWMWCP_ROUND;
+        DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref cornerPref, sizeof(uint));
+        state.AppliedCornerPref = true;
+    }
+
+    private static void ClearLiquidGlassFrameBorder(IntPtr hwnd, ModifiedState state)
+    {
+        if (!SupportsBorderColor) return;
+        if (state.AppliedBorderColor)
+        {
+            uint defaultBorder = DWMWA_COLOR_DEFAULT;
+            DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref defaultBorder, sizeof(uint));
+            state.AppliedBorderColor = false;
+        }
+        if (state.AppliedCornerPref)
+        {
+            uint defaultCorner = DWMWCP_DEFAULT;
+            DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref defaultCorner, sizeof(uint));
+            state.AppliedCornerPref = false;
+        }
+    }
+
     private static void EnableDwmBlurBehind(IntPtr hwnd, ModifiedState state)
     {
         if (state.AppliedBlurBehind) return;
@@ -544,6 +725,15 @@ public sealed class TranslucentWindowsMod : IDisposable
     {
         byte alpha = (byte)Math.Clamp((int)(blurTintPct * 2.25), 1, 225);
         uint gradientColor = ((uint)alpha << 24) | 0x181410u;
+        ApplyAccentPolicy(hwnd, 4, gradientColor, accentFlags: 0);
+        state.AppliedAccentPolicy = true;
+    }
+
+    private static void ApplyWcaLiquidGlassTint(IntPtr hwnd, ModifiedState state, int blurTintPct)
+    {
+        // Luminous optical crystal alpha letting wallpaper & desktop colors shine cleanly through frosted blur
+        byte alpha = (byte)Math.Clamp((int)(14 + blurTintPct * 1.15), 14, 130);
+        uint gradientColor = ((uint)alpha << 24) | 0x42342Au; // Cool crystal slate-ice BGR
         ApplyAccentPolicy(hwnd, 4, gradientColor, accentFlags: 0);
         state.AppliedAccentPolicy = true;
     }
@@ -611,6 +801,7 @@ public sealed class TranslucentWindowsMod : IDisposable
             if (!IsWindow(hwnd)) return;
 
             ClearForceActiveAppearance(hwnd, state);
+            ClearLiquidGlassFrameBorder(hwnd, state);
             ClearWcaAndBlurBehind(hwnd, state);
             ClearSystemBackdrop(hwnd, state);
             ClearExtendFrame(hwnd, state);
@@ -690,6 +881,7 @@ public sealed class TranslucentWindowsMod : IDisposable
     {
         if (_isEnabled)
             SetEnabled(false, _settings);
+        _liquidGlassRim.Dispose();
     }
 
     #region Native Win32 Interop
@@ -728,6 +920,9 @@ public sealed class TranslucentWindowsMod : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll")]
     private static extern bool IsWindow(IntPtr hWnd);

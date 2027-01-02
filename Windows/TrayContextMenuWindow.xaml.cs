@@ -25,7 +25,7 @@ public sealed class TrayMenuSnapshot
     public HardwareSnapshot? Hardware { get; init; }
     public IReadOnlyList<ConnectedBatteryInfo> Batteries { get; init; } = Array.Empty<ConnectedBatteryInfo>();
     public bool IsSpanish { get; init; }
-    public string VersionText { get; init; } = "v1.1.27";
+    public string VersionText { get; init; } = "v1.1.28";
     public string? AvailableUpdateTag { get; init; }
 
     public bool BlockerRunning { get; init; }
@@ -70,12 +70,37 @@ public partial class TrayContextMenuWindow : Window
         };
     }
 
-    public void SetAccentColor(Color accent)
+    public void SetAccentColor(Color accent, bool isLiquidGlass = false)
     {
         Resources["TrayRowHoverBrush"] = new SolidColorBrush(Color.FromArgb(0x2E, accent.R, accent.G, accent.B));
-        var borderBrush = new SolidColorBrush(Color.FromArgb(0x55, accent.R, accent.G, accent.B));
-        MenuCardBorder.BorderBrush = borderBrush;
-        SubmenuBorder.BorderBrush = borderBrush;
+        if (isLiquidGlass)
+        {
+            var rimBrush = new LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0), EndPoint = new System.Windows.Point(1, 1) };
+            rimBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0xD8, 0xFF, 0xFF, 0xFF), 0.0));
+            rimBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x70, 0xA5, 0xF3, 0xFC), 0.25));
+            rimBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x34, 0xCB, 0xD5, 0xE1), 0.50));
+            rimBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0x64, 0xC4, 0xB5, 0xFD), 0.78));
+            rimBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0xC8, 0xFF, 0xFF, 0xFF), 1.0));
+
+            var bgBrush = new LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0), EndPoint = new System.Windows.Point(1, 1) };
+            bgBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE2, 0x13, 0x1C, 0x2D), 0.0));
+            bgBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0xD8, 0x0D, 0x15, 0x23), 0.50));
+            bgBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0xE4, 0x16, 0x21, 0x35), 1.0));
+
+            MenuCardBorder.BorderBrush = rimBrush;
+            SubmenuBorder.BorderBrush = rimBrush;
+            MenuCardBorder.Background = bgBrush;
+            SubmenuBorder.Background = bgBrush;
+        }
+        else
+        {
+            var borderBrush = new SolidColorBrush(Color.FromArgb(0x55, accent.R, accent.G, accent.B));
+            var bgBrush = new SolidColorBrush(Color.FromArgb(0xF5, 0x0D, 0x13, 0x22));
+            MenuCardBorder.BorderBrush = borderBrush;
+            SubmenuBorder.BorderBrush = borderBrush;
+            MenuCardBorder.Background = bgBrush;
+            SubmenuBorder.Background = bgBrush;
+        }
     }
 
     public void ShowAtCursor(System.Drawing.Point cursorScreenPx, TrayMenuSnapshot snap)

@@ -94,7 +94,7 @@ public class LocalizationService : INotifyPropertyChanged
 
     // Header & Window
     public string AppTitle => "Gamer CP";
-    public string AppSubtitle => T(nameof(AppSubtitle), "v1.1.27 Gamer Control Panel");
+    public string AppSubtitle => T(nameof(AppSubtitle), "v1.1.28 Gamer Control Panel");
     public string HeaderUpdateTooltip => T(nameof(HeaderUpdateTooltip),
         "New version available on GitHub — Click to download and update automatically");
     public string ProtectionActive => T(nameof(ProtectionActive), "Blocker On");
@@ -236,9 +236,9 @@ public class LocalizationService : INotifyPropertyChanged
         "Toggle native Windows 10/11 visual mods with a single switch. 100% anti-cheat & Windows Defender safe.");
     public string ModTranslucentTitle => T(nameof(ModTranslucentTitle), "Translucent Windows");
     public string ModTranslucentDesc => T(nameof(ModTranslucentDesc),
-        "Applies native DWM Acrylic Blur (WCA), Acrylic System, Mica, Tabbed, or Translucent Glass, cleanly restoring all windows when disabled.");
+        "Applies native DWM Acrylic Blur (WCA), Liquid Glass, Acrylic System, Mica, Tabbed, or Translucent Glass, cleanly restoring all windows when disabled.");
     public string ModTranslucentHint => T(nameof(ModTranslucentHint),
-        "Tip: Keep Window Opacity at 100% for pure native DWM blur; lower it to blend uniform transparency. Blur Tint (recommended 75%) adjusts Acrylic Blur (WCA) tint density.");
+        "Tip: Keep Window Opacity at 100% for pure native DWM blur; lower it to blend uniform transparency. Blur Tint (recommended 75%) adjusts Acrylic Blur (WCA) and Liquid Glass density.");
     public string ModBlurTintLabel => T(nameof(ModBlurTintLabel), "Blur Tint (WCA · rec. 75%)");
     public string ModBypassLabel => T(nameof(ModBypassLabel), "Bypassed apps (excluded):");
     public string ModBypassAddBtn => T(nameof(ModBypassAddBtn), "＋ Bypass App");
@@ -413,6 +413,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ThemeMidnightDark => T(nameof(ThemeMidnightDark), "🌑 Midnight Dark");
     public string ThemeArcticCyan => T(nameof(ThemeArcticCyan), "❄️ Arctic Cyan");
     public string ThemeWindowsAccent => T(nameof(ThemeWindowsAccent), "🎨 Windows Accent");
+    public string ThemeLiquidGlass => T(nameof(ThemeLiquidGlass), "💧 Liquid Glass");
     public string ActivityFeedTitle => T(nameof(ActivityFeedTitle), "Real-Time Activity Log");
 
     // Modals
@@ -426,7 +427,7 @@ public class LocalizationService : INotifyPropertyChanged
     public string ConfirmAddBtn => T(nameof(ConfirmAddBtn), "＋ Add");
 
     // About
-    public string AboutHeaderTitle => "Gamer CP v1.1.27 — Gamer Control Panel";
+    public string AboutHeaderTitle => "Gamer CP v1.1.28 — Gamer Control Panel";
     public string AboutBadgeText => T(nameof(AboutBadgeText), "All-in-One Suite for Windows 10 & Windows 11 (x64)");
     public string AboutDescription => T(nameof(AboutDescription),
         "Gamer CP (Gamer Control Panel) brings together a lightweight, fluid Windows 10/11 suite: real-time hardware monitoring & rig specs with a customizable floating FPS overlay, grouped & conditional process blocking, Windows Firewall Blocker, full Startup & Task Scheduler Manager, Services Optimizer, Hosts Manager, and native zero-injection Windows visual mods.");
@@ -436,7 +437,7 @@ public class LocalizationService : INotifyPropertyChanged
         "Disclaimer: Provided \"as is\" without warranty. All Windows mods operate natively without DLL injection for maximum anti-cheat & Windows Defender safety.");
     public string CraftedByPrefix => T(nameof(CraftedByPrefix), "Crafted by");
     public string CardVersionHeader => T(nameof(CardVersionHeader), "VERSION");
-    public string CardVersionTitle => "v1.1.27";
+    public string CardVersionTitle => "v1.1.28";
     public string CardVersionDesc => T(nameof(CardVersionDesc), ".NET 8 WPF ReadyToRun + Native Win32/DWM/ETW/SMTC");
     public string CardAuthorHeader => T(nameof(CardAuthorHeader), "DEVELOPER");
     public string CardAuthorDesc => T(nameof(CardAuthorDesc), "Support ongoing development & new features on Ko-fi");

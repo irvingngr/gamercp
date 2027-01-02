@@ -31,7 +31,7 @@
 
     <Border x:Name="RootGlassBorder"
             CornerRadius="8"
-            BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+            BorderBrush="{DynamicResource ThemeGlassBorderBrush}"
             BorderThickness="1"
             ClipToBounds="True">
         <Border.Background>
@@ -573,6 +573,56 @@
                     </Border>
                 </Grid>
             </Border>
+
+            <!-- Optical Liquid Glass Foreground Bevel & Specular Chrome Layer (active only in LiquidGlass theme) -->
+            <Grid x:Name="LiquidGlassChromeLayer"
+                  Grid.RowSpan="3"
+                  Panel.ZIndex="90"
+                  Visibility="Collapsed"
+                  IsHitTestVisible="False">
+                <Border Height="52"
+                        VerticalAlignment="Top"
+                        CornerRadius="7,7,24,24"
+                        Margin="1,1,1,0">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#2EFFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#0DFFFFFF" Offset="0.55"/>
+                            <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border Height="18"
+                        VerticalAlignment="Bottom"
+                        CornerRadius="0,0,7,7"
+                        Margin="1,0,1,1">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00FFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#14E0F2FE" Offset="0.60"/>
+                            <GradientStop Color="#22FFFFFF" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border Margin="1.2"
+                        CornerRadius="7"
+                        BorderThickness="1"
+                        BorderBrush="#2E000000"/>
+                <Border Margin="2.2"
+                        CornerRadius="6.5"
+                        BorderThickness="1">
+                    <Border.BorderBrush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#8CFFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#30A5F3FC" Offset="0.22"/>
+                            <GradientStop Color="#00FFFFFF" Offset="0.45"/>
+                            <GradientStop Color="#00FFFFFF" Offset="0.55"/>
+                            <GradientStop Color="#28C4B5FD" Offset="0.78"/>
+                            <GradientStop Color="#68FFFFFF" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.BorderBrush>
+                </Border>
+            </Grid>
         </Grid>
     </Border>
 </Window>

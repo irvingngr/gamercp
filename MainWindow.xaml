@@ -24,7 +24,7 @@
 
     <Border x:Name="RootGlassBorder"
             CornerRadius="8"
-            BorderBrush="{DynamicResource ThemeAccentBorderBrush}"
+            BorderBrush="{DynamicResource ThemeGlassBorderBrush}"
             BorderThickness="1"
             ClipToBounds="True">
         <Border.Background>
@@ -35,16 +35,70 @@
             </LinearGradientBrush>
         </Border.Background>
 
-        <Grid>
+        <Grid x:Name="RootWindowGrid"
+              MouseMove="RootWindowGrid_MouseMove"
+              MouseLeave="RootWindowGrid_MouseLeave">
             <Grid.RowDefinitions>
                 <RowDefinition Height="54"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="32"/>
             </Grid.RowDefinitions>
 
+            <!-- Optical Liquid Glass Background Dispersion & Cursor Refraction Layer (active only in LiquidGlass theme) -->
+            <Grid x:Name="LiquidGlassBackdropLayer"
+                  Grid.RowSpan="3"
+                  Visibility="Collapsed"
+                  IsHitTestVisible="False">
+                <!-- Soft Top-Left Cyan Optical Dispersion Wash -->
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <RadialGradientBrush Center="0.08,0.06" GradientOrigin="0.08,0.06" RadiusX="0.52" RadiusY="0.56">
+                            <GradientStop Color="#1CA5F3FC" Offset="0.0"/>
+                            <GradientStop Color="#0838BDF8" Offset="0.45"/>
+                            <GradientStop Color="#00000000" Offset="1.0"/>
+                        </RadialGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <!-- Soft Bottom-Right Prism Violet Dispersion Wash -->
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <RadialGradientBrush Center="0.92,0.94" GradientOrigin="0.92,0.94" RadiusX="0.54" RadiusY="0.58">
+                            <GradientStop Color="#18C4B5FD" Offset="0.0"/>
+                            <GradientStop Color="#08818CF8" Offset="0.48"/>
+                            <GradientStop Color="#00000000" Offset="1.0"/>
+                        </RadialGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <!-- Subtle Diagonal White Optical Luster -->
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#10FFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#03FFFFFF" Offset="0.38"/>
+                            <GradientStop Color="#00FFFFFF" Offset="0.62"/>
+                            <GradientStop Color="#0AFFFFFF" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <!-- Dynamic Cursor-Tracking Specular Refraction Highlight -->
+                <Rectangle x:Name="LiquidGlassCursorSheen" Opacity="0">
+                    <Rectangle.Fill>
+                        <RadialGradientBrush x:Name="LiquidGlassCursorBrush"
+                                             Center="0.5,0.5"
+                                             GradientOrigin="0.5,0.5"
+                                             RadiusX="0.26"
+                                             RadiusY="0.30">
+                            <GradientStop Color="#1EFFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#0CBAE6FD" Offset="0.45"/>
+                            <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+                        </RadialGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+            </Grid>
+
             <!-- ==================== INTEGRATED TITLE BAR ==================== -->
             <Border Grid.Row="0"
-                    Background="#18FFFFFF"
+                    Background="{DynamicResource ThemeTitleBarBgBrush}"
                     BorderBrush="#26FFFFFF"
                     BorderThickness="0,0,0,1"
                     MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
@@ -167,8 +221,8 @@
                                    StaysOpen="False"
                                    AllowsTransparency="True"
                                    PopupAnimation="Fade">
-                                <Border Background="#F20F172A"
-                                        BorderBrush="#4060A5FA"
+                                <Border Background="{DynamicResource ThemePopupBgBrush}"
+                                        BorderBrush="{DynamicResource ThemeGlassBorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius="12"
                                         Padding="8"
@@ -273,7 +327,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- LEFT SIDEBAR -->
-                <Border Grid.Column="0" Background="#14FFFFFF" BorderBrush="#24FFFFFF" BorderThickness="0,0,1,0" Padding="10,12">
+                <Border Grid.Column="0" Background="{DynamicResource ThemeSidebarBgBrush}" BorderBrush="#24FFFFFF" BorderThickness="0,0,1,0" Padding="10,12">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*"/>
@@ -351,7 +405,7 @@
 
                         <!-- Sidebar Footer: Compact My Rig Card + Live Telemetry Card + Ko-fi Button -->
                         <StackPanel Grid.Row="1" Margin="0,8,0,0">
-                            <Border x:Name="SidebarRigCard" Background="#200F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" Cursor="Hand" MouseLeftButtonUp="SidebarRigCard_Click" ToolTip="{Binding SidebarRigTooltip}">
+                            <Border x:Name="SidebarRigCard" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8" Cursor="Hand" MouseLeftButtonUp="SidebarRigCard_Click" ToolTip="{Binding SidebarRigTooltip}">
                                 <StackPanel>
                                     <TextBlock Text="{Binding SidebarRigHeader}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="9.5" FontWeight="Bold" Margin="0,0,0,5"/>
                                     <Grid Margin="0,1.5">
@@ -389,7 +443,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Background="#200F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8">
+                            <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8">
                                 <StackPanel>
                                     <TextBlock Text="{Binding SessionSummaryHeader}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="9.5" FontWeight="Bold" Margin="0,0,0,5"/>
                                     <Grid Margin="0,1">
@@ -455,7 +509,7 @@
                                 <StackPanel x:Name="SubViewDashboard" Visibility="Visible">
                                     <UniformGrid Columns="4" Margin="0,0,0,12">
                                         <!-- CPU Card -->
-                                        <Border x:Name="DashCpuCard" Background="#240F172A" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,8,0">
+                                        <Border x:Name="DashCpuCard" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,8,0">
                                             <StackPanel>
                                                 <Grid>
                                                     <TextBlock Text="CPU" Foreground="#38BDF8" FontWeight="Bold" FontSize="12"/>
@@ -468,7 +522,7 @@
                                         </Border>
 
                                         <!-- GPU Card -->
-                                        <Border x:Name="DashGpuCard" Background="#240F172A" BorderBrush="#40A855F7" BorderThickness="1" CornerRadius="12" Padding="14" Margin="4,0,4,0">
+                                        <Border x:Name="DashGpuCard" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#40A855F7" BorderThickness="1" CornerRadius="12" Padding="14" Margin="4,0,4,0">
                                             <StackPanel>
                                                 <Grid>
                                                     <TextBlock Text="GPU" Foreground="#C084FC" FontWeight="Bold" FontSize="12"/>
@@ -481,7 +535,7 @@
                                         </Border>
 
                                         <!-- RAM Card -->
-                                        <Border x:Name="DashRamCard" Background="#240F172A" BorderBrush="#4034D399" BorderThickness="1" CornerRadius="12" Padding="14" Margin="4,0,4,0">
+                                        <Border x:Name="DashRamCard" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#4034D399" BorderThickness="1" CornerRadius="12" Padding="14" Margin="4,0,4,0">
                                             <StackPanel>
                                                 <Grid>
                                                     <TextBlock Text="RAM" Foreground="#34D399" FontWeight="Bold" FontSize="12"/>
@@ -494,7 +548,7 @@
                                         </Border>
 
                                         <!-- FPS Card -->
-                                        <Border x:Name="DashFpsCard" Background="#240F172A" BorderBrush="#4022C55E" BorderThickness="1" CornerRadius="12" Padding="14" Margin="8,0,0,0">
+                                        <Border x:Name="DashFpsCard" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#4022C55E" BorderThickness="1" CornerRadius="12" Padding="14" Margin="8,0,0,0">
                                             <StackPanel>
                                                 <Grid>
                                                     <TextBlock Text="LIVE FPS" Foreground="#22C55E" FontWeight="Bold" FontSize="12"/>
@@ -508,7 +562,7 @@
                                     </UniformGrid>
 
                                     <!-- Live Multi-Metric Chart -->
-                                    <Border x:Name="DashChartsCard" Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                                    <Border x:Name="DashChartsCard" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,8">
                                                 <TextBlock Text="{Binding LiveChartsTitle}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="11" FontWeight="Bold"/>
@@ -554,7 +608,7 @@
                                     </Border>
 
                                     <!-- Drives Overview -->
-                                    <Border x:Name="DashDrivesCard" Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
+                                    <Border x:Name="DashDrivesCard" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,8">
                                                 <TextBlock Text="{Binding DrivesSectionTitle}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="11" FontWeight="Bold"/>
@@ -587,7 +641,7 @@
 
                                 <!-- SUB-VIEW: CPU -->
                                 <StackPanel x:Name="SubViewCpu" Visibility="Collapsed">
-                                    <Border Background="#240F172A" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
                                         <Grid>
                                             <StackPanel>
                                                 <TextBlock x:Name="CpuModelText" Text="CPU" Foreground="White" FontSize="16" FontWeight="Bold"/>
@@ -614,7 +668,7 @@
                                             <Button x:Name="CpuPawnIoInstallBtn" Grid.Column="1" Content="{Binding CpuPawnIoInstallBtn}" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Center" Padding="12,6" Click="InstallPawnIo_Click"/>
                                         </Grid>
                                     </Border>
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
                                         <StackPanel>
                                             <TextBlock Text="{Binding PerCoreTitle}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,8"/>
                                             <ItemsControl x:Name="CpuCoresItemsControl">
@@ -644,7 +698,7 @@
 
                                 <!-- SUB-VIEW: MEMORY -->
                                 <StackPanel x:Name="SubViewMemory" Visibility="Collapsed">
-                                    <Border Background="#240F172A" BorderBrush="#4034D399" BorderThickness="1" CornerRadius="12" Padding="18">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#4034D399" BorderThickness="1" CornerRadius="12" Padding="18">
                                         <StackPanel>
                                             <TextBlock Text="System Memory (RAM)" Foreground="#34D399" FontSize="13" FontWeight="Bold"/>
                                             <TextBlock x:Name="MemBigSummaryText" Text="0.0 / 0.0 GB (0%)" Foreground="White" FontSize="26" FontWeight="Bold" Margin="0,6,0,10"/>
@@ -675,7 +729,7 @@
 
                                 <!-- SUB-VIEW: GPU -->
                                 <StackPanel x:Name="SubViewGpu" Visibility="Collapsed">
-                                    <Border Background="#240F172A" BorderBrush="#40A855F7" BorderThickness="1" CornerRadius="12" Padding="18">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#40A855F7" BorderThickness="1" CornerRadius="12" Padding="18">
                                         <StackPanel>
                                             <TextBlock x:Name="GpuModelText" Text="GPU" Foreground="White" FontSize="17" FontWeight="Bold"/>
                                             <UniformGrid Columns="4" Margin="0,14,0,14">
@@ -712,13 +766,13 @@
                                 <!-- SUB-VIEW: STORAGE -->
                                 <StackPanel x:Name="SubViewStorage" Visibility="Collapsed">
                                     <UniformGrid Columns="2" Margin="0,0,0,12">
-                                        <Border Background="#240F172A" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,6,0">
+                                        <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,6,0">
                                             <StackPanel>
                                                 <TextBlock Text="DISK READ SPEED" Foreground="#38BDF8" FontSize="11" FontWeight="Bold"/>
                                                 <TextBlock x:Name="StorageReadText" Text="0.0 MB/s" Foreground="White" FontSize="24" FontWeight="Bold" Margin="0,4,0,0"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Background="#240F172A" BorderBrush="#40FBBF24" BorderThickness="1" CornerRadius="12" Padding="14" Margin="6,0,0,0">
+                                        <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#40FBBF24" BorderThickness="1" CornerRadius="12" Padding="14" Margin="6,0,0,0">
                                             <StackPanel>
                                                 <TextBlock Text="DISK WRITE SPEED" Foreground="#FBBF24" FontSize="11" FontWeight="Bold"/>
                                                 <TextBlock x:Name="StorageWriteText" Text="0.0 MB/s" Foreground="White" FontSize="24" FontWeight="Bold" Margin="0,4,0,0"/>
@@ -728,7 +782,7 @@
                                     <ItemsControl x:Name="StorageDrivesList">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,8">
+                                                <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,8">
                                                     <StackPanel>
                                                         <Grid>
                                                             <TextBlock Text="{Binding HeaderText}" Foreground="White" FontWeight="Bold" FontSize="14"/>
@@ -763,14 +817,14 @@
                                     </Grid>
 
                                     <UniformGrid Columns="2" Margin="0,0,0,12">
-                                        <Border Background="#240F172A" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,6,0">
+                                        <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,6,0">
                                             <StackPanel>
                                                 <TextBlock Text="PROCESSOR (CPU)" Foreground="#38BDF8" FontSize="10.5" FontWeight="Bold"/>
                                                 <TextBlock x:Name="RigCpuNameText" Text="Detecting..." Foreground="White" FontSize="14.5" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,2"/>
                                                 <TextBlock x:Name="RigCpuDetailsText" Text="—" Foreground="#CBD5E1" FontSize="11.5" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </Border>
-                                        <Border Background="#240F172A" BorderBrush="#40A855F7" BorderThickness="1" CornerRadius="12" Padding="14" Margin="6,0,0,0">
+                                        <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="#40A855F7" BorderThickness="1" CornerRadius="12" Padding="14" Margin="6,0,0,0">
                                             <StackPanel>
                                                 <TextBlock Text="MOTHERBOARD &amp; BIOS" Foreground="#C084FC" FontSize="10.5" FontWeight="Bold"/>
                                                 <TextBlock x:Name="RigMoboNameText" Text="Detecting..." Foreground="White" FontSize="14.5" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,2"/>
@@ -780,7 +834,7 @@
                                     </UniformGrid>
 
                                     <!-- GPUs (Active & Integrated) -->
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                                         <StackPanel>
                                             <TextBlock Text="GRAPHICS ADAPTERS (ACTIVE &amp; INTEGRATED GPUs)" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
                                             <ItemsControl x:Name="RigGpusList">
@@ -811,7 +865,7 @@
 
                                     <!-- RAM Modules & Physical Storage Drives -->
                                     <UniformGrid Columns="2" Margin="0,0,0,12">
-                                        <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,6,0">
+                                        <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,6,0">
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,8">
                                                     <TextBlock Text="MEMORY (RAM MODULES)" Foreground="#34D399" FontSize="10.5" FontWeight="Bold"/>
@@ -832,7 +886,7 @@
                                             </StackPanel>
                                         </Border>
 
-                                        <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="6,0,0,0">
+                                        <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="6,0,0,0">
                                             <StackPanel>
                                                 <TextBlock Text="STORAGE DRIVES (SSD / NVMe / HDD)" Foreground="#FBBF24" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
                                                 <ItemsControl x:Name="RigStorageList">
@@ -856,7 +910,7 @@
                                         </Border>
                                     </UniformGrid>
 
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
                                         <StackPanel>
                                             <TextBlock Text="NETWORK &amp; AUDIO CONTROLLERS" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,6"/>
                                             <TextBlock x:Name="RigNetworkText" Text="Network: —" Foreground="#E2E8F0" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,4"/>
@@ -866,7 +920,7 @@
                                 </StackPanel>
 
                                 <!-- SUB-VIEW: FLOATING FPS OVERLAY CUSTOMIZER -->
-                                <Border x:Name="SubViewOverlay" Visibility="Collapsed" Background="#220F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
+                                <Border x:Name="SubViewOverlay" Visibility="Collapsed" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="18">
                                     <StackPanel>
                                         <Grid Margin="0,0,0,12">
                                             <StackPanel>
@@ -975,7 +1029,7 @@
                                            Foreground="#80CBD5E1" FontSize="12"
                                            Margin="12,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                 <Popup x:Name="PredictivePopup" PlacementTarget="{Binding ElementName=QuickAddProcessBox}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
-                                    <Border Background="#F40B1428" BorderBrush="{DynamicResource ThemeAccentPrimaryBrush}" BorderThickness="1" CornerRadius="9" Width="520" MaxHeight="240" Padding="4">
+                                    <Border Background="{DynamicResource ThemePopupBgBrush}" BorderBrush="{DynamicResource ThemeGlassBorderBrush}" BorderThickness="1" CornerRadius="9" Width="520" MaxHeight="240" Padding="4">
                                         <ListBox x:Name="PredictiveListBox" Background="Transparent" BorderThickness="0" Foreground="White" MouseDoubleClick="PredictiveListBox_Pick" KeyDown="PredictiveListBox_KeyDown">
                                             <ListBox.ItemTemplate>
                                                 <DataTemplate>
@@ -1008,7 +1062,7 @@
                                 <ItemsControl x:Name="TaskGroupsItemsControl">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,0,0,10">
+                                            <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,11" Margin="0,0,0,10">
                                                 <StackPanel>
                                                     <!-- Group Header -->
                                                     <Grid>
@@ -1077,7 +1131,7 @@
 
                                 <!-- Individual (Ungrouped) Apps Section -->
                                 <TextBlock Text="{Binding UngroupedSectionTitle}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="11" FontWeight="Bold" Margin="2,8,0,8"/>
-                                <Border Background="#200F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="12,10">
+                                <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="12,10">
                                     <ItemsControl x:Name="UngroupedTasksItemsControl">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -1216,7 +1270,7 @@
                         </Grid>
 
                         <!-- Scanned & Blocked Executables List (Vertical Color-Coded Cards, Zero Horizontal Overflow) -->
-                        <Border Grid.Row="4" Background="#200F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="8">
+                        <Border Grid.Row="4" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8">
                             <ListBox x:Name="FirewallItemsListBox"
                                      Background="Transparent"
                                      BorderThickness="0"
@@ -1415,7 +1469,7 @@
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
                                 <!-- MOD 1: Translucent Windows -->
-                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12" ClipToBounds="True">
+                                <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12" ClipToBounds="True">
                                     <Grid>
                                         <!-- Blurred Thematic Mod Backdrop (Right-Side Fade) -->
                                         <Border CornerRadius="11" IsHitTestVisible="False" Opacity="0.58">
@@ -1444,6 +1498,7 @@
                                                     <TextBlock Text="Backdrop Effect" Foreground="#CBD5E1" FontSize="11" Margin="0,0,0,4"/>
                                                     <ComboBox x:Name="ModTranslucentEffectCombo" SelectionChanged="ModSettingChanged" Padding="8,4">
                                                         <ComboBoxItem Content="Acrylic Blur (WCA + Tint)" Tag="AcrylicBlur"/>
+                                                        <ComboBoxItem Content="Liquid Glass (Crystal + Rim)" Tag="LiquidGlass"/>
                                                         <ComboBoxItem Content="Acrylic System (Win11)" Tag="Acrylic"/>
                                                         <ComboBoxItem Content="Mica (Wallpaper)" Tag="Mica"/>
                                                         <ComboBoxItem Content="Tabbed (Mica Alt)" Tag="Tabbed"/>
@@ -1503,7 +1558,7 @@
                                 </Border>
 
                                 <!-- MOD 2: Taskbar Auto-Hide (Show on Hover) -->
-                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12" ClipToBounds="True">
+                                <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12" ClipToBounds="True">
                                     <Grid>
                                         <!-- Blurred Thematic Mod Backdrop (Right-Side Fade) -->
                                         <Border CornerRadius="11" IsHitTestVisible="False" Opacity="0.58">
@@ -1555,7 +1610,7 @@
                                 </Border>
 
                                 <!-- MOD 3: Island Media Controls -->
-                                <Border x:Name="ModIslandMediaCard" Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12" ClipToBounds="True">
+                                <Border x:Name="ModIslandMediaCard" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Margin="0,0,0,12" ClipToBounds="True">
                                     <Grid>
                                         <!-- Blurred Thematic Mod Backdrop (Right-Side Fade) -->
                                         <Border CornerRadius="11" IsHitTestVisible="False" Opacity="0.56">
@@ -1611,7 +1666,7 @@
                                 </Border>
 
                                 <!-- MOD 4: Taskbar Dock Animation (Gamer Dock) -->
-                                <Border Background="#220F172A" BorderBrush="#38FFFFFF" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+                                <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
                                     <Grid>
                                         <!-- Blurred Thematic Mod Backdrop (Right-Side Fade) -->
                                         <Border CornerRadius="11" IsHitTestVisible="False" Opacity="0.60">
@@ -1705,7 +1760,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <Border Grid.Row="1" Background="#200F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="8">
+                        <Border Grid.Row="1" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8">
                             <ListBox x:Name="StartupItemsListBox" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
@@ -2075,7 +2130,7 @@
                         </Grid>
 
                         <!-- Add Host Entry Bar -->
-                        <Border Grid.Row="1" Background="#200F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,10">
+                        <Border Grid.Row="1" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,10">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="130"/>
@@ -2094,7 +2149,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Grid.Row="2" Background="#200F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="8">
+                        <Border Grid.Row="2" Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8">
                             <ListBox x:Name="HostsEntriesListBox" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
@@ -2145,7 +2200,7 @@
 
                                 <!-- Left Column: Startup, Engine, Hardware Alerts & Dashboard Widgets -->
                                 <StackPanel Grid.Column="0">
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                                         <StackPanel>
                                             <TextBlock Text="{Binding GeneralSection}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
                                             <CheckBox x:Name="PrefLaunchStartup" Content="{Binding PrefLaunchStartup}" Foreground="White" Margin="0,4"/>
@@ -2155,7 +2210,7 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                                         <StackPanel>
                                             <TextBlock Text="{Binding MonitorPrefsSection}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
                                             <UniformGrid Columns="2">
@@ -2204,7 +2259,7 @@
                                     </Border>
 
                                     <!-- SYSTEM TOOLS QUICK LAUNCH (Win+R Replacements) -->
-                                    <Border Background="#220F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
                                         <StackPanel>
                                             <TextBlock Text="{Binding SystemToolsSection}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
 
@@ -2266,7 +2321,7 @@
 
                                 <!-- Right Column: Crystal Glass Appearance + Live Activity Log + Process Blocker Engine -->
                                 <StackPanel Grid.Column="2">
-                                    <Border Background="#220F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                                         <StackPanel>
                                             <TextBlock Text="{Binding CrystalTitle}" Foreground="White" FontSize="14" FontWeight="Bold" Margin="0,0,0,8"/>
                                             <Grid Margin="0,0,0,4">
@@ -2279,12 +2334,13 @@
                                                 <Button x:Name="BtnThemeNebula" Content="{Binding ThemePurpleNebula}" Style="{StaticResource GlassButtonStyle}" Margin="4,3,0,3" Click="ThemeNebula_Click"/>
                                                 <Button x:Name="BtnThemeDark" Content="{Binding ThemeMidnightDark}" Style="{StaticResource GlassButtonStyle}" Margin="0,3,4,3" Click="ThemeDark_Click"/>
                                                 <Button x:Name="BtnThemeCyan" Content="{Binding ThemeArcticCyan}" Style="{StaticResource GlassButtonStyle}" Margin="4,3,0,3" Click="ThemeCyan_Click"/>
+                                                <Button x:Name="BtnThemeWindowsAccent" Content="{Binding ThemeWindowsAccent}" Style="{StaticResource GlassButtonStyle}" Margin="0,3,4,3" Click="ThemeWindowsAccent_Click"/>
+                                                <Button x:Name="BtnThemeLiquidGlass" Content="{Binding ThemeLiquidGlass}" Style="{StaticResource GlassButtonStyle}" Margin="4,3,0,3" Click="ThemeLiquidGlass_Click"/>
                                             </UniformGrid>
-                                            <Button x:Name="BtnThemeWindowsAccent" Content="{Binding ThemeWindowsAccent}" Style="{StaticResource GlassButtonStyle}" Margin="0,5,0,0" Click="ThemeWindowsAccent_Click"/>
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
                                         <StackPanel>
                                             <TextBlock Text="{Binding ActivityFeedTitle}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,0,8"/>
                                             <ListBox x:Name="ActivityFeedListBox"
@@ -2305,7 +2361,7 @@
                                         </StackPanel>
                                     </Border>
 
-                                    <Border Background="#220F172A" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="12" Padding="14">
+                                    <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14">
                                         <StackPanel>
                                             <TextBlock Text="{Binding EngineSection}" Foreground="{DynamicResource ThemeAccentPrimaryBrush}" FontSize="10.5" FontWeight="Bold" Margin="0,0,0,8"/>
                                             <CheckBox x:Name="PrefStartMonitoring" Content="{Binding PrefStartMonitoring}" Foreground="White" Margin="0,4"/>
@@ -2387,7 +2443,7 @@
                             </Style>
                         </ScrollViewer.Resources>
 
-                        <Border Background="#220F172A" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="24">
+                        <Border Background="{DynamicResource ThemeCardBgBrush}" BorderBrush="{DynamicResource ThemeAccentBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="24">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                                     <Image Source="pack://application:,,,/Assets/logo.png" Width="76" Height="76" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,18,0"/>
@@ -2521,7 +2577,7 @@
             <!-- ==================== BOTTOM STATUS BAR ==================== -->
             <Border Grid.Row="2" Background="#1C000000" BorderBrush="#22FFFFFF" BorderThickness="0,1,0,0" Padding="14,0">
                 <Grid>
-                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.27 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBarMessageText" Text="Gamer CP v1.1.28 ready." Foreground="#CBD5E1" FontSize="11.5" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBarTelemetryText" Text="CPU 0% · GPU 0% · RAM 0% · FPS —" Foreground="#94A3B8" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
@@ -2923,6 +2979,60 @@
                             </StackPanel>
                         </Grid>
                     </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Optical Liquid Glass Foreground Bevel & Specular Chrome Layer (active only in LiquidGlass theme) -->
+            <Grid x:Name="LiquidGlassChromeLayer"
+                  Grid.RowSpan="3"
+                  Panel.ZIndex="90"
+                  Visibility="Collapsed"
+                  IsHitTestVisible="False">
+                <!-- Top Curved Specular Glass Sheen -->
+                <Border Height="56"
+                        VerticalAlignment="Top"
+                        CornerRadius="7,7,26,26"
+                        Margin="1,1,1,0">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#30FFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#0EFFFFFF" Offset="0.55"/>
+                            <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <!-- Bottom Caustic Light Bounce -->
+                <Border Height="20"
+                        VerticalAlignment="Bottom"
+                        CornerRadius="0,0,7,7"
+                        Margin="1,0,1,1">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00FFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#14E0F2FE" Offset="0.60"/>
+                            <GradientStop Color="#24FFFFFF" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <!-- Dark Inner Refraction Crease -->
+                <Border Margin="1.2"
+                        CornerRadius="7"
+                        BorderThickness="1"
+                        BorderBrush="#2E000000"/>
+                <!-- Inner Bright Specular Double-Bevel Caustic Ring -->
+                <Border Margin="2.2"
+                        CornerRadius="6.5"
+                        BorderThickness="1">
+                    <Border.BorderBrush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#8CFFFFFF" Offset="0.0"/>
+                            <GradientStop Color="#30A5F3FC" Offset="0.22"/>
+                            <GradientStop Color="#00FFFFFF" Offset="0.45"/>
+                            <GradientStop Color="#00FFFFFF" Offset="0.55"/>
+                            <GradientStop Color="#28C4B5FD" Offset="0.78"/>
+                            <GradientStop Color="#68FFFFFF" Offset="1.0"/>
+                        </LinearGradientBrush>
+                    </Border.BorderBrush>
                 </Border>
             </Grid>
         </Grid>

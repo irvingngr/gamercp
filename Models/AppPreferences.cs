@@ -29,7 +29,7 @@ public class WindowsModsSettings
 {
     // 1. Translucent Windows (Native DWM SetWinEventHook — zero DLL injection)
     public bool TranslucentWindowsEnabled { get; set; } = false;
-    public string TranslucentEffect { get; set; } = "AcrylicBlur"; // AcrylicBlur, Acrylic, Mica, Tabbed, Glass
+    public string TranslucentEffect { get; set; } = "AcrylicBlur"; // AcrylicBlur, LiquidGlass, Acrylic, Mica, Tabbed, Glass
     public int TranslucentBlurTint { get; set; } = 75; // 0..100 (WCA Acrylic Blur tint density — recommended 75%)
     public int TranslucentOpacity { get; set; } = 100; // 20..100 (100% = pure DWM blur, <100% adds LWA_ALPHA)
     public bool TranslucentExcludeFullscreen { get; set; } = true;
@@ -94,7 +94,7 @@ public class AppPreferences
 
     // Crystal Appearance Defaults: 40% Opacity (0.40) + Windows Blue
     public double GlassOpacity { get; set; } = 0.40;
-    public string AccentTheme { get; set; } = "WindowsBlue"; // WindowsBlue, PurpleNebula, MidnightDark, ArcticCyan
+    public string AccentTheme { get; set; } = "WindowsBlue"; // WindowsBlue, PurpleNebula, MidnightDark, ArcticCyan, WindowsAccent, LiquidGlass
 
     // Hardware Monitor Settings (PulseMonitor parity)
     public int MonitorPollMs { get; set; } = 1000; // 250..5000

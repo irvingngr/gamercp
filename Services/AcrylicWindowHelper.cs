@@ -87,7 +87,7 @@ public static class AcrylicWindowHelper
         public int SizeOfData;
     }
 
-    public static void EnableAcrylicBlur(Window window, byte alphaOpacity = 102, uint tintBgr = 0x56260E)
+    public static void EnableAcrylicBlur(Window window, byte alphaOpacity = 102, uint tintBgr = 0x56260E, bool liquidGlassMode = false)
     {
         try
         {
@@ -106,8 +106,10 @@ public static class AcrylicWindowHelper
             uint noBorder = DWMWA_COLOR_NONE;
             DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref noBorder, sizeof(uint));
 
-            // Keep DWM acrylic tint alpha subtle (20..110) so the desktop shines through while WPF RootGlassGradient controls the color & opacity
-            byte dwmAlpha = (byte)Math.Clamp((int)(alphaOpacity * 0.35), 20, 110);
+            // Keep DWM acrylic tint alpha subtle so the desktop shines through; Liquid Glass uses even clearer optical refraction
+            byte dwmAlpha = liquidGlassMode
+                ? (byte)Math.Clamp((int)(alphaOpacity * 0.22), 14, 72)
+                : (byte)Math.Clamp((int)(alphaOpacity * 0.35), 20, 110);
             uint gradientColor = ((uint)dwmAlpha << 24) | (tintBgr & 0xFFFFFF);
             var accent = new AccentPolicy
             {
